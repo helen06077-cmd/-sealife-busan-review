@@ -69,4 +69,5 @@
 - 남은 일은 `spec/spec.md` 맨 아래 '사람이 할 일'입니다(장소 고르기 · 볼 것 3줄 쓰기 · 이용허락범위 · 붐빔 기준값 · 외국인 + 한국어만 확인). 담당은 제안으로 적혀 있습니다.
 - 장소 고르기와 볼 것 3줄이 끝나면 `spec/data-flow.md`의 `places` · `see3`를 채웁니다(`data-flow.md` 사람이 할 일).
 - 어데GO 브랜드 톤 · 색 정하기 [확인 필요] — 세 초안 어디에도 어데GO 톤 · 색이 없어서, `spec/design-brief.md`는 남포 걸음의 톤("조용하고 다정한 존댓말", `sunghan/brand/worldview.md` 5절 [제안])과 색(초록 #3F7D58 · 남색 #2E4A62, `sunghan/brand/image-prompt.md`)을 빌려 썼습니다. 담당 미정.
+  - 함께 정할 것: 볼 것 3줄의 말투 [확인 필요] — 명사구(`spec/data-flow.md` 예시 "은색 미끄럼틀 '다이나믹 슬라이드'")로 쓸지 존댓말 문장(`spec/design-brief.md` 브랜드 톤)으로 쓸지 정해진 곳이 없습니다. 볼 것 3줄을 쓰기 전에 정합니다(`spec/spec.md` 사람이 할 일 2번).
 - 우리 조 번호 확인 [확인 필요] — `data-flow.md`는 데이터 트랙으로 만들었습니다(브랜치 이름의 3조 · `fieldwork-plan.md`의 5조 모두 데이터 조).
