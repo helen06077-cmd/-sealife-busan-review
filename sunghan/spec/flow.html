@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>어데GO 유저 플로우</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* 레이아웃: 위에 흐름 그림 한 장, 아래에 IA 표. 그림은 가로로 길어 자기 칸에서만 옆으로 밀린다. */
+:root {
+  --bg: #f7f9f7;
+  --surface: #ffffff;
+  --fg: #1d2a24;
+  --muted: #5b6b63;
+  --line: #c9d5ce;
+  --green: #3F7D58;   /* 브랜드 초록 (sunghan/brand/image-prompt.md) */
+  --navy: #2E4A62;    /* 브랜드 남색 */
+  --green-soft: #e3efe7;
+  --navy-soft: #e2e9ef;
+  --done: #3F7D58;
+  --font-body: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --font-head: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --font-num: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121a16; --surface: #1a241f; --fg: #e4ece7; --muted: #9fb0a7; --line: #34443b;
+  --green: #6fb48a; --navy: #8fb2d0; --green-soft: #1f3328; --navy-soft: #1d2a35; --done: #6fb48a;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121a16; --surface: #1a241f; --fg: #e4ece7; --muted: #9fb0a7; --line: #34443b;
+  --green: #6fb48a; --navy: #8fb2d0; --green-soft: #1f3328; --navy-soft: #1d2a35; --done: #6fb48a;
+  color-scheme: dark }
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.6;
+}
+.wrap {
+  max-width: 1080px; margin: 0 auto;
+  padding-block: 32px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 28px;
+}
+header { display: grid; gap: 6px; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; color: var(--green); font-weight: 700; }
+h1 { font-family: var(--font-head); font-size: 26px; line-height: 1.3; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--font-head); font-size: 18px; margin: 0; text-wrap: balance; }
+.lead { margin: 0; color: var(--muted); max-width: 68ch; }
+section { display: grid; gap: 12px; min-width: 0; }
+
+.figure {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  overflow-x: auto; padding: 12px;
+}
+.figure svg { display: block; width: 100%; min-width: 860px; height: auto; }
+svg text { font-family: var(--font-body); }
+.n-box { fill: var(--surface); stroke: var(--navy); stroke-width: 1.6; }
+.n-start { fill: var(--navy-soft); stroke: var(--navy); stroke-width: 2; }
+.n-done { fill: var(--green-soft); stroke: var(--done); stroke-width: 2.4; }
+.n-sheet { fill: var(--surface); stroke: var(--navy); stroke-width: 1.4; stroke-dasharray: 5 4; }
+.n-dia { fill: var(--surface); stroke: var(--green); stroke-width: 2; }
+.t-no { fill: var(--muted); font-size: 12px; font-family: var(--font-num); }
+.t-name { fill: var(--fg); font-size: 15px; font-weight: 700; }
+.t-sub { fill: var(--muted); font-size: 12px; }
+.t-edge { fill: var(--fg); font-size: 12px; font-weight: 600; }
+.t-click { fill: var(--green); font-size: 11.5px; font-weight: 700; font-family: var(--font-num); }
+.t-tag { fill: var(--done); font-size: 11px; font-weight: 700; letter-spacing: .06em; }
+.e-main { stroke: var(--navy); stroke-width: 2; fill: none; }
+.e-back { stroke: var(--muted); stroke-width: 1.5; fill: none; stroke-dasharray: 6 5; }
+.e-yes { stroke: var(--green); stroke-width: 2.2; fill: none; }
+.ah-main { fill: var(--navy); }
+.ah-back { fill: var(--muted); }
+.ah-yes { fill: var(--green); }
+.lang { fill: var(--navy-soft); stroke: var(--line); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--muted); font-size: 13px; margin: 0; padding: 0; list-style: none; }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.sw { display: inline-block; width: 28px; height: 0; border-top: 2px solid var(--navy); }
+.sw.back { border-top: 2px dashed var(--muted); }
+.sw.yes { border-top: 2.4px solid var(--green); }
+
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; min-width: 640px; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+th { font-size: 12px; letter-spacing: .04em; color: var(--muted); font-weight: 700; background: var(--bg); }
+tr:last-child td { border-bottom: 0; }
+td.no { font-family: var(--font-num); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--navy); font-weight: 700; }
+td.name { font-weight: 700; white-space: nowrap; }
+.pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; margin-left: 6px; vertical-align: 1px; }
+.pill.start { background: var(--navy-soft); color: var(--navy); }
+.pill.done { background: var(--green-soft); color: var(--done); }
+.pill.sheet { border: 1px dashed var(--navy); color: var(--navy); }
+
+.notes { display: grid; gap: 6px; margin: 0; padding-left: 20px; color: var(--muted); font-size: 14px; max-width: 80ch; }
+.notes strong { color: var(--fg); }
+code { font-family: var(--font-num); font-size: .92em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">어데GO · GREEN ROUTE BUSAN · 클릭 프로토타입 초안</div>
+  <h1>유저 플로우와 화면 목록</h1>
+  <p class="lead">달과 테마를 고르면 붐빔이 붙은 일정 3곳이 뜨고, 그 자리에서 한 곳을 바꾼 뒤 그림 지도로 끝납니다. 근거는 <code>sunghan/spec/spec.md</code>의 Must 셋(붐빔 표시 · 갈아 끼우기 · 언어 바꾸기)입니다. 2026-11-30 초안.</p>
+</header>
+
+<section aria-labelledby="flow-h">
+  <h2 id="flow-h">흐름 그림</h2>
+  <div class="figure">
+    <svg viewBox="0 0 1000 470" role="img" aria-labelledby="svg-t svg-d">
+      <title id="svg-t">어데GO 유저 플로우</title>
+      <desc id="svg-d">화면 1 조건 고르기에서 시작해 화면 2 추천 일정으로 간다. 분기에서 바꾸기를 누르면 화면 2-1 바꿀 후보를 거쳐 화면 2로 돌아오고, 지도로 보기를 누르면 완료 화면인 화면 3 그림 지도로 간다. 화면 3에서는 일정으로 돌아가거나 처음부터 다시 고를 수 있다.</desc>
+      <defs>
+        <marker id="a-main" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-main"/></marker>
+        <marker id="a-back" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-back"/></marker>
+        <marker id="a-yes" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-yes"/></marker>
+      </defs>
+
+      <!-- 언어 버튼 띠 (모든 화면 공통) -->
+      <rect x="20" y="14" width="960" height="30" rx="6" class="lang"/>
+      <text x="36" y="34" class="t-sub">모든 화면 맨 위: [한 / EN / 中 / 日] 언어 버튼(M3). 눌러도 고른 조건과 일정은 그대로 남습니다.</text>
+
+      <!-- 화면 1 -->
+      <rect x="20" y="150" width="190" height="104" rx="10" class="n-start"/>
+      <text x="36" y="174" class="t-no">화면 1 · 시작</text>
+      <text x="36" y="198" class="t-name">조건 고르기</text>
+      <text x="36" y="220" class="t-sub">달 · 테마 (누구랑은 골라도</text>
+      <text x="36" y="237" class="t-sub">되고 안 골라도 됨)</text>
+
+      <!-- 화면 1 → 화면 2 -->
+      <path d="M210 202 L292 202" class="e-main" marker-end="url(#a-main)"/>
+      <text x="216" y="190" class="t-edge">[일정 보기]</text>
+      <text x="216" y="222" class="t-click">클릭 3</text>
+
+      <!-- 화면 2 -->
+      <rect x="296" y="150" width="200" height="104" rx="10" class="n-box" style="stroke-width:2.4"/>
+      <text x="312" y="174" class="t-no">화면 2 · 핵심</text>
+      <text x="312" y="198" class="t-name">추천 일정</text>
+      <text x="312" y="220" class="t-sub">장소 카드 3곳마다</text>
+      <text x="312" y="237" class="t-sub">붐빔 표시(M1) · [바꾸기](M2)</text>
+
+      <!-- 화면 2 → 분기 -->
+      <path d="M496 202 L560 202" class="e-main" marker-end="url(#a-main)"/>
+
+      <!-- 분기 마름모 -->
+      <polygon points="630,148 700,202 630,256 560,202" class="n-dia"/>
+      <text x="630" y="198" text-anchor="middle" class="t-edge">이 일정</text>
+      <text x="630" y="214" text-anchor="middle" class="t-edge">그대로?</text>
+
+      <!-- 분기 → 화면 3 (예) -->
+      <path d="M700 202 L772 202" class="e-yes" marker-end="url(#a-yes)"/>
+      <text x="706" y="190" class="t-edge">예 · [지도로 보기]</text>
+
+      <!-- 화면 3 완료 -->
+      <rect x="776" y="150" width="204" height="104" rx="10" class="n-done"/>
+      <text x="792" y="174" class="t-tag">화면 3 · 완료</text>
+      <text x="792" y="198" class="t-name">그림 지도</text>
+      <text x="792" y="220" class="t-sub">핀 1 · 2 · 3과 순서대로 잇는 직선</text>
+      <text x="792" y="237" class="t-sub">"실제 길이 아니라 순서만 보여 줍니다"</text>
+
+      <!-- 분기 → 화면 2-1 (아니요) -->
+      <path d="M630 256 L630 330" class="e-main" marker-end="url(#a-main)"/>
+      <text x="640" y="290" class="t-edge">아니요 · 카드의 [바꾸기]</text>
+      <text x="640" y="308" class="t-click">클릭 4</text>
+
+      <!-- 화면 2-1 후보 판 -->
+      <rect x="520" y="334" width="220" height="96" rx="10" class="n-sheet"/>
+      <text x="536" y="358" class="t-no">화면 2-1 · 화면 2 위에 뜨는 판</text>
+      <text x="536" y="382" class="t-name">바꿀 후보</text>
+      <text x="536" y="404" class="t-sub">일정에 없는 같은 테마 후보 3곳</text>
+      <text x="536" y="420" class="t-sub">[그대로 두기]로 닫기</text>
+
+      <!-- 화면 2-1 → 화면 2 (돌아옴) -->
+      <path d="M520 382 L396 382 L396 258" class="e-main" marker-end="url(#a-main)"/>
+      <text x="404" y="372" class="t-edge">후보 하나 누름 → 카드가 바뀜</text>
+      <text x="404" y="398" class="t-click">클릭 5</text>
+
+      <!-- 화면 3 → 화면 2 (일정으로) -->
+      <path d="M878 150 L878 100 L396 100 L396 146" class="e-back" marker-end="url(#a-back)"/>
+      <text x="560" y="92" class="t-sub">[일정으로] 돌아가 다른 곳을 또 바꿈</text>
+
+      <!-- 화면 3 → 화면 1 (처음부터) -->
+      <path d="M900 254 L900 450 L115 450 L115 258" class="e-back" marker-end="url(#a-back)"/>
+      <text x="760" y="442" class="t-sub">[다른 달로 다시 고르기]</text>
+      <text x="124" y="442" class="t-sub">화면 2의 [다시 고르기]도 여기로</text>
+    </svg>
+  </div>
+  <ul class="legend">
+    <li><span class="sw"></span>앞으로 가는 길</li>
+    <li><span class="sw yes"></span>완료로 가는 길</li>
+    <li><span class="sw back"></span>되돌아가는 길</li>
+    <li>클릭 수는 화면 1을 연 때부터 셉니다</li>
+  </ul>
+</section>
+
+<section aria-labelledby="ia-h">
+  <h2 id="ia-h">화면 목록 (IA)</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>화면 번호</th><th>화면 이름</th><th>이 화면에서 고객이 하는 일 1가지</th><th>다음 이동 화면</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="no">1</td>
+          <td class="name">조건 고르기<span class="pill start">시작</span></td>
+          <td>여행할 <strong>달</strong>과 <strong>테마</strong>(관광명소 · 문화생활시설 · 레저/스포츠)를 고른다</td>
+          <td>[일정 보기] → 화면 2<br>(달 · 테마가 비면 버튼이 회색)</td>
+        </tr>
+        <tr>
+          <td class="no">2</td>
+          <td class="name">추천 일정</td>
+          <td>장소 3곳의 <strong>그 달 붐빔</strong>을 보고, 바꿀 곳이 있는지 정한다</td>
+          <td>[바꾸기] → 화면 2-1<br>[지도로 보기] → 화면 3<br>[다시 고르기] → 화면 1</td>
+        </tr>
+        <tr>
+          <td class="no">2-1</td>
+          <td class="name">바꿀 후보<span class="pill sheet">판</span></td>
+          <td>후보 3곳 가운데 <strong>한 곳을 골라</strong> 일정에 끼운다</td>
+          <td>후보 누름 → 화면 2(카드가 바뀐 채)<br>[그대로 두기] → 화면 2</td>
+        </tr>
+        <tr>
+          <td class="no">3</td>
+          <td class="name">그림 지도<span class="pill done">완료</span></td>
+          <td>바뀐 일정 3곳의 <strong>순서를 지도에서 확인</strong>한다</td>
+          <td>[일정으로] → 화면 2<br>[다른 달로 다시 고르기] → 화면 1</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <ul class="notes">
+    <li><strong>3클릭:</strong> 화면 1에서 달(1) · 테마(2) · [일정 보기](3)를 누르면 화면 2에서 붐빔이 보입니다. 갈아 끼우기는 화면 2에서 두 번 더 눌러 끝납니다(처음부터 5번).</li>
+    <li><strong>'누구랑'은 선택:</strong> 셋을 다 골라야 버튼이 켜지면 붐빔까지 4번을 눌러야 해서, '누구랑'을 골라도 되고 안 골라도 되게 바꿨습니다. <code>spec.md</code> 화면 1 · 완료 기준 2번도 같이 고쳤습니다(2026-11-30).</li>
+    <li><strong>막다른 화면 없음:</strong> 네 화면 모두 다음으로 누를 버튼이 하나 이상 있습니다. 화면 2-1은 새 기능이 아니라 Must 2의 '후보 3곳이 뜨는' 판을 따로 적은 것입니다.</li>
+    <li><strong>넣지 않은 화면:</strong> 로그인 · 마이페이지 · 결제 · 약관 상세, 그리고 spec.md Not에 있는 하루 값 · 실제 길찾기 · 다녀온 뒤 알려 주기 · 조건 저장 화면.</li>
+  </ul>
+</section>
+
+</div>
+</body>
+</html>
