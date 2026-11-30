@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>어데GO 핵심 화면 시안</title>
+<style>
+/* 레이아웃: 위에 머리말, 아래에 휴대폰 화면 4장을 두 줄(화면 1 · 화면 2)로. 인터넷 없이 열리게 글꼴은 PC에 있는 것만 쓴다. */
+:root {
+  --page: #EEF2F0;
+  --screen: #FFFFFF;
+  --ink: #1D2A33;
+  --muted: #55636E;
+  --line: #DCE3E8;
+  --line-strong: #C9D3DA;
+  --soft: #F3F6F4;
+  --green: #3F7D58;   /* 브랜드 초록 (sunghan/brand/image-prompt.md) */
+  --navy: #2E4A62;    /* 브랜드 남색 */
+  --calm-bg: #E3EFE7; --calm-fg: #2F6847;
+  --mid-bg: #E2E9EF;  --mid-fg: #2E4A62;
+  --busy-bg: #F8E6DA; --busy-fg: #8F3E12; --busy-dot: #B4561F;  /* 붐빔 색: 브랜드에 없어 시안에서 처음 정함 [확인 필요] */
+  --font: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1760px; margin: 0 auto; padding: 32px 24px 64px; display: grid; gap: 36px; }
+.intro { display: grid; gap: 8px; max-width: 78ch; }
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .08em; color: var(--green); }
+.intro h1 { margin: 0; font-size: 26px; line-height: 1.3; }
+.intro p { margin: 0; color: var(--muted); font-size: 14px; }
+.intro ul { margin: 4px 0 0; padding-left: 20px; color: var(--muted); font-size: 14px; display: grid; gap: 2px; }
+code { font-family: Consolas, ui-monospace, monospace; font-size: .92em; }
+
+.row { display: grid; gap: 14px; }
+.row h2 { margin: 0; font-size: 19px; }
+.boards { display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-start; }
+figure { margin: 0; display: grid; gap: 10px; width: 390px; max-width: 100%; }
+figcaption { font-size: 13px; color: var(--muted); }
+figcaption strong { display: block; color: var(--ink); font-size: 14px; }
+.callouts { margin: 0; padding-left: 18px; font-size: 13px; color: var(--muted); display: grid; gap: 2px; }
+
+/* 휴대폰 화면 */
+.phone { width: 390px; max-width: 100%; height: 844px; background: var(--screen); border-radius: 28px; box-shadow: 0 1px 2px rgba(29,42,51,.08), 0 12px 32px rgba(29,42,51,.10); overflow: hidden; position: relative; display: flex; flex-direction: column; }
+.top { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 10px; }
+.brand { font-size: 17px; font-weight: 700; color: var(--green); }
+.lang { display: flex; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; }
+.lang button { min-width: 44px; height: 36px; border: 0; background: var(--screen); color: var(--navy); font: inherit; font-size: 13px; cursor: pointer; }
+.lang button + button { border-left: 1px solid var(--line-strong); }
+.lang button[aria-pressed="true"] { background: var(--navy); color: #FFFFFF; font-weight: 600; }
+
+button, a { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+
+.title { padding: 14px 20px 0; display: grid; gap: 6px; }
+.title h3 { margin: 0; font-size: 24px; line-height: 1.35; }
+.title p { margin: 0; font-size: 13px; color: var(--muted); }
+
+.fields { flex: 1; display: flex; flex-direction: column; gap: 22px; padding: 22px 20px 0; }
+fieldset { border: 0; margin: 0; padding: 0; }
+legend { padding: 0; margin-bottom: 10px; font-size: 15px; font-weight: 700; }
+legend small { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 6px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.wrapline { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { height: 48px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--screen); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; padding: 0 4px; }
+.grid3 .chip { height: 52px; font-size: 14px; }
+.wrapline .chip { height: 44px; padding: 0 18px; border-radius: 999px; font-size: 14px; }
+.chip[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #FFFFFF; }
+
+.bottom { margin-top: auto; padding: 16px 20px 24px; border-top: 1px solid #E6EBEE; display: grid; gap: 8px; background: var(--screen); }
+.cta { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 54px; border: 0; border-radius: 12px; background: var(--green); color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 700; text-decoration: none; cursor: pointer; }
+.cta[aria-disabled="true"] { background: #E6EBEE; color: #66737D; cursor: not-allowed; }
+.hint { margin: 0; text-align: center; font-size: 12px; color: var(--muted); }
+
+.cond { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 20px 0; padding: 4px 14px; background: var(--soft); border-radius: 10px; }
+.cond b { font-size: 15px; color: var(--navy); }
+.textlink { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 500; color: var(--navy); text-underline-offset: 3px; }
+.heading { padding: 20px 20px 12px; display: grid; gap: 6px; }
+.heading h3 { margin: 0; font-size: 22px; line-height: 1.35; }
+.heading p { margin: 0; font-size: 13px; color: var(--muted); }
+
+.cards { list-style: none; margin: 0; padding: 0 20px; display: grid; gap: 12px; }
+.card { display: flex; gap: 14px; align-items: flex-start; padding: 16px; border: 1px solid var(--line); border-radius: 12px; }
+.num { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--navy); color: #FFFFFF; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.body { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.name { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.name b { font-size: 17px; }
+.name span { font-size: 13px; color: var(--muted); }
+.meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.count { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.src { font-size: 12px; color: var(--muted); }
+.swap { flex: none; align-self: center; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 12px; border: 1px solid var(--green); border-radius: 8px; background: var(--screen); color: var(--green); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; }
+
+/* 붐빔 표시: 색과 점 모양 둘 다로 가른다 */
+.lvl { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.lvl::before { content: ""; width: 8px; height: 8px; box-sizing: border-box; }
+.lvl.calm { background: var(--calm-bg); color: var(--calm-fg); }
+.lvl.calm::before { background: var(--green); border-radius: 50%; }
+.lvl.mid { background: var(--mid-bg); color: var(--mid-fg); }
+.lvl.mid::before { border: 2px solid var(--navy); border-radius: 50%; }
+.lvl.busy { background: var(--busy-bg); color: var(--busy-fg); }
+.lvl.busy::before { background: var(--busy-dot); border-radius: 2px; }
+.lvl.none { background: var(--screen); color: var(--muted); border: 1px dashed #8A97A0; }
+.lvl.none::before { display: none; }
+
+/* 바꿀 후보 판 */
+.ghost { display: grid; gap: 12px; padding: 18px 20px; }
+.ghost .bar { height: 64px; background: var(--soft); border-radius: 10px; }
+.ghost .box { height: 128px; border: 1px solid var(--line); border-radius: 12px; }
+.ghost .h { font-size: 22px; font-weight: 700; line-height: 1.35; }
+.dim { position: absolute; inset: 0; background: rgba(29,42,51,.48); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--screen); border-radius: 20px 20px 0 0; padding: 12px 20px 24px; display: grid; gap: 16px; }
+.grip { justify-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--line-strong); }
+.sheet h4 { margin: 0; font-size: 19px; line-height: 1.4; }
+.sheet p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.cands { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.cand { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 76px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--screen); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.cand .name b { font-size: 16px; }
+.cand .count { font-size: 14px; }
+.cand .go { flex: none; font-size: 14px; font-weight: 600; color: var(--green); }
+.keep { height: 50px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--screen); color: var(--navy); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+
+@media (prefers-reduced-motion: no-preference) { .chip, .cta { transition: background-color .15s, color .15s; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="intro">
+  <div class="eyebrow">어데GO · GREEN ROUTE BUSAN · 시안 참고본 · 2026-11-30</div>
+  <h1>핵심 화면 시안</h1>
+  <p><code>sunghan/spec/design-brief.md</code>의 시안 1(화면 2 추천 일정) · 시안 2(화면 1 조건 고르기)를 휴대폰 화면 4장으로 그렸습니다. 부탁문의 맨 위 <code>내이름/</code>은 없어서 <code>sunghan/spec/</code>을 읽고 여기에 저장했습니다.</p>
+  <ul>
+    <li><strong>예시 화면입니다.</strong> 장소 이름은 <code>jaehee/…/부산_구군별_Top5_1_구군별_Top5.csv</code>의 관광명소에서 골랐고, 넣을 최종 목록은 팀이 아직 정하지 않았습니다.</li>
+    <li>붐빔 · 보통 · 한산 표시는 모양을 보여 주려고 골고루 붙였습니다. 기준값이 아직 없어 실제 판정이 아닙니다. 검색건수는 브리프대로 0,000건으로 비웠습니다.</li>
+    <li>위 두 화면의 달 · 테마 · 누구랑 버튼은 눌러 볼 수 있습니다. 나머지 버튼은 모양만 있습니다.</li>
+  </ul>
+</header>
+
+<!-- ───────── 화면 1 ───────── -->
+<section class="row" aria-labelledby="r1">
+  <h2 id="r1">시안 2 · 화면 1 조건 고르기</h2>
+  <div class="boards">
+
+    <figure>
+      <div class="phone" data-screen data-month="" data-theme="">
+        <div class="top">
+          <div class="brand">어데GO</div>
+          <div class="lang" role="group" aria-label="언어"><button type="button" aria-pressed="true">한</button><button type="button" aria-pressed="false">EN</button><button type="button" aria-pressed="false">中</button><button type="button" aria-pressed="false">日</button></div>
+        </div>
+        <div class="title">
+          <h3>언제, 어떤 곳에<br>가고 싶으세요?</h3>
+          <p>차 없이 부산 안에서 다니는 하루 일정을 골라 드려요.</p>
+        </div>
+        <div class="fields">
+          <fieldset><legend>여행할 달</legend><div class="grid4" data-group="month"></div></fieldset>
+          <fieldset><legend>테마</legend><div class="grid3" data-group="theme"></div></fieldset>
+          <fieldset><legend>누구랑 <small>골라도 되고 안 골라도 돼요</small></legend><div class="wrapline" data-group="who"></div></fieldset>
+        </div>
+        <div class="bottom">
+          <button type="button" class="cta" aria-disabled="true">일정 보기</button>
+          <p class="hint">달과 테마를 고르면 눌러져요.</p>
+        </div>
+      </div>
+      <figcaption><strong>① 아직 안 고른 상태</strong>[일정 보기]가 회색이라 눌리지 않습니다.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone" data-screen data-month="7" data-theme="관광명소">
+        <div class="top">
+          <div class="brand">어데GO</div>
+          <div class="lang" role="group" aria-label="언어"><button type="button" aria-pressed="true">한</button><button type="button" aria-pressed="false">EN</button><button type="button" aria-pressed="false">中</button><button type="button" aria-pressed="false">日</button></div>
+        </div>
+        <div class="title">
+          <h3>언제, 어떤 곳에<br>가고 싶으세요?</h3>
+          <p>차 없이 부산 안에서 다니는 하루 일정을 골라 드려요.</p>
+        </div>
+        <div class="fields">
+          <fieldset><legend>여행할 달</legend><div class="grid4" data-group="month"></div></fieldset>
+          <fieldset><legend>테마</legend><div class="grid3" data-group="theme"></div></fieldset>
+          <fieldset><legend>누구랑 <small>골라도 되고 안 골라도 돼요</small></legend><div class="wrapline" data-group="who"></div></fieldset>
+        </div>
+        <div class="bottom">
+          <button type="button" class="cta" aria-disabled="false">일정 보기</button>
+          <p class="hint">달과 테마를 고르면 눌러져요.</p>
+        </div>
+      </div>
+      <figcaption><strong>② 달 · 테마를 고른 상태</strong>7월 · 관광명소만 골라도 [일정 보기]가 켜집니다. '누구랑'은 비워도 됩니다.</figcaption>
+    </figure>
+
+    <figure>
+      <figcaption><strong>브리프의 꼭 들어갈 요소 4개</strong></figcaption>
+      <ol class="callouts">
+        <li>달 1~12월 버튼 4칸 × 3줄, 하나만 고름</li>
+        <li>테마 3개(관광명소 · 문화생활시설 · 레저/스포츠), 하나만 고름</li>
+        <li>누구랑 4개, 골라도 되고 안 골라도 됨</li>
+        <li>[일정 보기] 회색 · 초록 두 모습, 맨 위 언어 버튼</li>
+      </ol>
+      <figcaption>달(1) → 테마(2) → [일정 보기](3), 세 번 눌러 화면 2에 닿습니다.</figcaption>
+    </figure>
+
+  </div>
+</section>
+
+<!-- ───────── 화면 2 ───────── -->
+<section class="row" aria-labelledby="r2">
+  <h2 id="r2">시안 1 · 화면 2 추천 일정</h2>
+  <div class="boards">
+
+    <figure>
+      <div class="phone">
+        <div class="top">
+          <div class="brand">어데GO</div>
+          <div class="lang" role="group" aria-label="언어"><button type="button" aria-pressed="true">한</button><button type="button" aria-pressed="false">EN</button><button type="button" aria-pressed="false">中</button><button type="button" aria-pressed="false">日</button></div>
+        </div>
+        <div class="cond"><b>7월 · 관광명소</b><a class="textlink" href="#r1">다시 고르기</a></div>
+        <div class="heading">
+          <h3>7월에 덜 붐비는 곳부터<br>세 곳을 골랐어요</h3>
+          <p>마음에 안 드는 곳은 바로 다른 곳으로 바꿀 수 있어요.</p>
+        </div>
+        <ol class="cards">
+          <li class="card">
+            <div class="num" aria-hidden="true">1</div>
+            <div class="body">
+              <div class="name"><b>송도해수욕장</b><span>서구</span></div>
+              <div class="meta"><span class="lvl calm">한산</span><span class="count">0,000건</span></div>
+              <div class="src">추정 · T map 검색건수</div>
+            </div>
+            <button type="button" class="swap" aria-label="1번 송도해수욕장 바꾸기"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/></svg>바꾸기</button>
+          </li>
+          <li class="card">
+            <div class="num" aria-hidden="true">2</div>
+            <div class="body">
+              <div class="name"><b>용두산공원</b><span>중구</span></div>
+              <div class="meta"><span class="lvl mid">보통</span><span class="count">0,000건</span></div>
+              <div class="src">추정 · T map 검색건수</div>
+            </div>
+            <button type="button" class="swap" aria-label="2번 용두산공원 바꾸기"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/></svg>바꾸기</button>
+          </li>
+          <li class="card">
+            <div class="num" aria-hidden="true">3</div>
+            <div class="body">
+              <div class="name"><b>북항친수공원</b><span>동구</span></div>
+              <div class="meta"><span class="lvl busy">붐빔</span><span class="count">0,000건</span></div>
+              <div class="src">추정 · T map 검색건수</div>
+            </div>
+            <button type="button" class="swap" aria-label="3번 북항친수공원 바꾸기"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/></svg>바꾸기</button>
+          </li>
+        </ol>
+        <div class="bottom">
+          <button type="button" class="cta"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>지도로 보기</button>
+        </div>
+      </div>
+      <figcaption><strong>③ 추천 일정</strong>카드 3장마다 붐빔 표시 · 검색건수 자리 · [바꾸기]가 있습니다.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="ghost" aria-hidden="true">
+          <div class="top" style="padding:0"><div class="brand">어데GO</div><div style="width:176px;height:36px;border:1px solid var(--line-strong);border-radius:8px"></div></div>
+          <div class="bar"></div>
+          <div class="h">7월에 덜 붐비는 곳부터<br>세 곳을 골랐어요</div>
+          <div class="box"></div>
+          <div class="box"></div>
+        </div>
+        <div class="dim" aria-hidden="true"></div>
+        <section class="sheet" role="dialog" aria-labelledby="sheet-t">
+          <div class="grip" aria-hidden="true"></div>
+          <div>
+            <h4 id="sheet-t">1번 송도해수욕장 대신 갈 곳</h4>
+            <p>일정에 없는 관광명소 가운데 7월에 덜 붐비는 곳이에요.</p>
+          </div>
+          <ul class="cands">
+            <li><button type="button" class="cand"><span class="body"><span class="name"><b>암남공원</b><span>서구</span></span><span class="meta"><span class="lvl calm">한산</span><span class="count">0,000건</span><span class="src">추정 · T map 검색건수</span></span></span><span class="go">이곳으로</span></button></li>
+            <li><button type="button" class="cand"><span class="body"><span class="name"><b>부산민주공원</b><span>중구</span></span><span class="meta"><span class="lvl mid">보통</span><span class="count">0,000건</span><span class="src">추정 · T map 검색건수</span></span></span><span class="go">이곳으로</span></button></li>
+            <li><button type="button" class="cand"><span class="body"><span class="name"><b>감천항동방파제</b><span>서구</span></span><span class="meta"><span class="lvl none">자료 없음</span></span></span><span class="go">이곳으로</span></button></li>
+          </ul>
+          <button type="button" class="keep">그대로 두기</button>
+        </section>
+      </div>
+      <figcaption><strong>④ 바꿀 후보 판</strong>[바꾸기]를 누르면 아래에서 올라옵니다. '자료 없음'인 곳은 숫자를 보여 주지 않습니다(<code>spec.md</code> 붐빔 규칙).</figcaption>
+    </figure>
+
+    <figure>
+      <figcaption><strong>브리프의 꼭 들어갈 요소 4개</strong></figcaption>
+      <ol class="callouts">
+        <li>맨 위 조건 줄 "7월 · 관광명소" + [다시 고르기], 언어 버튼</li>
+        <li>장소 카드 3장: 이름 · 구·군 · 붐빔 표시 · 검색건수 자리</li>
+        <li>검색건수 옆에 늘 "추정 · T map 검색건수"</li>
+        <li>카드마다 [바꾸기], 맨 아래 [지도로 보기], 옆에 후보 판</li>
+      </ol>
+      <figcaption>붐빔 표시는 색이 안 보여도 점 모양으로 가릅니다: 한산 ● · 보통 ○ · 붐빔 ■ · 자료 없음 점선 테두리.</figcaption>
+    </figure>
+
+  </div>
+</section>
+
+</div>
+
+<script>
+// 화면 1의 버튼을 그리고, 누르면 고른 것과 [일정 보기] 상태가 바뀐다. 인터넷 · 저장 없음.
+(function () {
+  var groups = {
+    month: ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'],
+    theme: ['관광명소','문화생활시설','레저/스포츠'],
+    who: ['혼자','연인','가족','친구']
+  };
+  document.querySelectorAll('[data-screen]').forEach(function (screen) {
+    var picked = {
+      month: screen.dataset.month ? screen.dataset.month + '월' : null,
+      theme: screen.dataset.theme || null,
+      who: null
+    };
+    var cta = screen.querySelector('.cta');
+    function refresh() {
+      screen.querySelectorAll('.chip').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(picked[b.dataset.key] === b.textContent));
+      });
+      cta.setAttribute('aria-disabled', String(!(picked.month && picked.theme)));
+    }
+    Object.keys(groups).forEach(function (key) {
+      var box = screen.querySelector('[data-group="' + key + '"]');
+      groups[key].forEach(function (label) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'chip'; b.textContent = label; b.dataset.key = key;
+        b.addEventListener('click', function () {
+          picked[key] = (key === 'who' && picked[key] === label) ? null : label;
+          refresh();
+        });
+        box.appendChild(b);
+      });
+    });
+    refresh();
+  });
+})();
+</script>
+</body>
+</html>
