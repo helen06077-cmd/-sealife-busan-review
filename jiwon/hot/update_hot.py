@@ -233,16 +233,21 @@ def to_js(data):
 
 
 def check_key():
-    """키가 살아 있는지 '부산역' 한 번만 조회해 본다(키 값은 출력하지 않음)."""
+    """키가 살아 있는지 '부산역' 한 번만 조회해 본다(키 값은 출력하지 않음).
+    GitHub Actions 에서는 실행 화면 맨 위에 알림(notice/warning)으로도 보인다."""
+    gha = os.environ.get("GITHUB_ACTIONS") == "true"
+    def say(level, msg):
+        print(f"::{level}::{msg}" if gha else msg)
     key = os.environ.get("KAKAO_REST_KEY", "").strip()
     if not key:
-        print("카카오 키: 없음 — 새 장소는 '위치 확인 필요'로 들어가요")
+        say("warning", "카카오 키: 없음 — 새 장소는 '위치 확인 필요'로 들어가요")
         return
     try:
         d, _ = kakao_find("부산역", key)
-        print("카카오 키: 정상 —", d["place_name"] if d else "응답은 왔지만 결과 없음")
+        say("notice", "카카오 키: 정상 — " + (d["place_name"] if d else "응답은 왔지만 결과 없음"))
     except Exception as e:
-        sys.exit(f"카카오 키: 오류 — {e} (키 값이나 카카오 앱의 '카카오맵' 사용 설정을 확인해 주세요)")
+        say("error", f"카카오 키: 오류 — {e} (키 값이나 카카오 앱의 '카카오맵' 사용 설정을 확인해 주세요)")
+        sys.exit(1)
 
 
 def main():
