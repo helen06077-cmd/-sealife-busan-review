@@ -8,7 +8,7 @@ name: 요즘 뜨는 곳 주간 갱신
 on:
   push:
     branches: [main]
-    paths: ["jiwon/요즘뜨는곳_CSV올리기/**", "jiwon/hot/overrides.json", "jiwon/hot/update_hot.py"]
+    paths: ["jiwon/요즘뜨는곳_CSV올리기/**", "jiwon/hot/overrides.json", "jiwon/hot/update_hot.py", ".github/workflows/hot-weekly.yml"]
   schedule:
     - cron: "0 21 * * 0"   # UTC 일요일 21:00 = 한국 월요일 06:00
   workflow_dispatch:
@@ -41,6 +41,7 @@ jobs:
         env:
           KAKAO_REST_KEY: ${{ secrets.KAKAO_REST_KEY }}
         run: |
+          python jiwon/hot/update_hot.py --check-key | tee -a "$GITHUB_STEP_SUMMARY"
           python jiwon/hot/update_hot.py
           cat jiwon/hot/last-run.md >> "$GITHUB_STEP_SUMMARY"
 
