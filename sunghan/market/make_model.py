@@ -7,8 +7,8 @@
 - 어데GO는 손님에게 돈을 받지 않습니다. 매출은 가게 · 관광지가 내는 중개 수수료입니다
   (`sunghan/bm/canvas-draft.md` 5줄). 그래서 객단가(AOV)는 '고객 1명이 만드는 수수료 매출'입니다.
 - 전환율(CVR)은 market-size.md의 두 비율(S2 화면을 연 비율 × S3 추천대로 간 비율)로 나눠 넣습니다.
-- 팀 파일에 CAC · 변동비 · 고정비 숫자가 없습니다. 노란 칸은 모두 비워 두고 사람이 넣습니다.
-  빈 칸이 있으면 계산 칸은 '입력 대기'로 보입니다(0원으로 보이지 않게).
+- 팀 파일에 CAC · 변동비 · 고정비 숫자가 없습니다. 노란 칸에는 연습용 예시 값(EX1 · EX3)을 넣습니다.
+  근거 없는 숫자이니 실제 값으로 바꿔 씁니다. 노란 칸을 비우면 계산 칸은 '입력 대기'로 보입니다(0원으로 보이지 않게).
 
 실행: python sunghan/market/make_model.py  →  sunghan/market/model.xlsx
 매크로(VBA) 없음. Excel · Google Sheets 모두에서 열립니다.
@@ -113,7 +113,7 @@ ws1 = wb.active
 ws1.title = S1_NAME
 intro(ws1, "입력 · 가정 — 어데GO 손익 시뮬레이션 (2026-12-01 · sunghan)", [
     "근거: sunghan/market/market-size.md · spec/spec.md · 수익원 sunghan/bm/canvas-draft.md 5줄(중개 수수료). 매크로 없음.",
-    "노란 칸 = 사람이 바꾸는 [가정] (지금은 비어 있음 — 팀 파일에 숫자가 없어 임의로 채우지 않았습니다) · 파란 글자 = 공식 출처 값 · 나머지는 수식.",
+    "노란 칸 = 사람이 바꾸는 [가정] (지금은 연습용 예시 값이 들어 있음 — 근거 없는 숫자이니 실제 값으로 바꿔 쓰세요. 시트 3의 T1 790만은 언론 인용 미확인 값) · 파란 글자 = 공식 출처 값 · 나머지는 수식.",
     "비율은 소수로 넣습니다(0.25 → 25.0%). 빈 칸이 있으면 2·3번 시트는 '입력 대기'로 보입니다.",
 ])
 header(ws1, 6, COLS)
@@ -139,11 +139,34 @@ INPUTS = [  # (key, 항목, 단위, 출처/가정 까닭, 서식) — 모두 [�
     ("I9", "고정비 (고객 수와 상관없이 매달 드는 돈)", "원/월",
      "팀 파일에 없습니다. 예: 호스팅 · 도메인 · 운영 인건비. 프로토타입은 서버 없이 파일로 열립니다(spec.md ④ 2·3).", "원"),
 ]
+# 노란 칸 연습용 예시 값 (보수적, 기준, 낙관적) — 근거 없음. 비우려면 값을 None으로 바꿉니다.
+EX1 = {
+    "I1": (3000, 10000, 30000),
+    "I2": (0.02, 0.05, 0.08),
+    "I3": (0.1, 0.2, 0.3),
+    "I4": (0.5, 1, 1.5),
+    "I5": (1000, 2500, 3000),
+    "I6": (2.5, 2.2, 2),
+    "I7": (1500, 800, 500),
+    "I8": (200, 100, 50),
+    "I9": (3000000, 2000000, 1000000),
+}
+EX3 = {
+    "S9": (1, 1, 1.5),
+    "T1": (7900000, 7900000, 7900000),  # 후보 ① 언론 인용 숫자, 원문 미확인
+    "T3": (1, 1, 1),
+    "A2": (0.3, 0.4, 0.5),
+    "A3": (0.5, 0.6, 0.7),
+    "A4": (0.4, 0.5, 0.6),
+}
+
+EX_NOTE = " 지금 C~E열 값은 연습용 예시 값입니다(근거 없음)."  # 1번 시트 H열 끝에 붙임
+
 R1 = {}  # key -> row
 for i, (k, name, unit, note, fmt) in enumerate(INPUTS):
     r = 7 + i
     R1[k] = r
-    put_row(ws1, r, k, name, unit, "[가정]", note, [None, None, None], FMT[fmt], yellow=True)
+    put_row(ws1, r, k, name, unit, "[가정]", note + EX_NOTE, list(EX1[k]), FMT[fmt], yellow=True)
 
 r = 7 + len(INPUTS) + 1
 ws1.cell(row=r, column=1, value="공식 출처 값은 이 시트에 없습니다. 유일한 공식 값(T2 부산 외국인 관광객 수)은 3번 시트에 파란 글자로 있습니다.").font = GREY
@@ -159,7 +182,7 @@ ws2 = wb.create_sheet(S2_NAME)
 intro(ws2, "단위경제성 · 월 손익 — 모든 칸이 1번 시트를 참조하는 수식입니다", [
     "가정: 이번 달 고객 1명 = 어데GO로 짠 부산 여행 1회. CAC는 이번 달 데려온 고객 수만큼 듭니다(재방문 고객은 다루지 않음).",
     "감가상각 · 세금은 넣지 않았습니다. '입력 대기' = 1번 시트 노란 칸이 비어 있음 · '계산 불가' = 0으로 나누는 경우 등.",
-    "",
+    "지금 이 시트의 숫자는 1번 시트 노란 칸의 연습용 예시 값(근거 없음)으로 계산한 것입니다. 실제 손익이 아니니 발표 · 보고서에 쓰지 마세요.",
 ])
 header(ws2, 6, COLS)
 widths(ws2)
@@ -234,7 +257,7 @@ def i2(key, col):
 ws3 = wb.create_sheet(S3_NAME)
 intro(ws3, "시장 규모 — 어데GO 상향식 TAM · SAM · SOM (market-size.md 2~5절을 수식으로)", [
     "SOM은 'SAM의 ○%'로 정하지 않고 채널 도달 수에서 곱해 올라갑니다. S1~S8은 1·2번 시트를 참조합니다.",
-    "노란 칸 = [가정] 입력 · 파란 글자 = 공식 출처 값(F·H열에 출처) · 나머지는 수식. 국내(T5)와 외국(T6) TAM은 더하지 않습니다.",
+    "노란 칸 = [가정] 입력 (지금은 연습용 예시 값이 들어 있음 — 근거 없는 숫자이니 실제 값으로 바꿔 쓰세요. T1 790만은 언론 인용 미확인 값) · 파란 글자 = 공식 출처 값(F·H열에 출처) · 나머지는 수식. 국내(T5)와 외국(T6) TAM은 더하지 않습니다.",
     "",
 ])
 header(ws3, 6, COLS)
@@ -272,7 +295,9 @@ som = [
 ]
 for key, name, unit, kind, note, fmt, build in som:
     R3[key] = r
-    vals = [None] * 3 if build is None else [build(c) for c in SCOL]
+    vals = list(EX3[key]) if build is None else [build(c) for c in SCOL]
+    if build is None:
+        note += EX_NOTE
     put_row(ws3, r, key, name, unit, kind, note, vals, FMT[fmt], yellow=build is None)
     r += 1
 
@@ -284,7 +309,7 @@ T2_NOTE = ("공식 출처: 부산광역시 보도자료 「Busan Surpasses 3 Mil
            "2025년 1~10월 누계라 1년 값이 아닙니다. 12월 말 연간 값이 나오면 C열만 바꿉니다(D · E는 C를 따라감).")
 tam = [
     ("T1", "부산 밖 국내 여행자의 부산 여행 수", "회/년", "공식 출처로 채울 칸",
-     "후보 ①(국민여행조사) · ②(데이터랩) 가운데 하나만 원문에서 옮겨 적습니다. 지금은 원문 미확인이라 비워 둡니다. 세 열에 같은 값을 넣고, 넣은 뒤 출처를 이 칸에 덧붙입니다.",
+     "지금 값 790만은 연습용 예시 값입니다(후보 ① 언론 인용 숫자, 원문 미확인). 후보 ①(국민여행조사) · ②(데이터랩) 가운데 하나만 원문에서 확인해 옮겨 적습니다. 세 열에 같은 값을 넣고, 넣은 뒤 출처를 이 칸에 덧붙입니다.",
      "명", "yellow"),
     ("T2", "부산 방문 외국인 관광객 수", "명 (2025년 1~10월)", "공식 출처", T2_NOTE, "명", "blue"),
     ("T3", "외국인 1명의 연 부산 방문 횟수", "회/명/년", "[가정]",
@@ -316,7 +341,9 @@ tam = [
 for key, name, unit, kind, note, fmt, how in tam:
     R3[key] = r
     if how == "yellow":
-        put_row(ws3, r, key, name, unit, kind, note, [None] * 3, FMT[fmt], yellow=True)
+        if key != "T1":  # T1 설명에는 예시 값이라는 말이 이미 있음
+            note += EX_NOTE
+        put_row(ws3, r, key, name, unit, kind, note, list(EX3[key]), FMT[fmt], yellow=True)
     elif how == "blue":
         put_row(ws3, r, key, name, unit, kind, note,
                 [3019164, f"=C{r}", f"=C{r}"], FMT[fmt], blue=True)
