@@ -116,7 +116,7 @@ wb = Workbook()
 ws1 = wb.active
 ws1.title = S1_NAME
 intro(ws1, "입력 · 가정 — 어데GO 손익 시뮬레이션 (2026-12-01 · sunghan)", [
-    "근거: market/market-size.md · spec/spec.md · 수익원 sunghan/bm/canvas-draft.md 5줄(중개 수수료). 매크로 없음. 금액 칸은 모두 원 단위(문서 market-size.md는 합계를 만 원으로 적음, 1만 원 = 10,000원).",
+    "근거: market/market-size.md · spec/spec.md · 수익원 sunghan/bm/canvas-draft.md 5줄(중개 수수료). 매크로 없음. 금액 칸은 모두 원 단위(문서 market-size.md는 월 금액 · SOM을 만 원, SAM · TAM을 억 원으로 적음).",
     "노란 칸 = 사람이 바꾸는 [가정] (지금은 연습용 예시 값이 들어 있음 — 근거 없는 숫자이니 실제 값으로 바꿔 쓰세요. 시트 3의 T1 790만은 언론 인용 미확인 값) · 파란 글자 = 공식 출처 값 · 나머지는 수식.",
     "비율은 소수로 넣습니다(0.25 → 25.0%). 빈 칸이 있으면 2·3번 시트는 '입력 대기'로 보입니다(I10만 예외 — 비우면 계산값을 씀).",
 ])
