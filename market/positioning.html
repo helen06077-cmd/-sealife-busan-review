@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>어데GO 포지셔닝 맵</title>
+<style>
+  :root { --ink:#1f2328; --muted:#6b7280; --line:#d0d5dd; --bg:#ffffff; --panel:#f7f8fa; --us:#e4572e; --them:#4b5563; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--panel); color:var(--ink);
+         font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif; line-height:1.5; }
+  main { max-width:860px; margin:32px auto; padding:28px; background:var(--bg); border-radius:14px;
+         box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .sub { color:var(--muted); font-size:14px; margin:0 0 20px; }
+  svg { width:100%; height:auto; display:block; }
+  .legend { display:flex; gap:20px; flex-wrap:wrap; font-size:13px; color:var(--muted); margin:14px 0 18px; }
+  .legend span { display:inline-flex; align-items:center; gap:6px; }
+  .dot { width:12px; height:12px; border-radius:50%; display:inline-block; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid #eceff3; vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  td.us { color:var(--us); font-weight:700; }
+  .note { font-size:12.5px; color:var(--muted); margin-top:16px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>어데GO 포지셔닝 맵 — 부산 밖 여행자의 하루 일정 고르기</h1>
+  <p class="sub">X축 · 고른 달에 장소가 붐비는지 무엇으로 알려 주나 &nbsp;/&nbsp; Y축 · 장소 3곳을 일정으로 누가 엮나 &nbsp;·&nbsp; 2026-12-01 · sunghan · 근거는 <code>competitors.md</code></p>
+
+  <svg viewBox="0 0 640 600" role="img" aria-label="2×2 포지셔닝 맵">
+    <!-- 그림 영역: x 80~600, y 30~510 -->
+    <!-- 오른쪽 위 빈자리 강조 -->
+    <rect x="340" y="30" width="260" height="240" fill="#e4572e" fill-opacity="0.06"/>
+    <rect x="80" y="30" width="520" height="480" fill="none" stroke="#d0d5dd"/>
+    <line x1="340" y1="30" x2="340" y2="510" stroke="#9aa3af" stroke-dasharray="4 4"/>
+    <line x1="80" y1="270" x2="600" y2="270" stroke="#9aa3af" stroke-dasharray="4 4"/>
+
+    <!-- 사분면 이름 -->
+    <g font-size="12" fill="#9aa3af">
+      <text x="92" y="50">짜 주지만, 언제 붐비는지는 모름</text>
+      <text x="588" y="50" text-anchor="end" fill="#e4572e">빈자리 · 짜 주고 + 달별 붐빔 숫자</text>
+      <text x="92" y="500">손님이 엮고, 시기 정보도 없음</text>
+      <text x="588" y="500" text-anchor="end">손님이 엮지만, 달별 숫자는 봄</text>
+    </g>
+
+    <!-- 축 눈금 (0 · 1 · 2) -->
+    <g font-size="11.5" fill="#6b7280">
+      <text x="158" y="530" text-anchor="middle">0 없음</text>
+      <text x="262" y="530" text-anchor="middle">1 글로만</text>
+      <text x="496" y="530" text-anchor="middle">2 장소·달별 숫자</text>
+      <text x="72" y="442" text-anchor="end">0 손님이</text>
+      <text x="72" y="456" text-anchor="end">직접</text>
+      <text x="72" y="346" text-anchor="end">1 코스 글</text>
+      <text x="72" y="360" text-anchor="end">옮겨 적음</text>
+      <text x="72" y="122" text-anchor="end">2 서비스가</text>
+      <text x="72" y="136" text-anchor="end">짜 줌</text>
+    </g>
+    <text x="340" y="560" text-anchor="middle" font-size="13" font-weight="600" fill="#1f2328">X · 시기 정보 →</text>
+    <text x="22" y="270" text-anchor="middle" font-size="13" font-weight="600" fill="#1f2328" transform="rotate(-90 22 270)">Y · 일정 엮기 →</text>
+
+    <!-- 점: 레벨 0/1/2 → x 158/262/496, y 446/350/126 -->
+    <g font-size="13">
+      <!-- 카카오맵 · 네이버 지도 (0,0) -->
+      <circle cx="158" cy="446" r="9" fill="#4b5563" stroke="#fff" stroke-width="2"/>
+      <circle cx="158" cy="446" r="13" fill="none" stroke="#4b5563" stroke-dasharray="3 3"/>
+      <text x="176" y="450" fill="#1f2328">카카오맵 · 네이버 지도</text>
+      <!-- NOL(트리플) (0,1) -->
+      <circle cx="158" cy="350" r="9" fill="#4b5563" stroke="#fff" stroke-width="2"/>
+      <circle cx="158" cy="350" r="13" fill="none" stroke="#4b5563" stroke-dasharray="3 3"/>
+      <text x="176" y="354" fill="#1f2328">NOL(트리플)</text>
+      <!-- 비짓부산 (1,1) — 트리플과 같은 줄이라 조금 아래로 -->
+      <circle cx="262" cy="320" r="9" fill="#4b5563" stroke="#fff" stroke-width="2"/>
+      <circle cx="262" cy="320" r="13" fill="none" stroke="#4b5563" stroke-dasharray="3 3"/>
+      <text x="280" y="324" fill="#1f2328">비짓부산</text>
+      <!-- 부산시티투어 (0,2) -->
+      <circle cx="158" cy="126" r="9" fill="#4b5563" stroke="#fff" stroke-width="2"/>
+      <circle cx="158" cy="126" r="13" fill="none" stroke="#4b5563" stroke-dasharray="3 3"/>
+      <text x="176" y="122" fill="#1f2328">부산시티투어 버스</text>
+      <text x="176" y="139" font-size="11.5" fill="#6b7280">노선 고정 · 바꿀 수 없음</text>
+      <!-- 어데GO (2,2) -->
+      <circle cx="496" cy="126" r="20" fill="#e4572e" fill-opacity="0.18"/>
+      <circle cx="496" cy="126" r="11" fill="#e4572e" stroke="#fff" stroke-width="2"/>
+      <text x="496" y="166" text-anchor="middle" font-weight="700" fill="#e4572e">어데GO (우리)</text>
+      <text x="496" y="183" text-anchor="middle" font-size="11.5" fill="#6b7280">추정 검색건수 · 한 곳씩 갈아 끼움</text>
+    </g>
+  </svg>
+
+  <div class="legend">
+    <span><i class="dot" style="background:#e4572e"></i>우리 팀 (설계서 기준, 아직 만들기 전)</span>
+    <span><i class="dot" style="background:#4b5563"></i>직접 경쟁 · 간접 대체재</span>
+    <span><i class="dot" style="background:transparent;border:1.5px dashed #4b5563"></i>점선 테두리 = 좌표 하나 이상 [확인 필요]</span>
+  </div>
+
+  <table>
+    <thead><tr><th>이름</th><th>구분</th><th>X</th><th>Y</th><th>한 줄 까닭</th></tr></thead>
+    <tbody>
+      <tr><td class="us">어데GO (우리)</td><td>—</td><td>2</td><td>2</td><td>달 · 테마를 고르면 3곳을 짜 주고, 카드마다 그 달 검색건수(추정)와 붐빔 표시, 한 곳씩 바꾸기</td></tr>
+      <tr><td>비짓부산</td><td>직접 경쟁</td><td>1*</td><td>1*</td><td>공식 추천 글을 읽고 일정은 손님이 옮겨 적는 것으로 봄</td></tr>
+      <tr><td>NOL(트리플)</td><td>직접 경쟁</td><td>0*</td><td>1*</td><td>추천 장소 모음에서 손님이 골라 일정에 담는 것으로 봄</td></tr>
+      <tr><td>카카오맵 · 네이버 지도</td><td>간접 대체재 (시간)</td><td>0*</td><td>0</td><td>찾기 · 저장 · 순서 정하기를 모두 손님이 함</td></tr>
+      <tr><td>부산시티투어 버스</td><td>간접 대체재 (돈)</td><td>0*</td><td>2</td><td>노선이 순서를 정해 주지만 고정, 달별 붐빔 안내는 없는 것으로 봄</td></tr>
+    </tbody>
+  </table>
+  <p class="note">* [확인 필요] — 팀 파일에 근거가 없어 팀원이 앱 · 누리집을 열어 확인해야 하는 좌표입니다. 경쟁 4곳의 X가 모두 확인되기 전까지 오른쪽 위 '빈자리'는 가정입니다. 우리 X=2는 실측 입장객이 아닌 T map 검색건수(추정)이고, 이 수요 자료는 공개 자료라 경쟁사도 쉽게 쓸 수 있습니다(<code>sunghan/bm/redteam.md</code> 지적 11).</p>
+</main>
+</body>
+</html>
