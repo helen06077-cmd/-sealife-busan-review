@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>어데GO · 기획전 랜딩 v0</title>
+<!--
+  기획전 랜딩 v0 · 2026-12-02 · sunghan
+  바꿔 읽은 것 — 사람이 확인할 것
+  - 내이름/ → sunghan/ 로 읽었습니다.
+  - spec/campaign.md 가 없어(맨 위·sunghan/spec·origin/main 모두) brand/persona.md 를 읽었습니다.
+    persona.md 에는 답변 우선 문단·Q&A가 없어, 해당 칸은 [확인 필요] 빈칸으로 두었습니다.
+  - 그림 3장(hero·sns-1·sns-2)은 7·8일차 기준(brand/image-prompt.md 사람 길잡이)과 다릅니다.
+    사용자 결정(2026-12-02, "(나)+(다)")으로 그대로 연결했고, 자르지 않도록 object-fit: contain 을 썼습니다.
+  - 앱 index.html 은 고치지 않았습니다.
+-->
+<style>
+  :root {
+    --navy: #003056;
+    --paper: #fbfbf7;
+    --line: #d9dbe0;
+    --soft: #eef3f8;
+    --todo: #fff4d6;
+    --text: #1d2330;
+    --muted: #5b6474;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--paper);
+    color: var(--text);
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    line-height: 1.6;
+    word-break: keep-all;
+  }
+  .wrap { width: 100%; max-width: 960px; margin: 0 auto; padding: 0 20px; }
+
+  header.top {
+    border-bottom: 1px solid var(--line);
+    padding: 14px 0;
+  }
+  header.top .wrap { display: flex; align-items: baseline; gap: 10px; }
+  .brand-name { font-weight: 800; color: var(--navy); font-size: 1.15rem; }
+  .brand-sub { font-size: .72rem; letter-spacing: .12em; color: var(--muted); }
+
+  /* 그림: 2:1 원본 비율 유지, 잘리지 않게 contain */
+  .figure {
+    width: 100%;
+    aspect-ratio: 2 / 1;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .figure img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .hero { padding: 32px 0 8px; }
+  .hero h1 {
+    margin: 0 0 6px;
+    color: var(--navy);
+    font-size: clamp(1.6rem, 4.5vw, 2.4rem);
+    line-height: 1.25;
+  }
+  .hero .lead { margin: 0 0 20px; color: var(--muted); }
+  .cta {
+    display: inline-block;
+    margin-top: 20px;
+    padding: 12px 22px;
+    background: var(--navy);
+    color: #fff;
+    border-radius: 999px;
+    text-decoration: none;
+    font-weight: 700;
+  }
+  .cta:focus-visible { outline: 3px solid #7fa7cf; outline-offset: 2px; }
+
+  section.block { padding: 36px 0 8px; }
+  .num {
+    font-family: Georgia, "Times New Roman", serif;
+    color: var(--navy);
+    font-size: .95rem;
+    margin-right: 6px;
+  }
+  h2 { margin: 0 0 14px; font-size: 1.25rem; color: var(--navy); }
+
+  .todo {
+    background: var(--todo);
+    border: 1px dashed #d4a72c;
+    border-radius: 8px;
+    padding: 12px 14px;
+    color: #6b5200;
+  }
+  .todo strong { color: #4d3b00; }
+
+  .cards {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  @media (min-width: 720px) {
+    .cards { grid-template-columns: 1fr 1fr; }
+  }
+  .card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .card .figure { border: 0; border-radius: 0; border-bottom: 1px solid var(--line); }
+  .card .body { padding: 14px 16px 16px; }
+  .card h3 { margin: 0 0 4px; font-size: 1.05rem; }
+  .card p { margin: 0; color: var(--muted); font-size: .95rem; }
+
+  .qa { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+  .qa li { border-bottom: 1px solid var(--line); }
+  .qa details { padding: 14px 4px; }
+  .qa summary { cursor: pointer; font-weight: 700; list-style: none; }
+  .qa summary::-webkit-details-marker { display: none; }
+  .qa summary::before { content: "Q. "; color: var(--navy); font-family: Georgia, serif; }
+  .qa .a { margin: 10px 0 0; }
+
+  footer { padding: 40px 0 32px; color: var(--muted); font-size: .85rem; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <span class="brand-name">어데GO</span>
+    <span class="brand-sub">GREEN ROUTE BUSAN</span>
+  </div>
+</header>
+
+<main>
+  <!-- 히어로 · 메인 키비주얼 -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap">
+      <h1 id="hero-title">차 없이 걷는 부산 하루, 어데GO</h1>
+      <p class="lead">덜 붐비는 곳을 골라 걸어서 이어 가는 하루 일정을 짜 드려요.</p>
+      <div class="figure">
+        <img src="./assets/hero.png" width="1774" height="887"
+             alt="노란 가방을 멘 둥근 파란 물고기 캐릭터가 손 흔들기, 걷기, 휴대폰 보기, 교통카드 들기 등 여덟 가지 자세로 두 줄에 늘어선 그림">
+      </div>
+      <a class="cta" href="./index.html">달 고르고 일정 보기</a>
+    </div>
+  </section>
+
+  <!-- 답변 우선 문단 -->
+  <section class="block" aria-labelledby="answer-title">
+    <div class="wrap">
+      <h2 id="answer-title"><span class="num">01</span>한 문단으로 먼저 답해요</h2>
+      <p class="todo"><strong>[확인 필요]</strong> 답변 우선 문단이 들어갈 자리예요. <code>spec/campaign.md</code>가 아직 없어 비워 두었습니다.</p>
+    </div>
+  </section>
+
+  <!-- 소개 카드 · SNS 시안 2종 -->
+  <section class="block" aria-labelledby="cards-title">
+    <div class="wrap">
+      <h2 id="cards-title"><span class="num">02</span>함께 걷는 친구들</h2>
+      <ul class="cards">
+        <li class="card">
+          <div class="figure">
+            <img src="./assets/sns-1.png" width="1774" height="887" loading="lazy"
+                 alt="파란 반다나를 두른 노란 병아리 캐릭터가 걷기, 손가락으로 길 가리키기, 버스 카드 들기, 휴대폰 보기, 뛰어오르기 등 여덟 가지 자세로 늘어선 그림">
+          </div>
+          <div class="body">
+            <h3>SNS 시안 1</h3>
+            <p>[확인 필요] 카드 소개 문구</p>
+          </div>
+        </li>
+        <li class="card">
+          <div class="figure">
+            <img src="./assets/sns-2.png" width="1774" height="887" loading="lazy"
+                 alt="연두색 스카프와 분홍 카메라 가방을 멘 흰 새 캐릭터가 걷기, 길 가리키기, 전철 카드 들기, 휴대폰 보기, 웃으며 손 흔들기 등 여덟 가지 자세로 늘어선 그림">
+          </div>
+          <div class="body">
+            <h3>SNS 시안 2</h3>
+            <p>[확인 필요] 카드 소개 문구</p>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Q&A 3개 -->
+  <section class="block" aria-labelledby="qa-title">
+    <div class="wrap">
+      <h2 id="qa-title"><span class="num">03</span>자주 묻는 질문</h2>
+      <ul class="qa">
+        <li><details><summary>[확인 필요] 질문 1</summary><p class="a todo">campaign.md의 답을 옮겨 넣을 자리예요.</p></details></li>
+        <li><details><summary>[확인 필요] 질문 2</summary><p class="a todo">campaign.md의 답을 옮겨 넣을 자리예요.</p></details></li>
+        <li><details><summary>[확인 필요] 질문 3</summary><p class="a todo">campaign.md의 답을 옮겨 넣을 자리예요.</p></details></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">기획전 랜딩 v0 · 짝 팀 사용자 테스트용 · 그림은 시안이에요.</div>
+</footer>
+
+</body>
+</html>
