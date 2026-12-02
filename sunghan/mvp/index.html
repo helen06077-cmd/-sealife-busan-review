@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>어데GO · 프로토타입 v0</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="brand">
+    <span class="brand-name">어데GO</span>
+    <span class="brand-sub">GREEN ROUTE BUSAN</span>
+  </header>
+
+  <!-- 화면 1 · 달 고르기 -->
+  <main id="screen-pick" class="screen">
+    <h1>언제 부산에 오세요?</h1>
+    <p class="lead">달을 고르시면 그 달에 덜 붐비는 관광명소 3곳으로 일정을 짜 드릴게요.</p>
+    <div class="months" role="radiogroup" aria-label="여행할 달" id="months"></div>
+    <p class="fixed-theme">테마: 관광명소</p>
+    <button type="button" class="btn btn-primary btn-wide" id="btn-show" disabled>일정 보기</button>
+  </main>
+
+  <!-- 화면 2 · 추천 일정 -->
+  <main id="screen-plan" class="screen" hidden>
+    <div class="cond">
+      <span class="cond-text" id="cond-text"></span>
+      <button type="button" class="btn btn-text" id="btn-repick">다시 고르기</button>
+    </div>
+    <p class="lead" id="plan-lead"></p>
+    <ol class="cards" id="cards"></ol>
+    <p class="source">검색건수: 2025년 T map 장소 검색건수(jaehee 정리). 방문객 수가 아니라 추정이에요.</p>
+  </main>
+
+</div>
+
+<!-- 판 · 바꿀 후보 -->
+<div class="sheet-backdrop" id="sheet-backdrop" hidden></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+  <h2 id="sheet-title">바꿀 후보 3곳</h2>
+  <p class="sheet-sub" id="sheet-sub"></p>
+  <ul class="cands" id="cands"></ul>
+  <button type="button" class="btn btn-outline btn-wide" id="btn-keep">그대로 두기</button>
+</section>
+
+<script src="app.js"></script>
+</body>
+</html>
