@@ -12,14 +12,27 @@
   <header class="brand">
     <span class="brand-name">어데GO</span>
     <span class="brand-sub">GREEN ROUTE BUSAN</span>
+    <span class="sample-badge" id="sample-badge">테스트용 샘플 데이터</span>
   </header>
+
+  <!-- sample.json을 못 읽었을 때 -->
+  <section id="load-error" class="load-error" role="alert" hidden>
+    <h2>데이터를 불러오지 못했어요</h2>
+    <p id="load-error-why"></p>
+    <p>이 폴더(<code>sunghan/mvp</code>)에서 터미널을 열고 아래 줄을 실행한 뒤, 브라우저에서 <code>http://localhost:8000</code>을 여세요.</p>
+    <pre><code>python -m http.server 8000</code></pre>
+    <p>Windows에서 Microsoft Store가 열리면 대신 이 줄을 쓰세요.</p>
+    <pre><code>py -m http.server 8000</code></pre>
+    <p class="load-error-detail">오류 내용: <span id="load-error-detail"></span></p>
+  </section>
 
   <!-- 화면 1 · 달 고르기 -->
   <main id="screen-pick" class="screen">
     <h1>언제 부산에 오세요?</h1>
-    <p class="lead">달을 고르시면 그 달에 덜 붐비는 관광명소 3곳으로 일정을 짜 드릴게요.</p>
-    <div class="months" role="radiogroup" aria-label="여행할 달" id="months"></div>
-    <p class="fixed-theme">테마: 관광명소</p>
+    <p class="lead">달을 고르시면 그 달에 덜 붐비는 곳 3곳으로 일정을 짜 드릴게요.</p>
+    <p class="label" id="months-label">여행할 달</p>
+    <div class="months" role="radiogroup" aria-labelledby="months-label" id="months"></div>
+    <p class="fixed-theme">테마: <strong id="theme-name">관광명소</strong></p>
     <button type="button" class="btn btn-primary btn-wide" id="btn-show" disabled>일정 보기</button>
   </main>
 
@@ -30,6 +43,7 @@
       <button type="button" class="btn btn-text" id="btn-repick">다시 고르기</button>
     </div>
     <p class="lead" id="plan-lead"></p>
+    <div class="plan-notice" id="plan-notice" role="status" hidden></div>
     <ol class="cards" id="cards"></ol>
     <p class="source">검색건수: 2025년 T map 장소 검색건수(jaehee 정리). 방문객 수가 아니라 추정이에요.</p>
   </main>
