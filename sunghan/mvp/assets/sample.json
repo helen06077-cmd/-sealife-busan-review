@@ -1,0 +1,113 @@
+{
+  "meta": {
+    "badge": "테스트용 샘플 데이터",
+    "about": "어데GO 프로토타입 v0 · 짝 팀 사용자 테스트용 (2026-12-02 · sunghan)",
+    "shape": "spec/data-flow.md ② 테이블 3개(places · choices · plans) · ③ sample.json 뼈대",
+    "count_source": "jaehee/data/processed/csv/부산_구군별_Top5_2_월별_검색건수.csv '2025-01'~'2025-12' 칸 (추정 · T map 검색건수)",
+    "forecast_source": "jaehee/data/processed/csv/부산_구군별_Top5_1_구군별_Top5.csv '2026-11 예측 기준모델 A' 칸",
+    "place_info_source": "hyebeen/부산명소정보_API.csv UC_SEQ · LAT · LNG 칸 (이름이 같은 줄만, 없으면 null)",
+    "no_people": "손님 실명 · 연락처 · 위치 등 개인정보는 없습니다. choices · plans는 화면에서만 만들고 저장하지 않습니다.",
+    "todo": "[확인 필요] 6곳은 팀이 고르기 전 임시 목록(mvp-scope.md 2절). 팀이 고르면 places만 바꿉니다."
+  },
+
+  "rules": {
+    "theme": "관광명소",
+    "basis": "그 달 검색건수 ÷ 그 곳 2025년 12달 평균(빈칸 뺀 달만)",
+    "busy_at": 1.2,
+    "calm_at": 0.8,
+    "threshold_status": "[확인 필요] 1.2 · 0.8은 임시 값입니다. jaehee가 팀 기준값을 정하면 바꿉니다(spec/spec.md 사람이 할 일 3).",
+    "pick": 3,
+    "nearest_month_range": 2,
+    "levels": {
+      "busy": { "label": "붐빔",      "guide": "{month}월에는 2025년 평균({avg}건)보다 검색이 {pct}% 많았어요. 덜 붐비는 곳을 원하시면 [바꾸기]를 눌러 보세요." },
+      "mid":  { "label": "보통",      "guide": "{month}월 검색은 2025년 평균({avg}건)보다 {diff}로, 붐빔 · 한산 기준 사이예요." },
+      "calm": { "label": "한산",      "guide": "{month}월에는 2025년 평균({avg}건)보다 검색이 {pct}% 적었어요. 비교적 한산할 것으로 봐요." },
+      "none": { "label": "자료 없음", "guide": "{month}월 자료가 없어요. 가장 가까운 {near}월 값({nearCount}건)으로 순서만 정했어요." }
+    },
+    "basis_line": "판단 기준: 이 곳은 그 달 {busy_from}건 이상이면 붐빔, {calm_to}건 이하이면 한산 (평균 × {busy_at} · × {calm_at}, 임시 기준)",
+    "messages": {
+      "lead": "{month}월에 평소보다 덜 붐비는 곳부터 골랐어요. 마음에 안 드는 곳은 바꿀 수 있어요.",
+      "short_pool": "{theme} 장소가 {n}곳뿐이라, 다른 테마에서 가장 덜 붐비는 곳을 채웠어요.",
+      "no_month_data": "{month}월 자료가 있는 곳이 없어요. 가장 가까운 달 값으로 고른 곳을 보여 드려요.",
+      "no_candidates": "지금 일정 밖에 바꿀 수 있는 곳이 없어요."
+    }
+  },
+
+  "market_assumptions": {
+    "note": "이 프로토타입은 돈(수수료)을 다루지 않습니다(spec/spec.md ① 목표). 아래는 짝 팀 테스트로 첫 값을 잴 수 있는 가정 칸입니다. 값은 market/market-size.md 3절의 '연습용 예시 값(근거 없음)'이고, 화면에는 보여 주지 않습니다.",
+    "source": "market/market-size.md 3절 SOM 표 · market/verify.md 2절 (마지막 커밋 0a4d1f3 기준)",
+    "items": [
+      { "key": "S2", "name": "화면을 연 비율",                        "example": "[가정] 5% (보수 2% / 낙관 8%)",   "how_to_measure": "프로토타입을 써 본 사람 수 ÷ 보여 준 사람 수" },
+      { "key": "S3", "name": "추천대로 계약 장소에 1곳 이상 간 비율",  "example": "[가정] 20% (보수 10% / 낙관 30%)", "how_to_measure": "[확인 필요] 방문 확인 방법(AX ①)이 아직 없음" },
+      { "key": "S5", "name": "한 번 여행에서 추천대로 찾아간 계약 장소 수", "example": "[가정] 1곳 (보수 0.5 / 낙관 1.5)", "how_to_measure": "일정 3곳(rules.pick) 가운데 계약 장소 수. 3을 넘지 않음" },
+      { "key": "S7", "name": "한 팀의 사람 수",                        "example": "[가정] 2.2명 (보수 2.5 / 낙관 2)", "how_to_measure": "화면 1 '누구랑' 비율로 첫 값 — v0에서는 '누구랑'이 Cut이라 [예시]" }
+    ]
+  },
+
+  "places": [
+    {
+      "id": "yongdusan", "name": "용두산공원", "gu": "중구", "theme": "관광명소",
+      "monthly": [548, 455, 539, 594, 748, 498, 458, 547, 481, 1071, 537, 477],
+      "forecast": 537,
+      "condition": { "avg_2025": 579, "busy_from": 696, "calm_to": 463 },
+      "note": "2025년에 검색이 가장 많았던 달은 10월(1,071건), 가장 적었던 달은 2월(455건)이에요.",
+      "see3": [],
+      "info_id": "368",
+      "latlng": [35.100723, 129.03264]
+    },
+    {
+      "id": "amnam", "name": "암남공원", "gu": "서구", "theme": "관광명소",
+      "monthly": [2113, 1581, 1925, 1824, 2727, 1965, 1389, 1809, 1734, 3837, 2070, 1814],
+      "forecast": 2070,
+      "condition": { "avg_2025": 2066, "busy_from": 2479, "calm_to": 1652 },
+      "note": "2025년에 검색이 가장 많았던 달은 10월(3,837건), 가장 적었던 달은 7월(1,389건)이에요.",
+      "see3": [],
+      "info_id": "326",
+      "info_id_check": "[확인 필요] API 줄 이름이 '암남공원, 송도해안볼레길'이라 같은 곳인지 사람이 확인",
+      "latlng": [35.058804, 129.01566]
+    },
+    {
+      "id": "taejongdae", "name": "태종대", "gu": "영도구", "theme": "관광명소",
+      "monthly": [5066, 3597, 4230, 3978, 6937, 6405, 5572, 5338, 3509, 11012, 4677, 3731],
+      "forecast": 4677,
+      "condition": { "avg_2025": 5338, "busy_from": 6406, "calm_to": 4270 },
+      "note": "2025년에 검색이 가장 많았던 달은 10월(11,012건), 가장 적었던 달은 9월(3,509건)이에요.",
+      "see3": [],
+      "info_id": "258",
+      "latlng": [35.052643, 129.0878]
+    },
+    {
+      "id": "citizens", "name": "부산시민공원", "gu": "부산진구", "theme": "관광명소",
+      "monthly": [2150, 1912, 3527, 5167, 7146, 5228, 2952, 2899, 4578, 9676, 6323, 3320],
+      "forecast": 6323,
+      "condition": { "avg_2025": 4573, "busy_from": 5488, "calm_to": 3658 },
+      "note": "2025년에 검색이 가장 많았던 달은 10월(9,676건), 가장 적었던 달은 2월(1,912건)이에요.",
+      "see3": [],
+      "info_id": "354",
+      "latlng": [35.16841, 129.05739]
+    },
+    {
+      "id": "heosimcheong", "name": "허심청", "gu": "동래구", "theme": "관광명소",
+      "monthly": [5293, 3748, 3708, 2963, 3683, 3259, 3139, 3623, 2880, 6145, 3928, 4604],
+      "forecast": 3928,
+      "condition": { "avg_2025": 3914, "busy_from": 4698, "calm_to": 3131 },
+      "note": "2025년에 검색이 가장 많았던 달은 10월(6,145건), 가장 적었던 달은 9월(2,880건)이에요.",
+      "see3": [],
+      "info_id": null,
+      "latlng": null
+    },
+    {
+      "id": "igidae", "name": "이기대수변공원", "gu": "남구", "theme": "관광명소",
+      "monthly": [1487, 1002, 1777, 1832, 2233, 1603, 1201, 1524, 1397, 3214, 1878, 1199],
+      "forecast": 1878,
+      "condition": { "avg_2025": 1696, "busy_from": 2035, "calm_to": 1356 },
+      "note": "2025년에 검색이 가장 많았던 달은 10월(3,214건), 가장 적었던 달은 2월(1,002건)이에요.",
+      "see3": [],
+      "info_id": null,
+      "latlng": null
+    }
+  ],
+
+  "choices": [],
+  "plans": []
+}
