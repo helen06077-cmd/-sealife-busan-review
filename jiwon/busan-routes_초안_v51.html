@@ -8251,7 +8251,26 @@ let calSync, calRange, calOk;
   }
   function open(){ shareI=-1; paint(); if(dlg.showModal&&!dlg.open) dlg.showModal(); }
   dlg.addEventListener("change",e=>{ if(e.target.id==="tl51-f"){ bFilter=e.target.value; paint(); const f=$("tl51-f"); if(f) f.focus(); } });
-  $("triplog-btn").addEventListener("click",open);
+  /* v51: '내 여행 기록' → 팝업 대신 여행 기록장 페이지(board/index.html)를 새 창으로. (위 팝업 코드는 남겨 둠)
+     - 지금 짜는 일정을 busanTripCurrent에 넣어 두면 기록장 글쓰기에서 그대로 붙일 수 있다
+     - 기록장의 '이 길로 일정 가져오기' → busanTripImport에 기록 코드 → 이 창이 받아서 불러온다 */
+  const BOARD_PAGE="board/index.html";
+  const putCur=()=>{ try{ const r=recNow(); if(r.total) localStorage.setItem("busanTripCurrent",JSON.stringify(r)); }catch(e){} };
+  document.addEventListener("routechange",putCur);
+  try{ if(!window.name) window.name="busanApp"; }catch(e){}
+  $("triplog-btn").addEventListener("click",()=>{ putCur(); const w=window.open(BOARD_PAGE,"busanBoard"); if(!w) location.href=BOARD_PAGE; else try{ w.focus(); }catch(e){} });
+  function takeImport(){
+    let x=null; try{ x=JSON.parse(localStorage.getItem("busanTripImport")||"null"); }catch(e){}
+    if(!x||typeof x.code!=="string"||!(Date.now()-(+x.t||0)<30*60*1000)) return;
+    try{ localStorage.removeItem("busanTripImport"); }catch(e){}
+    const r=dec(x.code); if(!r||!apply(r)) return;
+    const all=load(); if(!all.some(y=>sigOf(y.rec)===sigOf(r))){ all.unshift({id:Date.now().toString(36),rec:{...r,done:0}}); save(all); }
+    const intro=document.getElementById("intro"); if(intro&&!intro.hidden&&document.body.classList.contains("intro-open")) document.getElementById("intro-start")?.click();
+    document.getElementById("route-tab")?.click();
+  }
+  window.addEventListener("storage",e=>{ if(e.key==="busanTripImport"&&e.newValue) takeImport(); });
+  window.addEventListener("focus",takeImport);
+  setTimeout(takeImport,0);
   dlg.addEventListener("click",async e=>{
     if(e.target===dlg){ dlg.close(); return; }
     const b=e.target.closest("[data-tl]"); if(!b) return; const k=b.dataset.tl, a=load(), i=+b.dataset.i, m=dlg.querySelector(`[data-m="${i}"]`);
