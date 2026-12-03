@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>어데GO 프로토타입 v0</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="brand">
+      <span class="brand-name">어데<span class="brand-go">GO</span></span>
+      <span class="brand-sub">차 없이 도는 부산 · 프로토타입 v0</span>
+      <span class="badge" id="data-badge">테스트용 샘플 데이터</span>
+    </header>
+
+    <!-- 데이터 읽는 중 -->
+    <p class="loading" id="loading" role="status">샘플 데이터를 불러오는 중이에요…</p>
+
+    <!-- sample.json을 못 읽었을 때 (파일을 더블클릭해 file://로 열면 브라우저가 막는 경우가 많음) -->
+    <section id="load-error" class="screen load-error" role="alert" hidden>
+      <h1>샘플 데이터를 불러오지 못했어요</h1>
+      <p class="lead">파일을 더블클릭해서 열면(<code>file://</code>) 브라우저 보안 때문에 <code>assets/sample.json</code>을 읽지 못할 수 있어요. 로컬 서버로 열어 주세요.</p>
+      <ol class="howto">
+        <li><code>jiwon/mvp</code> 폴더에서 터미널을 열고 <code>python -m http.server 8000</code>을 실행해요. Windows에서 Microsoft Store가 열리면 <code>py -m http.server 8000</code>을 쓰세요.</li>
+        <li>브라우저 주소창에 <code>http://localhost:8000</code>을 넣어요.</li>
+      </ol>
+      <p class="hint" id="load-detail"></p>
+    </section>
+
+    <!-- 1 · 누구랑 떠나요? -->
+    <section id="screen-1" class="screen" aria-labelledby="s1-title" hidden>
+      <p class="eyebrow">1 / 4 · 누구와</p>
+      <h1 id="s1-title">누구랑 떠나요?</h1>
+      <p class="lead">같이 가는 사람에 맞춰 코스를 짜 드려요.</p>
+      <div class="choices" id="type-tiles" role="group" aria-label="방문단위"></div>
+    </section>
+
+    <!-- 2 · 언제 떠나요? -->
+    <section id="screen-2" class="screen" aria-labelledby="s2-title" hidden>
+      <p class="eyebrow">2 / 4 · 언제</p>
+      <h1 id="s2-title">언제 떠나요?</h1>
+      <p class="lead">그 달에 많이 찾는 곳을 먼저 넣어요.</p>
+      <div class="months" id="month-tiles" role="group" aria-label="여행 달"></div>
+      <p class="hint">많이 찾는 정도는 T map 길찾기 검색건수로 본 추정이에요. 이번 프로토타입은 <b>당일 1일차 코스</b>만 보여 드려요.</p>
+    </section>
+
+    <!-- 3 · 어느 구로 갈까요? -->
+    <section id="screen-3" class="screen" aria-labelledby="s3-title" hidden>
+      <p class="eyebrow">3 / 4 · 구 고르기</p>
+      <h1 id="s3-title">어느 구로 갈까요?</h1>
+      <p class="lead">구마다 1일차에 들를 곳을 순서대로 적었어요. 마음에 드는 구를 골라 주세요.</p>
+      <p class="cond" id="cond-3"></p>
+      <p class="guide" id="guide-3"></p>
+      <div class="gu-grid" id="gu-grid"></div>
+    </section>
+
+    <!-- 4 · 추천 일정 -->
+    <section id="screen-4" class="screen" aria-labelledby="s4-title" hidden>
+      <p class="eyebrow">4 / 4 · 일정</p>
+      <h1 id="s4-title">추천 일정이 나왔어요</h1>
+      <p class="lead">번호 순서대로 다니면 돼요. 장소마다 고른 까닭을 함께 적었어요.</p>
+      <div class="day" id="day-card">
+        <div class="day-head">
+          <span class="gu-badge" id="day-gu"></span>
+          <span class="cond" id="cond-4"></span>
+        </div>
+        <div class="guide" id="day-guide"></div>
+        <h2>1일차 · 관광지</h2>
+        <ol class="route" id="day-route"></ol>
+        <p class="hint" id="move-note">🚶 차 없이 다니는 코스예요. 같은 구 안의 장소들이라 대중교통이나 걸어서 이동하면 돼요. 이동 시간 · 교통편 안내는 이번 프로토타입에는 없어요.</p>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-secondary" data-goto="3">다른 구 고르기</button>
+        <button type="button" class="btn btn-secondary" data-goto="1">조건 다시 고르기</button>
+      </div>
+      <div class="src">
+        <h2>출처 · 가정</h2>
+        <ul id="src-list"></ul>
+      </div>
+    </section>
+
+    <!-- 이전 · 다음 -->
+    <nav class="bar" id="bar" aria-label="단계 이동" hidden>
+      <button type="button" class="btn btn-secondary" id="btn-prev">← 이전</button>
+      <button type="button" class="btn btn-primary" id="btn-next" disabled>골랐어요, 다음으로 →</button>
+    </nav>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
