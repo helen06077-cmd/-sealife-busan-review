@@ -1,5 +1,5 @@
 {
-  "_설명": "카카오맵 자동 결과를 손으로 고칠 때 여기에 적어요. 이름은 CSV의 '가게·장소명'과 똑같이. 쓸 수 있는 칸: c(카테고리) a(동네 키) ad(주소) ku(카카오맵 링크) kc(카카오 분류) nk/ne(메모 한/영) e(영어 이름)",
+  "_설명": "카카오맵 자동 결과를 손으로 고칠 때 여기에 적어요. 이름은 CSV의 '가게·장소명'과 똑같이. 쓸 수 있는 칸: c(카테고리) a(동네 키) ad(주소) ku(카카오맵 링크) kc(카카오 분류) nk/ne(메모 한/영) e(영어 이름) xy([위도, 경도] — 경로에 넣을 때 씀)",
   "_카테고리": "카페 · 베이커리·디저트 · 음식점 · 술집 · 소품샵 · 패션 · 관광·명소 · 그 밖",
   "_동네키": "jeonpo gwangan haeundae nampo yeongdo busanst gijang namgu seogu yeonje dongnae pnu gupo hadan sasang gangseo unknown",
   "제일떡방앗간": {"c": "베이커리·디저트"}

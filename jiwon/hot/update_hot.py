@@ -187,10 +187,10 @@ def build(rows, cache, old_areas, overrides, key, as_of):
             old = None  # 지난번에 못 찾은 곳은 이번에 다시 찾아 본다
         if old:
             r["n"] = old["n"]  # 화면에 쓰던 이름 유지
-            it = {k: old.get(k, "") for k in ("e", "c", "a", "nk", "ne", "kc", "ad", "ku")}
+            it = {k: old.get(k, "") for k in ("e", "c", "a", "nk", "ne", "kc", "ad", "ku", "xy")}
         else:
             it = {"e": english_name(r["n"]), "c": CSV_CAT.get(r["csvcat"], "그 밖"), "a": "unknown",
-                  "nk": "", "ne": "", "kc": "", "ad": "", "ku": ""}
+                  "nk": "", "ne": "", "kc": "", "ad": "", "ku": "", "xy": ""}
             if key:
                 try:
                     d, note = kakao_find(r["n"], key)
@@ -203,6 +203,10 @@ def build(rows, cache, old_areas, overrides, key, as_of):
                               a=GU2AREA.get(gu, "unknown"), nk=note,
                               ne="Main branch" if note == "본점 기준" else ("Several branches · first Kakao result" if note else ""))
                     it["c"] = cat_from_kakao(it["kc"], r["csvcat"])
+                    try:  # 경로에 넣을 때 쓰는 좌표 [위도, 경도]
+                        it["xy"] = [round(float(d["y"]), 6), round(float(d["x"]), 6)]
+                    except (KeyError, TypeError, ValueError):
+                        pass
                 else:
                     it["nk"] = note
             else:
@@ -217,7 +221,8 @@ def build(rows, cache, old_areas, overrides, key, as_of):
     out = []
     for i, it in enumerate(items, 1):
         out.append({"r": i, "n": it["n"], "e": it["e"], "c": it["c"], "p": it["p"], "f": it["f"], "l": it["l"],
-                    "a": it["a"], "nk": it["nk"], "ne": it["ne"], "u": it["u"], "kc": it["kc"], "ad": it["ad"], "ku": it["ku"]})
+                    "a": it["a"], "nk": it["nk"], "ne": it["ne"], "u": it["u"], "kc": it["kc"], "ad": it["ad"], "ku": it["ku"],
+                    **({"xy": it["xy"]} if it.get("xy") else {})})
     used = {x["a"] for x in out}
     areas = [old_areas.get(k) or {"k": k, "ko": ko, "en": en, "gk": gu, "ge": ge}
              for gu, k, ko, en, ge in AREAS if k in used]

@@ -9,5 +9,6 @@
 
 - 화면(`busan-routes_초안_v42.html`)은 옆의 `hot/hot-data.js`를 읽는다. 이 파일이 없으면 HTML 안에 넣어 둔 데이터를 쓴다.
 - HTML 한 파일만 따로 나눠 줄 때는 `python jiwon/hot/update_hot.py --inline`으로 HTML 안 데이터도 맞춘다.
+- 장소마다 카카오 좌표 `xy`([위도, 경도])도 저장한다. 화면의 '＋ 내 경로에 넣기'가 이 좌표로 이동 시간·지도 경로를 계산한다 (좌표 없는 장소는 버튼이 안 보임).
 - 이미 아는 장소는 다시 조회하지 않는다(띄어쓰기만 다른 이름도 같은 장소). 손으로 고친 값은 `overrides.json`이 항상 이긴다.
 - 비밀값 `KAKAO_REST_KEY`는 저장소 Settings → Secrets and variables → Actions에만 넣는다. 파일에 적지 않는다.
