@@ -1,0 +1,75 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="fonts.css"><style>
+*{box-sizing:border-box}html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:#bfe6f2}
+.sc{position:absolute;inset:0;overflow:hidden;opacity:0}
+.bg{position:absolute;inset:0;width:1280px;height:720px;will-change:transform}
+.box{position:absolute;left:40px;right:40px;bottom:26px;height:128px;background:#fffaf0;border:5px solid #5a3a28;border-radius:28px;box-shadow:0 8px 0 rgba(90,58,40,.25),0 14px 30px rgba(40,25,15,.25);opacity:0}
+.box.top{top:34px;bottom:auto;left:500px;right:36px}
+.ch{position:absolute;left:12px;bottom:10px;width:172px;height:172px;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 4px 4px rgba(60,40,20,.25))}
+.nm{position:absolute;left:196px;top:-24px;font:400 22px/1 "Cafe24 Ssurround";color:#fff;padding:9px 18px 8px;border-radius:99px;border:4px solid #5a3a28}
+.tx{position:absolute;left:198px;right:24px;top:0;bottom:0;display:flex;align-items:center;font:400 39px/1.25 "Cafe24 Ssurround";color:#4a2f1f;letter-spacing:-.5px;padding-top:6px}
+.box.top .tx{font-size:34px}
+.tx b{font-weight:400;color:#ee6a4f}
+.tx span{opacity:0}
+#end .blur{position:absolute;inset:-30px;background:url(s1.png) center/1340px 780px;filter:blur(12px) saturate(1.1)}
+#end .wash{position:absolute;inset:0;background:linear-gradient(#ffffffb0,#fff8e8c8)}
+#end .logo{position:absolute;left:0;right:0;top:120px;text-align:center;font:400 170px/1 "Cafe24 Ssurround";letter-spacing:4px;-webkit-text-stroke:14px #5a3a28;paint-order:stroke fill;text-shadow:9px 9px 0 #ee8a76;opacity:0}
+#end .logo i{font-style:normal}
+#end .tag{position:absolute;left:0;right:0;top:350px;text-align:center;font:400 46px/1 "Cafe24 Ssurround";color:#4a2f1f;opacity:0}
+#end .tag b{font-weight:400;color:#ee6a4f}
+#end .sub{position:absolute;left:0;right:0;top:420px;text-align:center;font:700 22px/1 "Pretendard";color:#7a5a44;opacity:0}
+#end .crew{position:absolute;left:0;right:0;bottom:30px;display:flex;justify-content:center;gap:60px}
+#end .crew img{height:170px;opacity:0;filter:drop-shadow(0 5px 4px rgba(60,40,20,.25))}
+</style></head><body>
+<div id="stage"></div>
+<script>
+const SC=[
+ {img:'s1.png',ch:'morae-wave',nm:'해리',col:'#5aa9c9',pos:'top',txt:'부산 어디 갈지 고민될 땐?<br>*어데GO*에 물어봐!',o:'30% 40%'},
+ {img:'s2.png',ch:'komi-cheer',nm:'버터',col:'#f0a630',txt:'몇 번만 고르면 *하루하루 일정*이 뚝딱!',o:'50% 45%'},
+ {img:'s3.png',ch:'pado-map',nm:'나루',col:'#3f8fd1',txt:'여러 날 여행은 *일차 탭*으로 하루씩 봐!',o:'35% 12%'},
+ {img:'s4.png',ch:'komi-walk',nm:'버터',col:'#f0a630',txt:'환승이 헷갈리면? *영상 버튼* 눌러 봐!',o:'50% 60%'},
+ {img:'s5.png',ch:'morae-cheer',nm:'해리',col:'#5aa9c9',txt:'요즘 뜨는 곳도 *동네 탭*으로 바로 쏙!',o:'40% 45%'},
+];
+const DUR=3.0, XF=0.5, END_D=2.5;
+const st=document.getElementById('stage'); const A=[];
+const an=(el,kf,o)=>A.push(el.animate(kf,Object.assign({fill:'both'},o,{duration:o.duration*1000,delay:(o.delay||0)*1000})));
+function chars(t){ // *키워드* 강조 + 한 글자씩
+  let out='',hi=false;
+  for(const part of t.split(/(<br>)/)){ if(part==='<br>'){out+='<br>';continue;}
+    for(const c of part){ if(c==='*'){hi=!hi;continue;} const sp=`<span>${c===' '?'&nbsp;':c}</span>`; out+=hi?`<b>${sp}</b>`:sp; } }
+  return out; }
+SC.forEach((s,i)=>{
+  const t0=i*(DUR-XF);
+  const d=document.createElement('div'); d.className='sc'; d.style.zIndex=i+1;
+  d.innerHTML=`<img class="bg" src="${s.img}" style="transform-origin:${s.o}"><div class="box ${s.pos||''}"><img class="ch" src="faces/${s.ch}.webp"><div class="nm" style="background:${s.col}">${s.nm}</div><div class="tx"><div>${chars(s.txt)}</div></div></div>`;
+  st.appendChild(d);
+  an(d,[{opacity:i?0:1},{opacity:1}],{duration:i?XF:0.01,delay:t0,easing:'ease-in-out'});
+  an(d.querySelector('.bg'),[{transform:'scale(1.0)'},{transform:'scale(1.07)'}],{duration:DUR+XF,delay:t0,easing:'linear'});
+  const bx=d.querySelector('.box'), up=s.pos==='top'?-1:1;
+  const bin=t0+(i?XF*0.6:0.25), bout=t0+DUR-0.3;
+  an(bx,[{opacity:0,transform:`translateY(${30*up}px) scale(.96)`},{opacity:1,transform:'translateY(0) scale(1)'}],{duration:.38,delay:bin,easing:'cubic-bezier(.2,1.3,.4,1)'});
+  an(d,[{filter:'none'},{filter:'none'}],{duration:.01,delay:0});
+  // 박스는 다음 장면이 덮을 때 같이 사라짐(장면 전체 페이드)
+  const ch=d.querySelector('.ch');
+  A.push(ch.animate([{transform:'translateY(0) rotate(-2deg)'},{transform:'translateY(-8px) rotate(2deg)'}],{duration:600,iterations:Infinity,direction:'alternate',easing:'ease-in-out',delay:bin*1000,fill:'both'}));
+  const sp=[...d.querySelectorAll('.tx span')];
+  const per=Math.min(0.032,0.7/sp.length);
+  sp.forEach((e,k)=>an(e,[{opacity:0},{opacity:1}],{duration:.08,delay:bin+0.18+k*per}));
+  void bout;
+});
+// 엔딩
+const t0=SC.length*(DUR-XF);
+const e=document.createElement('div'); e.className='sc'; e.id='end'; e.style.zIndex=99;
+e.innerHTML=`<div class="blur"></div><div class="wash"></div><div class="logo"><i style="color:#fff">어</i><i style="color:#ffc94a">데</i><i style="color:#8fd3e8">GO</i></div><div class="tag">부산 여행 코스, <b>고르면 뚝딱!</b></div><div class="sub">경로 · 지도 · 환승 안내 · 요즘 뜨는 곳 — 어데GO v54</div><div class="crew"><img src="faces/komi-cheer.webp"><img src="faces/morae-cheer.webp"><img src="faces/pado-phone.webp"></div>`;
+st.appendChild(e);
+an(e,[{opacity:0},{opacity:1}],{duration:XF,delay:t0,easing:'ease-in-out'});
+an(e.querySelector('.logo'),[{opacity:0,transform:'scale(.85)'},{opacity:1,transform:'scale(1)'}],{duration:.45,delay:t0+.3,easing:'cubic-bezier(.2,1.4,.4,1)'});
+an(e.querySelector('.tag'),[{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:.35,delay:t0+.7});
+an(e.querySelector('.sub'),[{opacity:0},{opacity:1}],{duration:.35,delay:t0+.95});
+[...e.querySelectorAll('.crew img')].forEach((im,k)=>{
+  an(im,[{opacity:0,transform:'translateY(40px)'},{opacity:1,transform:'none'}],{duration:.35,delay:t0+.5+k*.12,easing:'cubic-bezier(.2,1.5,.4,1)'});
+  A.push(im.animate([{translate:'0 0'},{translate:'0 -10px'}],{duration:450,iterations:Infinity,direction:'alternate',easing:'ease-in-out',delay:(t0+.9+k*.15)*1000,fill:'both'}));
+});
+window.TOTAL=t0+END_D;
+A.forEach(a=>a.pause());
+window.seek=ms=>{A.forEach(a=>a.currentTime=ms);};
+</script></body></html>

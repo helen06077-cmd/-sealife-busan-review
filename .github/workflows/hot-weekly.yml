@@ -1,0 +1,74 @@
+# 저장소에 올릴 때 위치: .github/workflows/hot-weekly.yml
+# '요즘 뜨는 곳' 데이터 자동 갱신
+#  - jiwon/요즘뜨는곳_CSV올리기/ 에 새 CSV(YYYY-MM-DD.csv)를 올리거나 overrides.json 을 고치면 바로 갱신
+#  - 매주 월요일 06:00(한국 시간): 이번 주 CSV가 없으면 알림 이슈를 열고, 위치 못 찾은 곳을 다시 조회
+#  - 필요한 비밀값: KAKAO_REST_KEY (Settings → Secrets and variables → Actions)
+name: 요즘 뜨는 곳 주간 갱신
+
+on:
+  push:
+    branches: [main]
+    paths: ["jiwon/요즘뜨는곳_CSV올리기/**", "jiwon/hot/overrides.json", "jiwon/hot/update_hot.py", ".github/workflows/hot-weekly.yml"]
+  schedule:
+    - cron: "0 21 * * 0"   # UTC 일요일 21:00 = 한국 월요일 06:00
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: hot-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |   # 큰 HTML·사진은 받지 않는다
+            jiwon/hot
+            jiwon/요즘뜨는곳_CSV올리기
+          sparse-checkout-cone-mode: true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 데이터 갱신
+        env:
+          KAKAO_REST_KEY: ${{ secrets.KAKAO_REST_KEY }}
+        run: |
+          python jiwon/hot/update_hot.py --check-key | tee -a "$GITHUB_STEP_SUMMARY"
+          python jiwon/hot/update_hot.py
+          cat jiwon/hot/last-run.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 바뀐 것이 있으면 커밋
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- jiwon/hot/hot-data.js; then
+            echo "데이터가 바뀐 것 없음 (커밋 안 함)"
+          else
+            git add jiwon/hot/hot-data.js jiwon/hot/last-run.md
+            git commit -m "요즘 뜨는 곳 자동 갱신 ($(ls jiwon/요즘뜨는곳_CSV올리기/*.csv | sort | tail -1 | xargs basename .csv))"
+            git pull --rebase && git push
+          fi
+
+      - name: 이번 주 CSV가 없으면 알림
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(ls jiwon/요즘뜨는곳_CSV올리기/*.csv | sort | tail -1 | xargs basename .csv)
+          age=$(( ( $(date -u +%s) - $(date -u -d "$latest" +%s) ) / 86400 ))
+          echo "가장 최근 CSV: $latest ($age일 전)"
+          if [ "$age" -gt 7 ]; then
+            title="요즘 뜨는 곳: 이번 주 인스타 CSV를 올려 주세요"
+            open=$(gh issue list --state open --search "$title in:title" --json number --jq 'length')
+            if [ "$open" = "0" ]; then
+              gh issue create --title "$title" --body "가장 최근 CSV는 \`$latest\` ($age일 전)이에요. \`jiwon/요즘뜨는곳_CSV올리기/\`에 \`YYYY-MM-DD.csv\` 이름으로 올리면 자동으로 화면에 반영돼요. 2주가 넘으면 화면 아래 출처 줄에 '2주 넘게 갱신되지 않았어요'가 표시돼요."
+            fi
+          fi
