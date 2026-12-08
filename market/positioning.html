@@ -27,11 +27,11 @@
 <body>
 <main>
   <h1>어데GO 포지셔닝 맵 — 부산 밖 여행자의 하루 일정 고르기</h1>
-  <p class="sub">X축 · 고른 달에 장소가 붐비는지 무엇으로 알려 주나 &nbsp;/&nbsp; Y축 · 장소 3곳을 일정으로 누가 엮나 &nbsp;·&nbsp; 2026-12-01 · sunghan · 근거는 <code>competitors.md</code></p>
+  <p class="sub">X축 · 무엇을 믿고 고르나 (쌓인 후기 · 공식 안내 ↔ 고른 달 붐빔 숫자) &nbsp;/&nbsp; Y축 · 일정을 어떻게 만드나 (골라 엮는 자유 ↔ 짜 주는 편함) &nbsp;·&nbsp; 양 끝이 모두 장점 &nbsp;·&nbsp; 2026-12-01 · sunghan · 근거는 <code>competitors.md</code></p>
 
-  <svg viewBox="0 0 640 600" role="img" aria-label="2×2 포지셔닝 맵">
+  <svg viewBox="-34 0 674 600" role="img" aria-label="2×2 포지셔닝 맵">
     <!-- 그림 영역: x 80~600, y 30~510 -->
-    <!-- 오른쪽 위 빈자리 강조 -->
+    <!-- 오른쪽 위 우리 자리 강조 -->
     <rect x="340" y="30" width="260" height="240" fill="#e4572e" fill-opacity="0.06"/>
     <rect x="80" y="30" width="520" height="480" fill="none" stroke="#d0d5dd"/>
     <line x1="340" y1="30" x2="340" y2="510" stroke="#9aa3af" stroke-dasharray="4 4"/>
@@ -39,26 +39,32 @@
 
     <!-- 사분면 이름 -->
     <g font-size="12" fill="#9aa3af">
-      <text x="92" y="50">짜 주지만, 언제 붐비는지는 모름</text>
-      <text x="588" y="50" text-anchor="end" fill="#e4572e">빈자리 · 짜 주고 + 달별 붐빔 숫자</text>
-      <text x="92" y="500">손님이 엮고, 시기 정보도 없음</text>
-      <text x="588" y="500" text-anchor="end">손님이 엮지만, 달별 숫자는 봄</text>
+      <text x="92" y="50">공식 안내 + 짜 주는 편함</text>
+      <text x="588" y="50" text-anchor="end" fill="#e4572e">우리 자리 · 그 달 숫자 + 짜 주는 편함</text>
+      <text x="92" y="500">후기 · 공식 안내 + 골라 엮는 자유</text>
+      <text x="588" y="500" text-anchor="end">그 달 숫자 + 골라 엮는 자유</text>
     </g>
 
-    <!-- 축 눈금 (0 · 1 · 2) -->
+    <!-- 축 눈금 (0 · 1 · 2) — 높을수록 좋다는 뜻이 아니라 어느 끝에 가까운지 -->
     <g font-size="11.5" fill="#6b7280">
-      <text x="158" y="530" text-anchor="middle">0 없음</text>
-      <text x="262" y="530" text-anchor="middle">1 글로만</text>
-      <text x="496" y="530" text-anchor="middle">2 장소·달별 숫자</text>
-      <text x="72" y="442" text-anchor="end">0 손님이</text>
-      <text x="72" y="456" text-anchor="end">직접</text>
-      <text x="72" y="346" text-anchor="end">1 코스 글</text>
-      <text x="72" y="360" text-anchor="end">옮겨 적음</text>
-      <text x="72" y="122" text-anchor="end">2 서비스가</text>
-      <text x="72" y="136" text-anchor="end">짜 줌</text>
+      <text x="158" y="530" text-anchor="middle">0 후기 · 공식</text>
+      <text x="262" y="530" text-anchor="middle">1 안내+시기 글</text>
+      <text x="496" y="530" text-anchor="middle">2 그 달 붐빔 숫자</text>
+      <text x="72" y="442" text-anchor="end">0 어디든</text>
+      <text x="72" y="456" text-anchor="end">직접 엮음</text>
+      <text x="72" y="346" text-anchor="end">1 모음에서</text>
+      <text x="72" y="360" text-anchor="end">골라 옮김</text>
+      <text x="72" y="122" text-anchor="end">2 짜 줌 ·</text>
+      <text x="72" y="136" text-anchor="end">후보 좁음</text>
     </g>
-    <text x="340" y="560" text-anchor="middle" font-size="13" font-weight="600" fill="#1f2328">X · 시기 정보 →</text>
-    <text x="22" y="270" text-anchor="middle" font-size="13" font-weight="600" fill="#1f2328" transform="rotate(-90 22 270)">Y · 일정 엮기 →</text>
+    <!-- 축 양 끝 = 장점 vs 장점 -->
+    <g font-size="12.5" font-weight="600" fill="#1f2328">
+      <text x="80" y="558">◀ 쌓인 믿음 (후기 · 공식 안내)</text>
+      <text x="600" y="558" text-anchor="end">고른 달 숫자 (그 달 붐빔) ▶</text>
+      <text x="-16" y="510" transform="rotate(-90 -16 510)">◀ 자유 (어디든 골라 엮음)</text>
+      <text x="-16" y="30" text-anchor="end" transform="rotate(-90 -16 30)">편함 (순서까지 짜 줌) ▶</text>
+    </g>
+    <text x="340" y="584" text-anchor="middle" font-size="12" fill="#6b7280">X · 무엇을 믿고 고르나 &nbsp;/&nbsp; Y · 일정을 어떻게 만드나</text>
 
     <!-- 점: 레벨 0/1/2 → x 158/262/496, y 446/350/126 -->
     <g font-size="13">
@@ -84,7 +90,7 @@
       <circle cx="496" cy="126" r="11" fill="#e4572e" stroke="#fff" stroke-width="2"/>
       <text x="496" y="166" text-anchor="middle" font-weight="700" fill="#e4572e">어데GO (우리)</text>
       <text x="496" y="183" text-anchor="middle" font-size="11.5" fill="#6b7280">2025년 월별 T map 검색건수(추정)</text>
-      <text x="496" y="199" text-anchor="middle" font-size="11.5" fill="#6b7280">한 곳씩 갈아 끼움</text>
+      <text x="496" y="199" text-anchor="middle" font-size="11.5" fill="#6b7280">한 곳씩 갈아 끼움 · 후기 없음</text>
     </g>
   </svg>
 
@@ -95,16 +101,16 @@
   </div>
 
   <table>
-    <thead><tr><th>이름</th><th>구분</th><th>X</th><th>Y</th><th>한 줄 까닭</th></tr></thead>
+    <thead><tr><th>이름</th><th>구분</th><th>X</th><th>Y</th><th>한 줄 까닭 (내세우는 장점)</th></tr></thead>
     <tbody>
-      <tr><td class="us">어데GO (우리)</td><td>—</td><td>2</td><td>2</td><td>달 · 테마를 고르면 3곳을 짜 주고, 카드마다 그 달 검색건수(2025년 월별 T map 검색건수 · 추정)와 붐빔 표시, 한 곳씩 바꾸기</td></tr>
-      <tr><td>비짓부산</td><td>직접 경쟁</td><td>1*</td><td>1*</td><td>공식 추천 글을 읽고 일정은 손님이 옮겨 적는 것으로 봄</td></tr>
-      <tr><td>NOL(트리플)</td><td>직접 경쟁</td><td>0*</td><td>1*</td><td>추천 장소 모음에서 손님이 골라 일정에 담는 것으로 봄</td></tr>
-      <tr><td>카카오맵 · 네이버 지도</td><td>간접 대체재 (시간)</td><td>0*</td><td>0</td><td>찾기 · 저장 · 순서 정하기를 모두 손님이 함</td></tr>
-      <tr><td>부산시티투어 버스</td><td>간접 대체재 (돈)</td><td>0*</td><td>2</td><td>노선이 순서를 정해 주지만 고정, 달별 붐빔 안내는 없는 것으로 봄</td></tr>
+      <tr><td class="us">어데GO (우리)</td><td>—</td><td>2</td><td>2</td><td><b>그 달 숫자 + 편함.</b> 달 · 테마를 고르면 3곳을 짜 주고, 카드마다 그 달 검색건수(2025년 월별 T map 검색건수 · 추정)와 붐빔 표시, 한 곳씩 바꾸기. 후기 · 별점은 없고 후보는 구·군별 Top5 안</td></tr>
+      <tr><td>비짓부산</td><td>직접 경쟁</td><td>1*</td><td>1*</td><td><b>공식 안내 + 자유.</b> 공식 추천 글을 믿고 읽되, 일정은 손님이 골라 옮겨 적는 것으로 봄</td></tr>
+      <tr><td>NOL(트리플)</td><td>직접 경쟁</td><td>0*</td><td>1*</td><td><b>추천 모음 + 자유.</b> 추천 장소 모음에서 손님이 골라 일정에 담는 것으로 봄</td></tr>
+      <tr><td>카카오맵 · 네이버 지도</td><td>간접 대체재 (시간)</td><td>0*</td><td>0</td><td><b>후기 + 가장 큰 자유.</b> 후기를 보며 부산 어디든 찾고 저장하고, 순서도 손님이 정함</td></tr>
+      <tr><td>부산시티투어 버스</td><td>간접 대체재 (돈)</td><td>0*</td><td>2</td><td><b>공식 운영 + 가장 큰 편함.</b> 노선이 순서와 이동까지 정해 주지만 고정, 달별 붐빔 안내는 없는 것으로 봄</td></tr>
     </tbody>
   </table>
-  <p class="note">* [확인 필요] — 팀 파일에 근거가 없어 팀원이 앱 · 누리집을 열어 확인해야 하는 좌표입니다. 경쟁 4곳의 X가 모두 확인되기 전까지 오른쪽 위 '빈자리'는 가정입니다. 우리 X=2 · Y=2는 <code>spec/spec.md</code> ③ M1 · M2(설계서, 아직 만들기 전)가 근거입니다. X=2의 숫자는 실측 입장객이 아닌 2025년 월별 T map 검색건수(추정, <code>Top5_2_월별_검색건수.csv</code>)이고, 이 수요 자료는 공개 자료라 경쟁사도 쉽게 쓸 수 있습니다(<code>sunghan/bm/redteam.md</code> 지적 11). 축 점수 0 · 1 · 2는 순서일 뿐 크기가 아닙니다. 그림에서 칸 사이 거리가 다른 것은 2×2 나눔(2 대 0 · 1)을 보이려는 것이라, 거리로 앞서고 뒤처짐을 읽으면 안 됩니다.</p>
+  <p class="note">* [확인 필요] — 팀 파일에 근거가 없어 팀원이 앱 · 누리집을 열어 확인해야 하는 좌표입니다. 두 축은 양 끝이 모두 장점입니다. 오른쪽 위가 '더 좋은 칸'이 아니라, 그 달 붐빔이 궁금하고 일정은 맡기고 싶은 손님의 칸입니다. 우리는 그 대신 후기 · 별점이 주는 믿음과 부산 어디든 고르는 자유를 덜 가집니다(<code>spec/spec.md</code> 화면 3 · M1). 경쟁 4곳의 X가 모두 확인되기 전까지 오른쪽 위에 우리만 있다는 것은 가정입니다. 우리 X=2 · Y=2는 <code>spec/spec.md</code> ③ M1 · M2(설계서, 아직 만들기 전)가 근거입니다. X=2의 숫자는 실측 입장객이 아닌 2025년 월별 T map 검색건수(추정, <code>Top5_2_월별_검색건수.csv</code>)이고, 이 수요 자료는 공개 자료라 경쟁사도 쉽게 쓸 수 있습니다(<code>sunghan/bm/redteam.md</code> 지적 11). 축 점수 0 · 1 · 2는 어느 끝에 가까운지를 나타내는 순서일 뿐, 높을수록 좋다는 뜻도 크기도 아닙니다. 그림에서 칸 사이 거리가 다른 것은 2×2 나눔(2 대 0 · 1)을 보이려는 것이라, 거리로 앞서고 뒤처짐을 읽으면 안 됩니다.</p>
 </main>
 </body>
 </html>
