@@ -10,6 +10,8 @@ argument-hint: "<검사할 자료>"
 
 **결과는 한국어로 쓴다. 파일은 고치지 않고 문제만 알린다.** 팀 규칙은 저장소 맨 위 `CLAUDE.md`, 사용자와 기능은 `spec/spec.md`를 따른다. 사용자는 부산 밖에서 오는 여행자(외국인 포함)다.
 
+**검사만 한다.** 검사할 자료를 말하지 않았으면 스스로 고르지 말고 어느 자료인지 묻는다. 자료를 새로 쓰거나 파일로 저장해 달라고 하면 "이 스킬의 일이 아니에요"라고 한 줄로 알린 뒤 만들지 않는다.
+
 Review an analysis for accuracy, methodology, and potential biases before sharing with stakeholders. Generates a confidence assessment and improvement suggestions.
 
 ## Usage
