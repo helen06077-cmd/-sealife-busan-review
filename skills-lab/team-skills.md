@@ -81,7 +81,7 @@
 
 | 기호 | 한쪽 | 다른 쪽 |
 |---|---|---|
-| 가. 후기 원본 | `CLAUDE.md`: 후기 원본은 GitHub에 올리지 않고, 닉네임은 공개 자료에 넣지 않는다 | `inputs/kakao-raw.txt`가 공개 main에 있음 |
+| 가. 후기 원본 | `CLAUDE.md`: 후기 원본은 GitHub에 올리지 않고, 닉네임은 공개 자료에 넣지 않는다 | `inputs/kakao-raw.txt`가 공개 main에 있었음 → 2026-12-08 파일을 내림. Git 기록과 옛 브랜치에는 남아 있어, 지울지 정해야 함 |
 | 나. 제품 기준 | `CLAUDE.md`: `spec/spec.md` 기준(한국어만, 실제 지도 없음) | `hyebeen/CLAUDE.md`: v92 화면 기준(4개 언어, 지도 있음) |
 | 다. 붐빔 표현 | `spec/spec.md`: '붐빔 / 보통 / 한산' 표시 | `analyze-jiwon`은 '한산' 금지, `greenroutebusan`은 '붐빔 · 한산'이 금칙어 후보 |
 | 라. 출처 표 다섯 칸 | `CLAUDE.md`: 늘 씀 | `hyebeen/CLAUDE.md`: 글 · 후기를 모을 때만 |
