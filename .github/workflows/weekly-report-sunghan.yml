@@ -8,7 +8,7 @@ on:
       test_pr:
         description: "시험: 바뀐 것이 없어도 빈 PR을 연다"
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: write
