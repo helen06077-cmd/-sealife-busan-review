@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>차 없이 부산을 다니는 외국인 · 어데GO</title>
+<style>
+:root{color-scheme:light;--bg:#f8f4ea;--card:#fffdf8;--ink:#1d2a4a;--soft:#5a6378;--line:#ddd5c3;--f:#257de0;--k:#f47230}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;word-break:keep-all;overflow-wrap:break-word}
+main{max-width:760px;margin:0 auto;padding:56px 22px 72px}
+.brand{margin:0 0 14px;font-size:15px;font-weight:700;color:var(--soft)}
+h1{font-size:clamp(27px,5.4vw,40px);line-height:1.35;margin:0;text-wrap:balance}
+.cards{list-style:none;margin:40px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.cards li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column}
+.cards span{font-size:15px;line-height:1.5;flex:1}
+.cards b{font-size:30px;line-height:1.3;margin:10px 0 6px;white-space:nowrap} .cards i{font-style:normal;font-size:17px;margin-left:2px}
+small{font-size:13px;line-height:1.5;color:var(--soft)}
+@media(max-width:640px){.cards{grid-template-columns:1fr}.cards b{margin:4px 0}}
+h2{font-size:24px;line-height:1.4;margin:0 0 12px;text-wrap:balance}
+section,figure{margin:60px 0 0}
+figure{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px 22px}
+.lg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px} .lg span{display:flex;align-items:center;gap:7px} .lg i{width:13px;height:13px;border-radius:3px}
+i.f{background:var(--f)} i.k{background:var(--k)} path.f{fill:var(--f)} path.k{fill:var(--k)}
+svg{display:block;width:100%;max-width:600px;margin:8px auto 0} svg text{fill:var(--ink);text-anchor:middle;font-family:inherit}
+.val{font-size:14px;font-weight:700} .cat{font-size:14px} .bar:focus{outline:none} .bar:hover path,.bar:focus path{opacity:.8}
+#tip{min-height:26px;text-align:center;font-size:14px;color:var(--soft)}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.55} caption{text-align:left;font-size:14px;color:var(--soft);padding-bottom:4px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px 8px 0;border-bottom:1px solid var(--line)} th.n,td.n{text-align:right;font-variant-numeric:tabular-nums;padding-right:18px}
+.scroll{overflow-x:auto;margin:14px 0} p{margin:0 0 12px} .ans{font-size:19px;font-weight:700;line-height:1.65}
+.note{font-size:14px;line-height:1.65;color:var(--soft);margin:12px 0 0}
+ul{padding-left:20px;margin:14px 0} section li{margin-bottom:10px} .so{margin-top:18px}
+details{margin-top:64px;border-top:2px solid var(--ink);padding-top:16px} summary{cursor:pointer;font-size:18px;font-weight:700}
+details table{min-width:640px;font-size:13.5px} details h3{font-size:17px;margin:30px 0 4px} a{color:#1b5fb0}
+</style></head><body><main>
+<header><p class="brand">어데GO · 부산 여행 동향</p>
+<h1>부산에서 만난 외국인은 차&nbsp;없이 택시와 지하철로 다녔고, 교통보다 말이 아쉬웠다</h1></header>
+<ul class="cards"><li><span>부산에서 자가용·렌터카를 쓴 외국인</span><b>{{n37}}<i>%</i></b><small>외국인 1,200명 중<br>{{p37}}</small></li>
+<li><span>만족도가 가장 낮은 '의사소통'</span><b>{{n44}}<i>점</i></b><small>5점 만점, 15개 항목 중<br>{{p37}}</small></li>
+<li><span>부산을 찾은 외국인 관광객</span><b>{{n1}}<i>명</i></b><small>추정 포함<br>{{p1}} 누계</small></li></ul>
+<figure><h2>외국인은 택시와 지하철, 내국인은 자가용·렌터카</h2>
+<div class="lg"><span><i class="f"></i>외국인</span><span><i class="k"></i>내국인</span><span>세로축: 이용한 비율(%)</span></div>
+<svg viewBox="0 0 440 296" role="group" aria-label="부산 여행 중 이용한 교통수단, 외국인과 내국인 비교 막대 차트">
+{{BARS}}
+<path d="M16 262H424" stroke="#8b8f9c" stroke-width="1"/></svg>
+<div id="tip" aria-live="polite"></div>
+<table><thead><tr><th>항목</th><th class="n">값</th><th>단위</th></tr></thead><tbody>{{CHART_ROWS}}</tbody></table>
+<p class="note">단위: % · 기준 시점: {{p37}} · 출처: {{CHART_SOURCE}}</p>
+<p class="note">외국인과 내국인 각 1,200명에게 물었고, 여러 개를 고를 수 있어 더해도 전체가 되지 않습니다. 부산역과 김해공항에서도 조사해 차 없는 사람이 실제보다 많이 잡혔을 수 있습니다.</p></figure>
+
+<section><h2>차 없이 다니는 외국인은 얼마나 되고, 무엇을 아쉬워하나?</h2>
+<p class="ans">부산에서 조사한 외국인 1,200명 중 자가용이나 렌터카를 쓴 사람은 <b>{{n37}}%</b>뿐이고, 만족도가 가장 낮은 것은 의사소통이었습니다({{p37}}).</p>
+<ul>
+<li><strong>타고 다닌 것:</strong> 택시 <b>{{n38}}%</b>, 지하철 <b>{{n39}}%</b>, 시내버스 <b>{{n40}}%</b>입니다({{p37}}, 복수응답).</li>
+<li><strong>필요했던 정보:</strong> 여행을 준비할 때 방문지 정보(여행코스 등)가 <b>{{n42}}%</b>로 가장 많았고, 이동거리 및 교통편이 <b>{{n43}}%</b>로 그다음이었습니다({{p37}}, 1~3순위 합).</li>
+<li><strong>아쉬웠던 것:</strong> 교통 접근성은 <b>{{n45}}점</b>으로 높은 편인데, 의사소통은 <b>{{n44}}점</b>입니다({{p37}}, 5점 만점). 한국 전체 조사에서도 만족한 비율이 언어소통 <b>{{n46}}%</b>, 길 찾기 <b>{{n47}}%</b>로 가장 낮은 두 항목이었습니다({{p46}}).</li>
+<li><strong>직접 들은 말:</strong> 외국인 <b>{{n48}}명</b> 인터뷰에서 유럽·미주권 등은 구글맵에 부산 정보가 부족하다고 했고, 중화권은 택시 예약과 빈차 표시를 여러 언어로 적어 달라고 했습니다({{p48}}).</li>
+</ul>
+<p class="so"><strong>어데GO가 할 일:</strong> 여행코스와 교통편을 한 화면에서, 여행자의 언어로 보여 주는 것입니다.</p></section>
+<section><h2>부산을 찾는 외국인은 몇 명인가?</h2>
+<p class="ans"><b>{{n1}}명</b>입니다({{p1}} 누계, 추정 포함).</p>
+<p>같은 기간 한국을 찾은 외국인 <b>{{n3}}명</b>의 <b>{{n2}}%</b>입니다({{p1}}, 추정 포함). 공항과 항구로 부산에 바로 들어온 사람만 세면 <b>{{n7}}명</b>입니다({{p1}}, 추정 없음).</p></section>
+<section><h2>어느 나라에서 늘었나?</h2>
+<p class="ans">부산 공항과 항구로 바로 들어온 사람을 보면 대만, 일본, 중국이 모두 늘었고, 셋 중 대만이 가장 많이 늘었습니다({{p14}}과 {{p1}} 비교).</p>
+<div class="scroll"><table><caption>부산 직접 입국(공항+항구, 누계, 단위: 명) · 원문의 두 값을 더한 우리 계산(추정)</caption><thead><tr><th>나라·지역</th><th class="n">{{p14}}</th><th class="n">{{p1}}</th></tr></thead><tbody>
+<tr><td>대만</td><td class="n">{{s14+15}}</td><td class="n">{{s28+29}}</td></tr><tr><td>일본</td><td class="n">{{s16+17}}</td><td class="n">{{s33+34}}</td></tr><tr><td>중국</td><td class="n">{{s18+19}}</td><td class="n">{{s35+36}}</td></tr></tbody></table></div>
+<p>모든 나라를 합친 부산 직접 입국(공항과 항구)은 <b>{{n32}}%</b> 늘었습니다({{p32}}, {{y14}} 같은 기간 대비).</p></section>
+<details><summary>출처 펼쳐 보기</summary>
+<p class="note">번호는 근거 표(evidence.md)의 번호입니다. {{SEEN}} Claude가 원문과 맞춰 봤습니다.</p>
+<div class="scroll"><table><thead><tr><th class="n">번호</th><th>내용</th><th>출처 이름</th><th>주소 또는 파일과 쪽</th></tr></thead><tbody>{{SOURCES}}</tbody></table></div>
+<h3>아직 확인하지 못한 것</h3>
+<p class="note">{{TODO_NOTE}}</p>
+<div class="scroll"><table><thead><tr><th class="n">번호</th><th>내용</th><th>숫자</th><th>출처 이름</th><th>주소 또는 파일과 쪽</th></tr></thead><tbody>{{TODO}}</tbody></table></div>
+</details></main>
+<script>
+const tip=document.getElementById("tip");
+document.querySelectorAll(".bar").forEach(g=>{for(const e of["mouseenter","focus","click"])g.addEventListener(e,()=>tip.textContent=g.dataset.tip);for(const e of["mouseleave","blur"])g.addEventListener(e,()=>tip.textContent="")});
+</script></body></html>
