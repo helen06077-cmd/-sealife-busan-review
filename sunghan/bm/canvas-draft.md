@@ -7,7 +7,7 @@
 
 | # | 줄 (쉬운 말) | 초안 | 근거 (파일 이름:줄 번호) |
 |---|---|---|---|
-| 1 | **고객 세그먼트** (누구에게) | 부산 밖에서 오는 여행자 — 외국인 관광객과 다른 시·도에서 온 국내 여행자. 부산 시민은 대상이 아닙니다. | 4개 언어 화면: `sunghan/busan-routes_tools/test-features.js:28` · 입장객 통계에 내/외국인 칸: `jaehee/notes/tour_stats_check.md:14` · 부산시민을 뺀 방문객 추정 자료: `jaehee/scenario.md:23` · 팀 기준 대상은 20~30대 여행자: `sunghan/CLAUDE.md:16` · 외국인 비중 · 숫자는 [확인 필요 — 외국인 입장객 수를 `tour_stats_check.md`의 내/외국인 칸에서 세기] |
+| 1 | **고객 세그먼트** (누구에게) | 부산 밖에서 오는 여행자 — 외국인 관광객과 다른 시·도에서 온 국내 여행자. 부산 시민은 대상이 아닙니다. | 4개 언어 화면: `sunghan/busan-routes_tools/test-features.js:28` · 입장객 통계에 내/외국인 칸: `jaehee/notes/tour_stats_check.md:14` · 부산시민을 뺀 방문객 추정 자료: `jaehee/scenario.md:23` · 후기 수집 대상은 20~30대 여행자: `sunghan/CLAUDE.md` 3절 · 외국인 비중 · 숫자는 [확인 필요 — 외국인 입장객 수를 `tour_stats_check.md`의 내/외국인 칸에서 세기] |
 | 2 | **가치 제안** (무엇을 약속) | 차 없이 부산 안에서만 다니는 경로를, 지도 위에 핀과 선으로 정확히 그려 주고 실제로 그 길을 따라갈 수 있게 합니다. 부산 밖 시는 지도와 추천에서 처음부터 뺍니다. | 상품 한 줄: `jaehee/scenario.md:7` · 지도에 핀 · 경로 선 · 길 안내 목록 확인 항목: `sunghan/busan-routes_tools/test-features.js:204`~`:206` · 추천 대상은 부산 16개 구·군만: `jaehee/data/processed/csv/부산_구군별_Top5_0_안내.csv:6` · '추천대로 실제 다녔는지'는 아직 잴 길이 없음 → [확인 필요] |
 | 3 | **채널** (어떻게 만나) | 어데GO 웹 화면(한 · 영 · 중 · 일). 영상을 올릴 곳은 아직 정하지 않았습니다. | 어데GO 화면 · 4개 언어: `sunghan/busan-routes_tools/test-features.js:19`, `:28` · 채널 미정: `sunghan/valuechain/steps.md:10`, `:19` · 외국인이 화면을 어디서 처음 보는지(공항 · 부산역 · 비짓부산 등) [확인 필요] |
 | 4 | **고객 관계** (어떻게 붙잡아) | 고른 조건을 저장해 다시 열어도 이어서 쓰게 합니다. 다녀온 뒤 "추천대로 다녔는지"를 손님이 직접 알려 주는 길을 새로 만듭니다(AX ①). | 조건 저장: `sunghan/busan-routes_tools/test-features.js:249` · 지금은 다녀온 뒤 알려 줄 길이 없음: `sunghan/journey/map.md:84` · 후기 자동 분류 아이디어와 개인정보 규칙: `sunghan/12일차_어데GO_AX매트릭스.md:15` · 위치 기록을 받을지, 손님 응답만 받을지 [확인 필요] |

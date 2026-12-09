@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="AdeGo.MainPage"
+             SafeAreaEdges="None"
+             BackgroundColor="#F2F9FF">
+    <!-- 화면 전체를 웹 화면이 채운다. 노치·홈 막대 여백은 HTML이 env(safe-area-inset-*)로 직접 맞춘다 -->
+    <Grid>
+        <WebView x:Name="Web"
+                 Source="index.html"
+                 BackgroundColor="#F2F9FF"
+                 Navigating="OnNavigating"
+                 Navigated="OnNavigated" />
+        <!-- 33MB 화면을 여는 몇 초 동안 보이는 로딩 표시 -->
+        <VerticalStackLayout x:Name="Loading" VerticalOptions="Center" HorizontalOptions="Center" Spacing="14">
+            <ActivityIndicator IsRunning="True" Color="#FF8A78" WidthRequest="44" HeightRequest="44" />
+            <Label Text="부산 지도를 펼치는 중…" TextColor="#263552" FontSize="16" HorizontalTextAlignment="Center" />
+        </VerticalStackLayout>
+    </Grid>
+</ContentPage>

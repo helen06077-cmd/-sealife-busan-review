@@ -1,0 +1,324 @@
+<title>어데GO 여행 기록장</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@500;700&family=ZCOOL+KuaiLe&display=swap">
+<style>
+/*FONTS*/
+/* Layout: 위 간판 띠(로고·언어) → 넓은 화면은 왼쪽 기록 피드 + 오른쪽 '올리기' 판, 폰은 올리기 판이 위로. 기록 카드 = 지하철 노선처럼 이은 구 + 일차별 장소 칸 */
+:root{
+  --bg:#f2f9ff; --surface:#ffffff; --surface2:#f6fbff; --ink:#263552; --muted:#5b6884; --line:#d8e4f2;
+  --sea:#a9dcf3; --sea-deep:#2f7fb4; --coral:#ff8a78; --coral-ink:#c94a37; --lemon:#fff4c8; --mint:#c4f0e0;
+  --d1:#ff9a85; --d2:#55c9a8; --d3:#ad92ec; --ok:#1d8a68; --err:#b3261e;
+  --shadow:0 3px 0 var(--line);
+  --display:"Cafe24 Ssurround","Pretendard",system-ui,sans-serif;
+  --body:"Pretendard",system-ui,-apple-system,"Malgun Gothic",sans-serif;
+  --hand:"Cafe24 Ssurround Air","Pretendard",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111a2b; --surface:#1a2538; --surface2:#16203a; --ink:#e8eef9; --muted:#a3b0c9; --line:#2d3b56;
+  --sea:#24506e; --sea-deep:#7cc4ee; --coral:#ff8f7d; --coral-ink:#ffa594; --lemon:#3a3420; --mint:#1f4a3d;
+  --d1:#ff8f7d; --d2:#4cc3a1; --d3:#a68bea; --ok:#5fd3a9; --err:#ff8a80; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111a2b; --surface:#1a2538; --surface2:#16203a; --ink:#e8eef9; --muted:#a3b0c9; --line:#2d3b56;
+  --sea:#24506e; --sea-deep:#7cc4ee; --coral:#ff8f7d; --coral-ink:#ffa594; --lemon:#3a3420; --mint:#1f4a3d;
+  --d1:#ff8f7d; --d2:#4cc3a1; --d3:#a68bea; --ok:#5fd3a9; --err:#ff8a80; color-scheme:dark}
+html[lang="ja"]{--display:"Mochiy Pop One","Cafe24 Ssurround",sans-serif;--body:"Zen Maru Gothic","Pretendard",sans-serif;--hand:"Zen Maru Gothic","Pretendard",sans-serif}
+html[lang="zh-CN"]{--display:"ZCOOL KuaiLe","Cafe24 Ssurround",sans-serif;--body:"Pretendard","PingFang SC","Microsoft YaHei",sans-serif;--hand:"ZCOOL KuaiLe","Pretendard",sans-serif}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 var(--body);font-variant-numeric:tabular-nums}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--sea-deep);outline-offset:2px}
+.band{background:var(--sea);border-bottom:3px solid var(--ink)}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.band .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-block:18px}
+.logo{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.logo h1{margin:0;font:400 clamp(26px,5vw,36px)/1.1 var(--display);letter-spacing:.01em;text-wrap:balance}
+.logo h1 b{font-weight:400;color:var(--coral-ink)}
+.logo p{margin:0;font:400 15px/1.4 var(--hand);color:var(--ink)}
+.lang{display:flex;gap:4px;background:var(--surface);border:2px solid var(--ink);border-radius:999px;padding:3px}
+.lang button{border:0;background:none;border-radius:999px;padding:3px 11px;cursor:pointer;font-size:13px}
+.lang button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+main.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start;padding-block:24px 48px}
+@media (max-width:860px){main.wrap{grid-template-columns:minmax(0,1fr)}.post{order:-1}}
+h2{margin:0;font:400 21px/1.25 var(--display);text-wrap:balance}
+.feed-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.filters{display:flex;flex-wrap:wrap;gap:8px}
+.filters select{border:2px solid var(--line);background:var(--surface);border-radius:12px;padding:5px 10px}
+.status{color:var(--muted);font-size:13px;margin:0 0 12px}
+.feed{display:grid;gap:16px}
+.card{background:var(--surface);border:2px solid var(--ink);border-radius:18px;box-shadow:4px 4px 0 var(--ink);padding:16px 18px;display:grid;gap:12px;min-width:0}
+.card-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 12px}
+.who{font:400 16px/1.3 var(--display)}
+.when{font-size:13px;color:var(--muted)}
+.route{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;font:400 17px/1.3 var(--display)}
+.route span{display:inline-flex;align-items:center}
+.route span+span::before{content:"";width:22px;height:4px;margin:0 6px;border-radius:2px;background:var(--line)}
+.route i{display:inline-block;width:12px;height:12px;border-radius:50%;border:3px solid var(--c);background:var(--surface);margin-right:6px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font-size:12.5px;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:1px 10px;color:var(--muted)}
+.pill.done{background:var(--mint);color:var(--ink);border-color:transparent}
+.note{margin:0;font:400 16px/1.5 var(--hand);background:var(--lemon);border-radius:14px;padding:8px 14px;overflow-wrap:anywhere}
+.days{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.day{border-top:4px solid var(--c);background:var(--surface2);border-radius:4px 4px 12px 12px;padding:8px 12px;min-width:0}
+.day b{font:400 14.5px var(--display)}
+.day ol{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:3px;font-size:13.5px}
+.day li{display:grid;grid-template-columns:3.2em 1.4em minmax(0,1fr);gap:4px}
+.day li .t{color:var(--muted)}
+.day li .n{overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.btn{border:2px solid var(--ink);background:var(--surface);border-radius:12px;padding:5px 13px;cursor:pointer;box-shadow:var(--shadow);font-size:14px}
+.btn:hover{background:var(--surface2)}
+.btn.primary{background:var(--coral);color:#1d2740;border-color:var(--ink)}
+.btn[aria-pressed="true"]{background:var(--coral);color:#1d2740}
+.btn.quiet{border-color:var(--line);box-shadow:none;color:var(--muted)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.empty{background:var(--surface);border:2px dashed var(--line);border-radius:18px;padding:28px 20px;text-align:center;color:var(--muted)}
+.empty b{display:block;font:400 18px var(--display);color:var(--ink);margin-bottom:4px}
+.post{position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);background:var(--surface);border:2px solid var(--ink);border-radius:18px;padding:16px 18px;display:grid;gap:12px}
+@media (max-width:860px){.post{position:static}}
+.post ol{margin:0;padding-left:1.2em;color:var(--muted);font-size:13.5px;display:grid;gap:2px}
+label{display:grid;gap:4px;font-size:13.5px;font-weight:700}
+label small{font-weight:400;color:var(--muted)}
+textarea,input[type=text]{width:100%;border:2px solid var(--line);background:var(--surface2);border-radius:12px;padding:8px 10px;font-weight:400}
+textarea{min-height:76px;resize:vertical;font-size:12.5px;word-break:break-all}
+.preview{font-size:13.5px;background:var(--surface2);border-radius:12px;padding:8px 12px}
+.msg{margin:0;font-size:13.5px}
+.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
+.mine{border-top:2px dashed var(--line);padding-top:10px;display:grid;gap:6px;font-size:13.5px}
+.mine-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mine-row span{min-width:0;overflow-wrap:anywhere}
+.foot{color:var(--muted);font-size:12.5px;padding-block:0 32px}
+@media (prefers-reduced-motion:no-preference){.card{animation:pop .35s cubic-bezier(.34,1.5,.5,1) both}@keyframes pop{from{transform:translateY(6px) scale(.98)}}}
+</style>
+
+<header class="band"><div class="wrap">
+  <div class="logo"><h1>어데GO <b data-t="board">여행 기록장</b></h1><p data-t="tag">부산을 다녀온 사람들의 길, 그대로 가져가기</p></div>
+  <div class="lang" id="lang" role="group" aria-label="Language"></div>
+</div></header>
+
+<main class="wrap">
+  <section aria-labelledby="feed-title">
+    <div class="feed-head">
+      <h2 id="feed-title" data-t="feedTitle">모두의 부산 여행</h2>
+      <div class="filters">
+        <select id="f-gu" aria-label="구"></select>
+        <select id="f-sort" aria-label="정렬"></select>
+      </div>
+    </div>
+    <p class="status" id="status" aria-live="polite"></p>
+    <div class="feed" id="feed"></div>
+  </section>
+
+  <aside class="post" aria-labelledby="post-title">
+    <h2 id="post-title" data-t="postTitle">내 기록 올리기</h2>
+    <ol>
+      <li data-t="step1">어데GO 앱 위쪽 ‘📒 내 여행 기록’을 눌러요</li>
+      <li data-t="step2">올리고 싶은 기록의 ‘기록 코드 복사’를 눌러요</li>
+      <li data-t="step3">아래 칸에 붙여 넣고 올려요</li>
+    </ol>
+    <form id="post-form" novalidate>
+      <div style="display:grid;gap:10px">
+        <label for="code"><span data-t="codeL">기록 코드</span><textarea id="code" spellcheck="false" placeholder="AGO1:…"></textarea></label>
+        <div class="preview" id="preview" hidden></div>
+        <label for="nick"><span data-t="nickL">보여 줄 이름</span><small data-t="nickS">비우면 ‘익명 여행자’. 실명·연락처는 적지 마세요</small><input id="nick" type="text" maxlength="20" autocomplete="off"></label>
+        <label for="note"><span data-t="noteL">한 줄 후기</span><small data-t="noteS">140자까지</small><input id="note" type="text" maxlength="140" autocomplete="off"></label>
+        <button class="btn primary" id="post-btn" type="submit" data-t="postBtn">올리기</button>
+        <p class="msg" id="post-msg" aria-live="polite"></p>
+      </div>
+    </form>
+    <div class="mine" id="mine" hidden></div>
+  </aside>
+</main>
+<p class="wrap foot" data-t="foot">기록에는 장소 이름·시각·구·동행 종류만 담겨요. 사진·위치 기록·연락처는 담기지 않아요. 지우기는 올린 사람과 이 페이지 주인이 할 수 있어요.</p>
+
+<script>
+(function(){
+"use strict";
+const LANGS=[["ko","한국어"],["en","EN"],["zh","中文"],["ja","日本語"]];
+const TX={
+ board:["여행 기록장","Trip Board","旅行记录墙","旅の記録ボード"],
+ tag:["부산을 다녀온 사람들의 길, 그대로 가져가기","Routes people actually took in Busan — borrow one","照着别人走过的釜山路线出发","みんなが歩いた釜山ルートをそのまま使おう"],
+ feedTitle:["모두의 부산 여행","Everyone's Busan trips","大家的釜山之旅","みんなの釜山旅"],
+ postTitle:["내 기록 올리기","Share my trip","分享我的行程","自分の旅を投稿"],
+ step1:["어데GO 앱 위쪽 ‘📒 내 여행 기록’을 눌러요","In the AdeGO app, tap ‘📒 My trips’ at the top","在 AdeGO 应用顶部点「📒 我的旅行记录」","AdeGOアプリ上部の「📒 旅の記録」をタップ"],
+ step2:["올리고 싶은 기록의 ‘기록 코드 복사’를 눌러요","Tap ‘Copy trip code’ on the trip you want to share","在要分享的记录上点「复制记录码」","共有したい記録の「コードをコピー」をタップ"],
+ step3:["아래 칸에 붙여 넣고 올려요","Paste it below and post","粘贴到下面并发布","下に貼り付けて投稿"],
+ codeL:["기록 코드","Trip code","记录码","記録コード"],
+ nickL:["보여 줄 이름","Display name","显示名称","表示名"],
+ nickS:["비우면 ‘익명 여행자’. 실명·연락처는 적지 마세요","Leave blank for ‘Anonymous’. No real names or contacts","留空则为「匿名旅行者」。请勿填写真实姓名或联系方式","空欄なら「匿名の旅人」。本名・連絡先は書かないで"],
+ noteL:["한 줄 후기","One-line review","一句话感想","ひとこと感想"],
+ noteS:["140자까지","Up to 140 characters","最多140字","140文字まで"],
+ postBtn:["올리기","Post","发布","投稿"],
+ foot:["기록에는 장소 이름·시각·구·동행 종류만 담겨요. 사진·위치 기록·연락처는 담기지 않아요. 지우기는 올린 사람과 이 페이지 주인이 할 수 있어요.","A trip holds only place names, times, districts and who you travelled with. No photos, location history or contacts. The poster and the page owner can delete it.","记录只包含地点名称、时间、区和同行类型，不含照片、位置记录或联系方式。发布者和页面所有者可以删除。","記録に入るのは場所名・時刻・区・同行タイプだけ。写真・位置履歴・連絡先は入りません。削除できるのは投稿者とページの持ち主です。"],
+ allGu:["모든 구","All districts","所有区","すべての区"],
+ sortNew:["최신순","Newest","最新","新しい順"],sortLike:["‘가 볼래’ 많은 순","Most wanted","最多想去","行きたい順"],
+ anon:["익명 여행자","Anonymous traveller","匿名旅行者","匿名の旅人"],
+ days:["{n}일 여행","{n}-day trip","{n}天行程","{n}日間"],
+ done:["{a}/{b}곳 다녀옴","Visited {a}/{b}","已去 {a}/{b} 处","{a}/{b}か所 訪問"],
+ dayN:["{n}일차","Day {n}","第{n}天","{n}日目"],
+ want:["나도 가 볼래","I want to go","我也想去","行ってみたい"],
+ copy:["코드 복사","Copy code","复制记录码","コードをコピー"],copied:["복사했어요. 앱의 ‘기록 불러오기’에 붙여 넣으세요","Copied. Paste it into ‘Load a trip’ in the app","已复制。请粘贴到应用的「导入记录」","コピーしました。アプリの「記録を読み込む」に貼り付けてください"],
+ copyFail:["복사가 막혔어요. 코드를 길게 눌러 직접 복사해 주세요","Copy was blocked. Select the code and copy it yourself","复制被阻止，请手动选中复制","コピーできませんでした。手動で選択してコピーしてください"],
+ del:["지우기","Delete","删除","削除"],delQ:["정말 지울까요?","Delete this trip?","确定删除？","本当に削除しますか？"],yes:["지우기","Delete","删除","削除"],no:["그대로 두기","Keep","保留","やめる"],
+ loading:["기록을 불러오는 중…","Loading trips…","正在加载…","読み込み中…"],
+ slow:["기록 저장소에 아직 닿지 않았어요. 인터넷을 확인해 주세요","Can't reach the trip store yet. Check your connection","暂时连接不到记录存储，请检查网络","記録の保存先にまだつながりません。接続を確認してください"],
+ noDb:["이 화면에서는 기록장을 쓸 수 없어요. claude.ai에 로그인한 뒤 이 페이지를 열어 주세요","The board isn't available in this view. Sign in to claude.ai and open this page","此视图无法使用记录墙。请登录 claude.ai 后打开本页","この画面では使えません。claude.aiにログインしてから開いてください"],
+ count:["기록 {n}개","{n} trips","{n} 条记录","記録 {n}件"],
+ emptyT:["아직 올라온 기록이 없어요","No trips yet","还没有记录","まだ記録がありません"],
+ emptyB:["오른쪽(폰은 위) ‘내 기록 올리기’로 첫 기록을 올려 주세요","Post the first one with ‘Share my trip’","用「分享我的行程」发布第一条吧","「自分の旅を投稿」から最初の記録をどうぞ"],
+ emptyF:["이 구가 들어간 기록은 아직 없어요","No trips include this district yet","还没有包含这个区的记录","この区を含む記録はまだありません"],
+ badCode:["기록 코드가 아니에요. 앱에서 ‘기록 코드 복사’로 받은 글을 통째로 붙여 넣어 주세요","That isn't a trip code. Paste the whole text from ‘Copy trip code’ in the app","这不是记录码。请完整粘贴应用里「复制记录码」得到的内容","記録コードではありません。アプリの「コードをコピー」の文字を全部貼り付けてください"],
+ needCode:["먼저 기록 코드를 붙여 넣어 주세요","Paste a trip code first","请先粘贴记录码","先に記録コードを貼り付けてください"],
+ posted:["올렸어요!","Posted!","已发布！","投稿しました！"],
+ readOnly:["보기 전용이라 올릴 수 없어요. 페이지 주인에게 ‘참여’ 권한을 받아 주세요","You can view but not post. Ask the page owner for contributor access","你只能查看，无法发布。请向页面所有者申请参与权限","閲覧のみのため投稿できません。持ち主に参加権限をもらってください"],
+ full:["기록은 한 사람당 20개까지예요. 내 기록에서 하나를 지운 뒤 올려 주세요","Up to 20 trips per person. Delete one of yours first","每人最多20条，请先删除一条","1人20件までです。自分の記録を1つ削除してください"],
+ storeFull:["기록장이 가득 찼어요. 페이지 주인에게 알려 주세요","The board is full. Tell the page owner","记录墙已满，请告知页面所有者","ボードが満杯です。持ち主に知らせてください"],
+ failW:["저장하지 못했어요. 잠시 뒤 다시 눌러 주세요","Couldn't save. Try again in a moment","保存失败，请稍后再试","保存できませんでした。少し待ってからもう一度"],
+ mine:["내가 올린 기록","My posts","我发布的","自分の投稿"],
+ prevOk:["{r} · {d} · 장소 {n}곳","{r} · {d} · {n} places","{r} · {d} · {n} 个地点","{r} · {d} · {n}か所"],
+ types:{s:["혼자","Solo","独自","ひとり"],f:["친구","Friends","朋友","友だち"],fa:["가족","Family","家人","家族"],c:["연인","Couple","情侣","カップル"],o:["노약자 동반","With seniors","带老人","高齢者と"],k:["아이 동반","With kids","带孩子","子連れ"]},
+ month:["{n}월","Month {n}","{n}月","{n}月"]
+};
+const GU_EN={"중구":"Jung-gu","서구":"Seo-gu","동구":"Dong-gu","영도구":"Yeongdo-gu","부산진구":"Busanjin-gu","동래구":"Dongnae-gu","남구":"Nam-gu","북구":"Buk-gu","해운대구":"Haeundae-gu","사하구":"Saha-gu","금정구":"Geumjeong-gu","강서구":"Gangseo-gu","연제구":"Yeonje-gu","수영구":"Suyeong-gu","사상구":"Sasang-gu","기장군":"Gijang-gun"};
+const MON_EN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const KIND_IC={spot:"📍",meal:"🍽️",cafe:"☕",stay:"🛏️"};
+const DAY_C=["var(--d1)","var(--d2)","var(--d3)"];
+let lang="ko"; try{const s=localStorage.getItem("agoBoardLang"); if(LANGS.some(x=>x[0]===s)) lang=s; else lang=(navigator.language||"ko").slice(0,2).replace(/^(?!ko|en|zh|ja).*/,"en");}catch(e){}
+const LI=()=>LANGS.findIndex(x=>x[0]===lang);
+const t=(k,v)=>{let s=TX[k][LI()]; if(v) for(const n in v) s=s.split("{"+n+"}").join(v[n]); return s;};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const guName=g=>lang==="ko"?g:(GU_EN[g]||g);
+const placeName=it=>lang==="ko"?it[2]:(it[3]||it[2]);
+
+/* ---- 기록 코드: "AGO1:" + base64url(UTF-8 JSON). 앱(v37)의 tripCode()와 같은 규칙 ---- */
+function b64uDec(s){ s=s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s+="="; const b=atob(s); return new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))); }
+function b64uEnc(str){ const u=new TextEncoder().encode(str); let b=""; u.forEach(x=>b+=String.fromCharCode(x)); return btoa(b).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+const str=(v,n)=>typeof v==="string"?v.slice(0,n):"";
+/* 들어온 기록은 믿지 않는다: 칸마다 모양·길이를 다시 맞춘다 */
+function cleanRec(r){
+  if(!r||typeof r!=="object"||r.v!==1||!Array.isArray(r.d)) return null;
+  const d=r.d.slice(0,3).map(x=>({g:str(x&&x.g,12),i:(Array.isArray(x&&x.i)?x.i:[]).slice(0,16).map(i=>Array.isArray(i)?[str(i[0],8),str(i[1],8),str(i[2],60),str(i[3],80)]:null).filter(i=>i&&i[2])})).filter(x=>x.g);
+  if(!d.length) return null;
+  const s0=r.s&&typeof r.s==="object"&&!Array.isArray(r.s)?r.s:{}; let s={}; try{ const j=JSON.stringify(s0); if(j.length<=8000) s=JSON.parse(j); }catch(e){}
+  const n=x=>Number.isFinite(x)?Math.max(0,Math.min(99,Math.round(x))):0;
+  return {v:1,at:str(r.at,10),s,d,done:n(r.done),total:n(r.total)};
+}
+function decodeCode(raw){ const m=String(raw).match(/AGO1[:.]([A-Za-z0-9_-]{8,})/); if(!m) return null; try{ return cleanRec(JSON.parse(b64uDec(m[1]))); }catch(e){ return null; } }
+const encodeCode=rec=>"AGO1:"+b64uEnc(JSON.stringify(rec));
+
+/* ---- 화면 ---- */
+let POSTS=[], LIKES={}, me=null, owner=false, db=null, canWrite=null, lastMsg=null;
+function renderLang(){
+  document.documentElement.lang=lang==="zh"?"zh-CN":lang;
+  $("lang").innerHTML=LANGS.map(([k,n])=>`<button type="button" data-lang="${k}" aria-pressed="${k===lang}">${n}</button>`).join("");
+  document.querySelectorAll("[data-t]").forEach(el=>el.textContent=t(el.dataset.t));
+  const fg=$("f-gu"), cur=fg.value||"all";
+  const gus=[...new Set(POSTS.flatMap(p=>p.rec.d.map(x=>x.g)))].sort();
+  fg.innerHTML=`<option value="all">${esc(t("allGu"))}</option>`+gus.map(g=>`<option value="${esc(g)}">${esc(guName(g))}</option>`).join("");
+  fg.value=gus.includes(cur)?cur:"all";
+  const fs=$("f-sort"), cs=fs.value||"new";
+  fs.innerHTML=`<option value="new">${esc(t("sortNew"))}</option><option value="like">${esc(t("sortLike"))}</option>`; fs.value=cs;
+}
+const likeCount=key=>Object.values(LIKES).filter(a=>a.includes(key)).length;
+function cardHTML(p){
+  const r=p.rec, s=r.s||{}, key=p.uid+"~"+p.id, mineLiked=me&&(LIKES[me]||[]).includes(key), n=likeCount(key);
+  const ty=TX.types[s.type]; const pills=[t("days",{n:r.d.length})];
+  if(ty) pills.push(ty[LI()]);
+  if(Number.isInteger(s.month)&&s.month>=1&&s.month<=12) pills.push(lang==="en"?MON_EN[s.month-1]:t("month",{n:s.month}));
+  const route=r.d.map((x,i)=>`<span><i style="--c:${DAY_C[i]}"></i>${esc(guName(x.g))}</span>`).join("");
+  const days=r.d.map((x,i)=>`<div class="day" style="--c:${DAY_C[i]}"><b>${esc(t("dayN",{n:i+1}))} · ${esc(guName(x.g))}</b><ol>${x.i.map(it=>`<li><span class="t">${esc(it[0])}</span><span aria-hidden="true">${KIND_IC[it[1]]||"·"}</span><span class="n">${esc(placeName(it))}</span></li>`).join("")}</ol></div>`).join("");
+  const canDel=me&&(p.uid===me||owner);
+  return `<article class="card" data-key="${esc(key)}">
+    <div class="card-top"><span class="who">${esc(p.nick||t("anon"))}</span><span class="when">${esc(p.at.slice(0,10))}</span></div>
+    <div class="route">${route}</div>
+    <div class="pills">${pills.map(x=>`<span class="pill">${esc(x)}</span>`).join("")}${r.total?`<span class="pill done">${esc(t("done",{a:r.done,b:r.total}))}</span>`:""}</div>
+    ${p.note?`<p class="note">${esc(p.note)}</p>`:""}
+    <div class="days">${days}</div>
+    <div class="acts">
+      <button type="button" class="btn" data-act="like" aria-pressed="${!!mineLiked}"${me?"":" disabled"}>♥ ${esc(t("want"))} · ${n}</button>
+      <button type="button" class="btn" data-act="copy">${esc(t("copy"))}</button>
+      ${canDel?`<button type="button" class="btn quiet" data-act="del">${esc(t("del"))}</button>`:""}
+    </div>
+    <p class="msg" data-msg aria-live="polite"></p>
+  </article>`;
+}
+function renderFeed(){
+  const g=$("f-gu").value||"all", sort=$("f-sort").value||"new";
+  let list=POSTS.filter(p=>g==="all"||p.rec.d.some(x=>x.g===g));
+  list.sort(sort==="like"?(a,b)=>likeCount(b.uid+"~"+b.id)-likeCount(a.uid+"~"+a.id)||b.at.localeCompare(a.at):(a,b)=>b.at.localeCompare(a.at));
+  $("feed").innerHTML=list.length?list.map(cardHTML).join(""):`<div class="empty"><b>${esc(t(POSTS.length?"emptyF":"emptyT"))}</b>${POSTS.length?"":esc(t("emptyB"))}</div>`;
+  if(db) $("status").textContent=t("count",{n:POSTS.length});
+  const mine=POSTS.filter(p=>p.uid===me);
+  $("mine").hidden=!mine.length;
+  $("mine").innerHTML=mine.length?`<b>${esc(t("mine"))}</b>`+mine.map(p=>`<div class="mine-row"><span>${esc(p.at.slice(0,10))} · ${esc(p.rec.d.map(x=>guName(x.g)).join(" → "))}</span></div>`).join(""):"";
+}
+function render(){ renderLang(); renderFeed(); preview(); }
+
+function preview(){
+  const v=$("code").value.trim(), box=$("preview");
+  if(!v){ box.hidden=true; return; }
+  const r=decodeCode(v); box.hidden=false;
+  box.textContent=r?t("prevOk",{r:r.d.map(x=>guName(x.g)).join(" → "),d:t("days",{n:r.d.length}),n:r.d.reduce((a,x)=>a+x.i.length,0)}):t("badCode");
+}
+
+/* ---- 저장소: posts/<내 id> = {trips:[…20개까지]}, likes/<내 id> = {ids:[…]} ---- */
+async function boot(){
+  const claude=window.claude; let user=null;
+  try{ [db,user]=await Promise.all([claude&&claude.use?claude.use("db"):null, claude&&claude.use?claude.use("user"):null]); }catch(e){ db=null; }
+  if(!db){ $("status").textContent=t("noDb"); $("post-btn").disabled=true; return; }
+  try{ me=user?await user.id():null; owner=user?!!(await user.isOwner()):false; canWrite=user?await user.can("data.write"):null; }catch(e){}
+  let timer=setTimeout(()=>{ $("status").textContent=t("slow"); },10000);
+  $("status").textContent=t("loading");
+  db.collection("posts").onSnapshot(snap=>{
+    if(!snap.metadata.fromCache) clearTimeout(timer);
+    const out=[];
+    snap.docs.forEach(d=>{ const b=d.data()||{}; (Array.isArray(b.trips)?b.trips:[]).forEach(x=>{ const rec=x&&cleanRec(x.rec); if(rec&&typeof x.id==="string") out.push({uid:d.id,id:x.id.slice(0,40),at:str(x.at,30)||"",nick:str(x.nick,20),note:str(x.note,140),rec}); }); });
+    POSTS=out; render();
+  },e=>{ clearTimeout(timer); $("status").textContent=t("slow"); });
+  db.collection("likes").onSnapshot(snap=>{
+    const L={}; snap.docs.forEach(d=>{ const b=d.data()||{}; L[d.id]=Array.isArray(b.ids)?b.ids.filter(x=>typeof x==="string").slice(0,500):[]; }); LIKES=L; renderFeed();
+  },()=>{});
+  if(!me||canWrite===false){ $("post-btn").disabled=!me; if(canWrite===false) $("post-msg").textContent=t("readOnly"); }
+}
+let busy=false;
+async function writeDoc(path,body){ if(busy) return false; busy=true; try{ await db.doc(path).set(body); return true; }catch(e){ throw e; } finally{ busy=false; } }
+const errText=e=>e&&e.code==="quota_exceeded"?t("storeFull"):e&&e.code==="invalid_argument"?t("readOnly"):t("failW");
+const myTrips=()=>POSTS.filter(p=>p.uid===me).map(p=>({id:p.id,at:p.at,nick:p.nick,note:p.note,rec:p.rec}));
+
+$("post-form").addEventListener("submit",async e=>{
+  e.preventDefault(); const msg=$("post-msg"); msg.className="msg";
+  const v=$("code").value.trim(); if(!v){ msg.textContent=t("needCode"); msg.classList.add("err"); return; }
+  const rec=decodeCode(v); if(!rec){ msg.textContent=t("badCode"); msg.classList.add("err"); return; }
+  if(!db||!me){ msg.textContent=t("noDb"); msg.classList.add("err"); return; }
+  const trips=myTrips(); if(trips.length>=20){ msg.textContent=t("full"); msg.classList.add("err"); return; }
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  trips.push({id,at:new Date().toISOString(),nick:$("nick").value.trim().slice(0,20),note:$("note").value.trim().slice(0,140),rec});
+  $("post-btn").disabled=true;
+  try{ await writeDoc("posts/"+me,{trips}); msg.textContent=t("posted"); msg.classList.add("ok"); $("code").value=""; $("note").value=""; preview(); }
+  catch(err){ msg.textContent=errText(err); msg.classList.add("err"); }
+  finally{ $("post-btn").disabled=false; }
+});
+$("code").addEventListener("input",preview);
+$("f-gu").addEventListener("change",renderFeed); $("f-sort").addEventListener("change",renderFeed);
+$("lang").addEventListener("click",e=>{ const b=e.target.closest("[data-lang]"); if(!b) return; lang=b.dataset.lang; try{localStorage.setItem("agoBoardLang",lang);}catch(e){} render(); });
+$("feed").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-act]"); if(!b) return; const card=b.closest(".card"), key=card.dataset.key, [uid,id]=key.split("~"), msg=card.querySelector("[data-msg]");
+  const p=POSTS.find(x=>x.uid===uid&&x.id===id); if(!p) return; msg.className="msg"; msg.textContent="";
+  if(b.dataset.act==="copy"){
+    const code=encodeCode(p.rec);
+    try{ await navigator.clipboard.writeText(code); msg.textContent=t("copied"); msg.classList.add("ok"); }
+    catch(err){ msg.innerHTML=`${esc(t("copyFail"))}<textarea readonly style="margin-top:6px">${esc(code)}</textarea>`; const ta=msg.querySelector("textarea"); ta.focus(); ta.select(); }
+  } else if(b.dataset.act==="like"){
+    if(!db||!me) return; const mine=new Set(LIKES[me]||[]); mine.has(key)?mine.delete(key):mine.add(key);
+    try{ await writeDoc("likes/"+me,{ids:[...mine].slice(-500)}); }catch(err){ msg.textContent=errText(err); msg.classList.add("err"); }
+  } else if(b.dataset.act==="del"){
+    msg.innerHTML=`${esc(t("delQ"))} <button type="button" class="btn quiet" data-act="del-no">${esc(t("no"))}</button> <button type="button" class="btn primary" data-act="del-yes">${esc(t("yes"))}</button>`;
+  } else if(b.dataset.act==="del-no"){ msg.textContent="";
+  } else if(b.dataset.act==="del-yes"){
+    const trips=POSTS.filter(x=>x.uid===uid&&x.id!==id).map(x=>({id:x.id,at:x.at,nick:x.nick,note:x.note,rec:x.rec}));
+    try{ await writeDoc("posts/"+uid,{trips}); }catch(err){ msg.textContent=errText(err); msg.classList.add("err"); }
+  }
+});
+render(); $("status").textContent=t("loading"); boot();
+})();
+</script>

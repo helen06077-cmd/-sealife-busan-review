@@ -6,7 +6,7 @@
 ## 팀이 손으로 적을 두 칸
 
 **서비스 한 줄:**
-- 후보가 있는 곳: `sunghan/CLAUDE.md` 6줄(GREEN ROUTE BUSAN 기획 목적) · v27 한파일 2943줄(부산말로 '어디 가?') · 3103줄(버터 · 해리 · 나루와 떠나는 부산)
+- 후보가 있는 곳: `jaehee/scenario.md` 7줄(GREEN ROUTE BUSAN 기획 목적) · v27 한파일 2943줄(부산말로 '어디 가?') · 3103줄(버터 · 해리 · 나루와 떠나는 부산)
 
 **대표 화면:**
 - 후보가 있는 곳: v27 STEP 5 '추천 일정이 나왔어요'(한파일 3126줄) · '지도에서 길 따라가기' 버튼(3127줄) · 타고 내리기 미리 보기 `sunghan/busan-routes_assets/transfer-guide.gif`
