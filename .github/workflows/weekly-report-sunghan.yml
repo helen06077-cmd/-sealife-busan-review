@@ -1,0 +1,53 @@
+name: 주간 리포트 (sunghan)
+
+on:
+  schedule:
+    - cron: "0 0 * * 3"   # UTC 수요일 00:00 = 한국 수요일 09:00
+  workflow_dispatch:
+    inputs:
+      test_pr:
+        description: "시험: 바뀐 것이 없어도 빈 PR을 연다"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: sunghan/reports
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 리포트 다시 쓰기
+        run: python sunghan/reports/build/build_weekly.py
+      - name: 바뀐 것이 있으면 PR 열기
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TEST_PR: ${{ inputs.test_pr }}
+        run: |
+          file=sunghan/reports/weekly-trend.html
+          title="sunghan: 주간 리포트 다시 쓰기 ($(TZ=Asia/Seoul date +%F))"
+          if git diff --quiet -- "$file"; then
+            if [ "$TEST_PR" != "true" ]; then
+              echo "바뀐 숫자가 없어 PR을 열지 않았습니다."
+              exit 0
+            fi
+            title="[시험] $title"
+          fi
+          branch="sunghan/weekly-report-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add "$file"
+          git commit --allow-empty -m "$title"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" --title "$title" \
+            --body "바뀐 숫자를 원문과 대조한 뒤 사람이 Merge합니다. [시험] PR은 Merge하지 말고 닫습니다."
