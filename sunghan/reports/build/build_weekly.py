@@ -1,6 +1,10 @@
 """evidence.md와 data/chart.csv의 값만으로 weekly-trend.html을 다시 쓴다.
 
-    python3 sunghan/reports/build/build_weekly.py
+    python3 sunghan/reports/build/build_weekly.py            # 가장 최근 날짜 폴더
+    python3 sunghan/reports/build/build_weekly.py 폴더경로   # 그 폴더
+
+읽고 쓰는 폴더: sunghan/reports/ 안에서 evidence.md가 있는 가장 최근 날짜 폴더(YYYY-MM-DD).
+날짜 폴더가 없으면 sunghan/reports/ 자체(2026-12-09 판).
 
 글과 모양은 weekly-trend.template.html에 있다. 틀 안의 표시:
   {{n37}} 37번 숫자 · {{p37}} 37번 기준 시점 · {{y14}} 14번의 해 · {{s14+15}} 14번과 15번을 더한 값
@@ -13,7 +17,21 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REPORTS = HERE.parent
+BASE = HERE.parent
+
+
+def pick_folder():
+    if len(sys.argv) > 1:
+        return Path(sys.argv[1]).resolve()
+    dated = sorted(p for p in BASE.iterdir()
+                   if p.is_dir() and re.fullmatch(r"\d{4}-\d{2}-\d{2}", p.name) and (p / "evidence.md").exists())
+    return dated[-1] if dated else BASE
+
+
+REPORTS = pick_folder()
+for need in ("evidence.md", "data/chart.csv"):
+    if not (REPORTS / need).exists():
+        sys.exit(f"멈춤: {REPORTS.name}/{need}이 없습니다.")
 
 # chart.csv 항목 → evidence.md 번호. 차트 항목을 바꾸면 여기도 고친다.
 CHART = {
@@ -179,7 +197,7 @@ def main():
         stop(f"틀에 채우지 못한 표시가 있습니다: {left}")
     with open(REPORTS / "weekly-trend.html", "w", encoding="utf-8", newline="\n") as f:
         f.write(page)
-    print(f"weekly-trend.html을 다시 썼습니다. 쓴 근거 {len(used)}줄, [확인 필요] {len(todo)}줄.")
+    print(f"{REPORTS.relative_to(BASE.parent.parent).as_posix()}/weekly-trend.html을 다시 썼습니다. 쓴 근거 {len(used)}줄, [확인 필요] {len(todo)}줄.")
 
 
 main()

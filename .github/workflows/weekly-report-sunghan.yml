@@ -33,9 +33,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TEST_PR: ${{ inputs.test_pr }}
         run: |
-          file=sunghan/reports/weekly-trend.html
+          # 가장 최근 날짜 폴더(없으면 sunghan/reports/)의 weekly-trend.html
+          files=("sunghan/reports/weekly-trend.html" "sunghan/reports/*/weekly-trend.html")
           title="sunghan: 주간 리포트 다시 쓰기 ($(TZ=Asia/Seoul date +%F))"
-          if git diff --quiet -- "$file"; then
+          if [ -z "$(git status --porcelain -- "${files[@]}")" ]; then
             if [ "$TEST_PR" != "true" ]; then
               echo "바뀐 숫자가 없어 PR을 열지 않았습니다."
               exit 0
@@ -46,7 +47,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
-          git add "$file"
+          git add -A -- "${files[@]}"
           git commit --allow-empty -m "$title"
           git push origin "$branch"
           gh pr create --base main --head "$branch" --title "$title" \
