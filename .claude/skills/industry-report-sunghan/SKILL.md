@@ -8,7 +8,8 @@ description: "\"이번 주 산업 리포트 돌려 줘\", \"부산 외국인 숫
 2026-12-09 오전에 한 일을 묶었다. 팀 규칙은 저장소 맨 위 `CLAUDE.md`가 먼저다. 경로는 저장소 맨 위 기준이다.
 
 - **지난 결과:** `sunghan/reports/` 안의 가장 최근 날짜 폴더. 날짜 폴더가 없으면 `sunghan/reports/`에 바로 있는 파일(2026-12-09 판).
-- **이번 결과:** `sunghan/reports/YYYY-MM-DD/`(돌리는 날짜). 같은 날짜 폴더가 이미 있으면 덮어쓰지 말고 묻는다.
+- **이번 결과:** `sunghan/reports/YYYY-MM-DD/`(돌리는 날짜). 같은 날짜 폴더가 이미 있으면 덮어쓰지 말고 묻는다. 폴더 안 모양은 지난 결과와 같다: `research-plan.md`, `evidence.md`, `data/chart.csv`, `weekly-trend.html`, `factcheck.md`, `sources/`.
+- **주간 워크플로:** `.github/workflows/weekly-report-sunghan.yml`이 매주 수요일 가장 최근 날짜 폴더의 `evidence.md`와 `data/chart.csv`로 그 폴더의 `weekly-trend.html`을 다시 쓰고 PR을 연다. 그래서 날짜 폴더 이름과 안의 파일 이름을 바꾸지 않는다.
 
 # 순서
 
@@ -23,7 +24,7 @@ description: "\"이번 주 산업 리포트 돌려 줘\", \"부산 외국인 숫
 4. 우리가 더하거나 나눈 값은 '우리 계산 (추정)' 표에 따로 두고 만든 방법을 적는다.
 5. 빈 칸과 물어볼 기관을 알린다. 문의는 사람이 한다. 답이 없어도 `[확인 필요]`로 두고 다음으로 간다.
 6. **[멈춤]** 차트로 보일 비교를 두세 개 보여 주고 사람이 하나를 고른다. 고른 값을 `data/chart.csv`에 다섯 칸(항목, 기준시점, 값, 단위, 출처)으로 쓴다.
-7. **[멈춤]** `evidence.md`와 `data/chart.csv`에 있는 값만으로 `weekly-trend.html`을 만든다. 모양은 지난 판을 따른다. 차트는 인터넷 주소를 불러오지 않고 HTML 안에 SVG로 그리며, `data/chart.csv`의 값을 글자 그대로 옮겨 적는다. 제목과 '어데GO가 할 일' 문장이 근거와 맞는지 사람에게 묻는다.
+7. **[멈춤]** `python sunghan/reports/build/build_weekly.py sunghan/reports/YYYY-MM-DD`로 `weekly-trend.html`을 만든다. 주간 워크플로와 같은 스크립트라 결과가 같다. `evidence.md`와 `data/chart.csv`의 값만 쓰고, 차트는 HTML 안에 SVG로 그린다. 스크립트가 "멈춤"을 알리면 까닭을 사람에게 보여 준다. 문장을 바꿔야 하면 `sunghan/reports/build/weekly-trend.template.html`을, 차트 항목을 바꾸면 `build_weekly.py`의 `CHART`도 사람에게 묻고 고친다. 제목과 '어데GO가 할 일' 문장이 근거와 맞는지 사람에게 묻는다.
 8. `factcheck.md`에 **숫자 카드 셋과 차트의 모든 숫자**를 한 줄씩 적는다. 원문의 쪽, 표, 줄과 칸, 검색할 낱말을 붙인다.
 9. **[멈춤]** 사람이 원문을 열어 보고 '통과 또는 고침', '고친 값', '확인한 사람'을 정한다. 값과 원문이 그대로이고 전에 사람이 본 줄은 그때 이름과 날짜를 옮겨 적는다.
 10. 9번 결과를 `evidence.md`, `data/chart.csv`, `weekly-trend.html`에 똑같이 옮긴다. 세 파일의 숫자와 '사람이 직접 본 줄' 번호가 같은지 본다.
