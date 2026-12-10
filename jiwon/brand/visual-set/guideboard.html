@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>어데GO 비주얼 셋</title>
+<!-- 근거: visual-set/brief.md · .claude/skills/brand-visual-jiwon/SKILL.md · 2026-12-10 jiwon -->
+<style>
+/* ================================================================
+   디자인 토큰 — 색과 글꼴은 여기에만 있습니다.
+   값 한 줄을 고치면 다섯 판(①~⑤)이 모두 같이 바뀝니다.
+   (② 판의 HEX · 글꼴 이름 글자도 이 값을 읽어 자동으로 바뀝니다)
+   ================================================================ */
+:root {
+  --c-bg:          #FBF6E6;  /* 배경색 · 크림 */
+  --c-primary:     #3F8FA3;  /* 주색 · 바다 청록 */
+  --c-sand:        #FFE7AD;  /* 보조색 · 해변 모래 (면만) */
+  --c-accent:      #F4876F;  /* 강조색 · 노을 산호 (판마다 한 곳만) */
+  --c-accent-text: #C94A37;  /* 강조 글자 · 'GO' 등 (18px 이상 굵게) */
+  --c-ink:         #5A4232;  /* 글자 · 선 · 진갈색 */
+
+  --font-title: "Cafe24 Ssurround", "Pretendard", "Malgun Gothic", sans-serif;
+  --font-body:  "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+
+  /* 판 바깥 화면 바탕 (캡처 경계가 잘 보이게 토큰에서 섞어 만듦 · 판 안에는 안 씀) */
+  --page: color-mix(in srgb, var(--c-ink) 14%, var(--c-bg));
+}
+
+/* 글꼴 파일: jiwon/mvp/fonts/ (오프라인) */
+@font-face { font-family: "Cafe24 Ssurround"; font-weight: 400; font-display: swap; src: url("../../mvp/fonts/cafe24-ssurround.woff2") format("woff2"); }
+@font-face { font-family: "Pretendard"; font-weight: 400; font-display: swap; src: url("../../mvp/fonts/pretendard-400.woff2") format("woff2"); }
+@font-face { font-family: "Pretendard"; font-weight: 700; font-display: swap; src: url("../../mvp/fonts/pretendard-700.woff2") format("woff2"); }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--page);
+  color: var(--c-ink);
+  font: 400 15px/1.6 var(--font-body);
+  padding: 96px;
+}
+
+/* ---------- 판 바깥 안내 (캡처 대상 아님) ---------- */
+.intro { max-width: 980px; margin-bottom: 96px; }
+.intro h1 { font: 400 32px/1.3 var(--font-title); margin-bottom: 12px; }
+.intro p { font-size: 15px; }
+.intro kbd {
+  font: 700 13px var(--font-body); padding: 2px 8px; border-radius: 6px;
+  border: 1px solid var(--c-ink);
+}
+
+.wall { display: flex; flex-wrap: wrap; gap: 120px 120px; align-items: flex-start; }
+.slot { display: flex; flex-direction: column; gap: 28px; }
+.slot-cap { font: 700 15px/1.4 var(--font-body); display: flex; gap: 12px; align-items: baseline; }
+.slot-cap span { font-weight: 400; opacity: .8; }
+
+/* ---------- 판 공통 ---------- */
+.board {
+  position: relative;
+  overflow: hidden;
+  background: var(--c-bg);
+  color: var(--c-ink);
+  flex: none;
+}
+.sq   { width: 600px; height: 600px; }
+.kv   { width: 960px; height: 540px; }
+.tall { width: 480px; height: 600px; }
+
+.go { color: var(--c-accent-text); }
+.logo { font: 400 22px/1 var(--font-title); white-space: nowrap; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c-accent); flex: none; }
+.hero { display: block; width: 100%; height: auto; }
+
+/* 핀 + 물결 도형 */
+.pin-body { fill: var(--c-primary); }
+.pin-wave { fill: none; stroke: var(--c-bg); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- ① 로고 ---------- */
+.b-logo { padding: 60px; display: grid; grid-template-rows: 1fr 1fr; grid-template-columns: 1fr 1fr; }
+.b-logo .cell { position: relative; display: flex; align-items: center; justify-content: center; }
+.b-logo .cell.a { grid-column: 1 / 3; border-bottom: 1px solid color-mix(in srgb, var(--c-ink) 25%, transparent); }
+.b-logo .cell.b { border-right: 1px solid color-mix(in srgb, var(--c-ink) 25%, transparent); }
+.b-logo .tag { position: absolute; top: 0; left: 0; font: 700 12px var(--font-body); }
+.cell.b .tag, .cell.c .tag { top: 24px; }
+.cell.b .tag { left: 0; } .cell.c .tag { left: 24px; }
+.lockup { display: flex; align-items: center; }
+.lockup .word { font: 400 60px/1 var(--font-title); white-space: nowrap; }
+.lockup .word .dot { vertical-align: middle; margin-left: 10px; }
+.lockup .sub { font: 400 16px/1 var(--font-body); margin-top: 12px; letter-spacing: .02em; }
+.lockup.left svg { height: 84px; width: auto; margin-right: 42px; }   /* 간격 = 도형 높이의 절반 */
+.lockup.top { flex-direction: column; text-align: center; }
+.lockup.top svg { height: 56px; width: auto; margin-bottom: 28px; }
+.lockup.top .word, .lockup.text .word { font-size: 40px; text-align: center; }
+.lockup.top .sub, .lockup.text .sub { font-size: 13px; text-align: center; }
+.lockup.text { flex-direction: column; }
+.cell.b, .cell.c { padding-top: 24px; }
+
+/* ---------- ② 컬러 · 글꼴 ---------- */
+.b-color { padding: 48px; display: flex; flex-direction: column; }
+.b-color h2 { font: 400 26px/1.2 var(--font-title); margin-bottom: 26px; }
+.chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 16px; }
+.chip i { display: block; height: 72px; border-radius: 12px; margin-bottom: 8px; }
+.chip b { display: block; font: 700 13px/1.35 var(--font-body); }
+.chip small { display: block; font: 400 12px/1.4 var(--font-body); }
+.chip small em { font-style: normal; }
+.type { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+  border-top: 1px solid color-mix(in srgb, var(--c-ink) 25%, transparent); padding-top: 22px; }
+.type .lab { font: 700 12px/1.4 var(--font-body); margin-bottom: 10px; }
+.type .t-sample { font: 400 30px/1.25 var(--font-title); }
+.type .b-sample { font: 400 14px/1.55 var(--font-body); }
+.type .b-sample + .b-sample { font-weight: 700; margin-top: 6px; }
+
+/* ---------- ③ 키비주얼 ---------- */
+.b-kv .slogan {
+  position: absolute; left: 54px; top: 132px;
+  font: 400 30px/1.5 var(--font-title);
+}
+.b-kv .slogan .hl { color: var(--c-primary); }
+.b-kv .circle {
+  position: absolute; width: 470px; height: 470px; border-radius: 50%;
+  right: -36px; bottom: -150px; background: var(--c-sand);
+}
+.b-kv .circle .dot { position: absolute; width: 16px; height: 16px; left: 227px; top: 18px; }
+.b-kv .art { position: absolute; right: 30px; bottom: 44px; width: 580px; }
+.b-kv .logo { position: absolute; left: 54px; bottom: 54px; font-size: 30px; }
+
+/* ---------- ④ SNS 1:1 ---------- */
+.b-sns1 { padding: 44px; display: flex; flex-direction: column; }
+.toprow { display: flex; justify-content: space-between; align-items: center; }
+.label { display: flex; align-items: center; gap: 8px; font: 700 15px/1 var(--font-body); }
+.b-sns1 h3 { font: 400 32px/1.35 var(--font-title); color: var(--c-primary); margin-top: 18px; }
+.numbox {
+  flex: 1; margin: 26px 0 22px; border-radius: 14px; background: var(--c-sand); padding: 26px;
+  display: flex; flex-direction: column; justify-content: center; gap: 10px;
+  font: 700 34px/1.3 var(--font-body);
+}
+.numbox .go { color: var(--c-accent-text); }
+.bottomrow { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
+.note { font: 400 12px/1.5 var(--font-body); padding-bottom: 6px; }
+.b-sns1 .art { width: 270px; flex: none; }
+
+/* ---------- ⑤ SNS 4:5 ---------- */
+.b-sns45 { padding: 36px; display: flex; flex-direction: column; }
+.b-sns45 .logo { font-size: 20px; }
+.b-sns45 h3 { font: 400 30px/1.3 var(--font-title); color: var(--c-primary); margin: 16px 0 22px; }
+.place {
+  display: flex; align-items: center; gap: 14px; background: var(--c-sand);
+  border-radius: 14px; padding: 14px 18px; font: 700 19px/1.3 var(--font-body);
+}
+.num {
+  width: 32px; height: 32px; border-radius: 50%; background: var(--c-primary); color: var(--c-bg);
+  display: grid; place-items: center; font: 700 18px/1 var(--font-body); flex: none;
+}
+.gapnote { display: flex; align-items: center; gap: 14px; height: 40px; padding-left: 33px; font: 400 13px/1 var(--font-body); }
+.gapnote::before { content: ""; height: 100%; border-left: 2px dotted var(--c-ink); }
+.b-sns45 .art { width: 100%; margin: auto auto 14px; }
+.cta {
+  height: 56px; border-radius: 28px; background: var(--c-primary); color: var(--c-bg);
+  display: grid; place-items: center; font: 700 24px/1 var(--font-body); flex: none;
+}
+</style>
+</head>
+<body>
+
+<header class="intro">
+  <h1>어데<span class="go">GO</span> 브랜드 비주얼 셋 · 5판</h1>
+  <p>판마다 <kbd>Win</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> → 사각형 캡처로 크림색 판 가장자리에 맞춰 끌면 됩니다. 판 사이는 120px 띄웠습니다. 화면 확대는 100%로 두세요.<br>
+  색과 글꼴은 이 파일 맨 위 <code>:root</code>에서만 고칩니다. 근거: <code>visual-set/brief.md</code> · 캐릭터: <code>../hero.png</code></p>
+</header>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="pin" viewBox="0 0 64 80">
+    <path class="pin-body" d="M32 3C16 3 4 15.5 4 31c0 20 28 46 28 46s28-26 28-46C60 15.5 48 3 32 3Z"/>
+    <path class="pin-wave" d="M15 32q4.25-6 8.5 0t8.5 0t8.5 0t8.5 0"/>
+  </symbol>
+</svg>
+
+<main class="wall">
+
+  <!-- ① 로고 -->
+  <section class="slot">
+    <p class="slot-cap">① 로고 시안 <span>600×600 · A 도형 왼쪽 / B 도형 위 / C 글자만</span></p>
+    <div class="board sq b-logo">
+      <div class="cell a">
+        <span class="tag">A</span>
+        <div class="lockup left">
+          <svg viewBox="0 0 64 80" aria-hidden="true"><use href="#pin"/></svg>
+          <div>
+            <div class="word">어데<span class="go">GO</span><span class="dot"></span></div>
+            <div class="sub">차 없이 도는 부산</div>
+          </div>
+        </div>
+      </div>
+      <div class="cell b">
+        <span class="tag">B</span>
+        <div class="lockup top">
+          <svg viewBox="0 0 64 80" aria-hidden="true"><use href="#pin"/></svg>
+          <div class="word">어데<span class="go">GO</span></div>
+          <div class="sub">차 없이 도는 부산</div>
+        </div>
+      </div>
+      <div class="cell c">
+        <span class="tag">C</span>
+        <div class="lockup text">
+          <div class="word">어데<span class="go">GO</span></div>
+          <div class="sub">차 없이 도는 부산</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ② 컬러 · 글꼴 -->
+  <section class="slot">
+    <p class="slot-cap">② 컬러 팔레트 &amp; 타이포그래피 <span>600×600</span></p>
+    <div class="board sq b-color">
+      <h2>어데<span class="go">GO</span> 색과 글꼴</h2>
+      <div class="chips">
+        <div class="chip"><i style="background:var(--c-bg); border:1px solid var(--c-ink)"></i><b>배경색 크림</b><small data-token="--c-bg"></small></div>
+        <div class="chip"><i style="background:var(--c-primary)"></i><b>주색 바다 청록</b><small data-token="--c-primary"></small></div>
+        <div class="chip"><i style="background:var(--c-sand)"></i><b>보조색 해변 모래</b><small data-token="--c-sand"></small></div>
+        <div class="chip"><i style="background:var(--c-accent)"></i><b>강조색 노을 산호</b><small><em data-token="--c-accent"></em> · 판마다 한 곳만</small></div>
+        <div class="chip"><i style="background:var(--c-accent-text)"></i><b>강조 글자</b><small><em data-token="--c-accent-text"></em> · 18px 이상 굵게</small></div>
+        <div class="chip"><i style="background:var(--c-ink)"></i><b>글자 · 선 진갈색</b><small data-token="--c-ink"></small></div>
+      </div>
+      <div class="type">
+        <div>
+          <p class="lab">제목 · <span data-font="--font-title"></span></p>
+          <p class="t-sample">차 없이<br>도는 부산</p>
+        </div>
+        <div>
+          <p class="lab">본문 · <span data-font="--font-body"></span> 400 / 700</p>
+          <p class="b-sample">아는 것만 말하고, 차 없이 가는 길부터 알려 드릴게요.</p>
+          <p class="b-sample">아는 것만 말하고, 차 없이 가는 길부터 알려 드릴게요.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ③ 키비주얼 -->
+  <section class="slot">
+    <p class="slot-cap">③ 키비주얼 16:9 <span>960×540 · ../hero.png</span></p>
+    <div class="board kv b-kv">
+      <div class="circle"><span class="dot"></span></div>
+      <p class="slogan">아는 것만 말하고,<br><span class="hl">차 없이</span> 가는 길부터 알려 드릴게요.</p>
+      <img class="hero art" src="../hero.png" alt="꼬미 · 모래 · 파도">
+      <p class="logo">어데<span class="go">GO</span></p>
+    </div>
+  </section>
+
+  <!-- ④ SNS 1:1 -->
+  <section class="slot">
+    <p class="slot-cap">④ SNS 템플릿 1:1 <span>600×600 · [제안] 팀이 쓸지 정하기</span></p>
+    <div class="board sq b-sns1">
+      <div class="toprow">
+        <p class="label"><span class="dot"></span>10월 원도심</p>
+        <p class="logo">어데<span class="go">GO</span></p>
+      </div>
+      <h3>같은 곳도 달마다<br>다르게 찾아요</h3>
+      <div class="numbox">
+        <p>용두산공원 10월 <span class="go">1.43배</span></p>
+        <p>7월 0.78배</p>
+      </div>
+      <div class="bottomrow">
+        <p class="note">(길찾기 검색 기준 ·<br>2023~2025년 평균 대비)</p>
+        <img class="hero art" src="../hero.png" alt="꼬미 · 모래 · 파도">
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑤ SNS 4:5 -->
+  <section class="slot">
+    <p class="slot-cap">⑤ SNS 템플릿 4:5 <span>480×600</span></p>
+    <div class="board tall b-sns45">
+      <div class="toprow">
+        <p class="label"><span class="dot"></span>연인 · 가을 원도심</p>
+        <p class="logo">어데<span class="go">GO</span></p>
+      </div>
+      <h3>10월, 둘이 걷는 원도심</h3>
+      <div class="place"><span class="num">1</span>용두산공원</div>
+      <p class="gapnote">걷는 길은 아직 확인 못 했어요</p>
+      <div class="place"><span class="num">2</span>부산영화체험박물관</div>
+      <img class="hero art" src="../hero.png" alt="꼬미 · 모래 · 파도">
+      <div class="cta">어데GO에서 코스 보기</div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  // ② 판의 HEX · 글꼴 이름을 :root 토큰에서 읽어 채움 (토큰만 고치면 글자도 같이 바뀜)
+  const cs = getComputedStyle(document.documentElement);
+  document.querySelectorAll('[data-token]').forEach(el => {
+    el.textContent = cs.getPropertyValue(el.dataset.token).trim().toUpperCase();
+  });
+  document.querySelectorAll('[data-font]').forEach(el => {
+    el.textContent = cs.getPropertyValue(el.dataset.font).split(',')[0].replace(/["']/g, '').trim();
+  });
+</script>
+</body>
+</html>
