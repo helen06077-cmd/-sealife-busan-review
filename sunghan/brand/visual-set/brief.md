@@ -2,6 +2,8 @@
 
 > sunghan · 2026-12-10 초안
 
+> **그린 결과(Claude Design 캔버스):** https://claude.ai/artifact/BUN1uCA312mnuC5M2Ed3Pp — 다섯 판(① 로고 · ② 색과 글꼴 · ③ 키비주얼 16:9 · ④ SNS 1:1 · ⑤ SNS 4:5)을 한 캔버스에 그림(2026-12-10). 지금은 sunghan만 열 수 있습니다. 팀원이 보려면 캔버스에서 공유를 켜야 합니다.
+
 > **바꿔 읽은 것 · 사람이 확인할 것**
 > - 부탁문의 `내이름`은 `sunghan`으로 읽었습니다.
 > - 기준 이미지 `sunghan/brand/hero.png`는 없습니다. 스킬(`.claude/skills/brand-visual-sunghan/SKILL.md`)이 정한 기준 그림 세 장 `sunghan/brand/hero_1.png`(버터) · `hero_2.png`(해리) · `hero_3.png`(나루)를 대신 씁니다.
