@@ -49,10 +49,10 @@ description: "우리 팀(어데GO) 그림 · 포스터 · SNS 이미지를 만�
 ### 고정 묘사 (장면이 바뀌어도 그대로 붙인다)
 
 **한국어**
-부산을 여행하는 동글동글한 세 친구. 모래는 하얀 갈매기로, 머리 위에 꼬불한 깃털 하나, 목에 묶은 민트색 손수건, 끈으로 멘 산호색 카메라, 회색 날개 끝, 주황 발을 가졌다. 꼬미는 노릇한 식빵 모양의 새로, 이마에 꼬불한 깃털, 파란 삼각 스카프, 흰 날개, 주황 발을 가졌다. 파도는 하늘색 물고기로, 남색 줄무늬, 흰 배, 진한 파란 등지느러미와 꼬리를 가졌고, 빨간 핀 하나만 있는 글자 없는 지도를 들고 노란 허리 가방을 찼다. 셋 다 점 같은 눈, 분홍 볼터치, 입을 작게 벌리고 웃는 얼굴이다.
+부산을 여행하는 동글동글한 세 친구. 해리는 하얀 갈매기로, 머리 위에 꼬불한 깃털 하나, 목에 묶은 민트색 손수건, 끈으로 멘 산호색 카메라, 회색 날개 끝, 주황 발을 가졌다. 버터는 노릇한 식빵 모양의 새로, 이마에 꼬불한 깃털, 파란 삼각 스카프, 흰 날개, 주황 발을 가졌다. 나루는 하늘색 물고기로, 남색 줄무늬, 흰 배, 진한 파란 등지느러미와 꼬리를 가졌고, 빨간 핀 하나만 있는 글자 없는 지도를 들고 노란 허리 가방을 찼다. 셋 다 점 같은 눈, 분홍 볼터치, 입을 작게 벌리고 웃는 얼굴이다.
 
 **English**
-Three round, chubby friends traveling in Busan. Morae is a white seagull with one curly feather on top of the head, a mint neckerchief tied at the neck, a coral camera on a strap, gray wing tips and orange feet. Kkomi is a golden toast-bread-shaped bird with a curly feather on the forehead, a blue triangle scarf, white wings and orange feet. Pado is a sky-blue fish with navy stripes, a white belly and a deep-blue dorsal fin and tail, holding a map with no writing and only one red pin, and wearing a yellow waist pouch. All three have dot eyes, pink blush cheeks and a small open-mouth smile.
+Three round, chubby friends traveling in Busan. Haeri is a white seagull with one curly feather on top of the head, a mint neckerchief tied at the neck, a coral camera on a strap, gray wing tips and orange feet. Butter is a golden toast-bread-shaped bird with a curly feather on the forehead, a blue triangle scarf, white wings and orange feet. Naru is a sky-blue fish with navy stripes, a white belly and a deep-blue dorsal fin and tail, holding a map with no writing and only one red pin, and wearing a yellow waist pouch. All three have dot eyes, pink blush cheeks and a small open-mouth smile.
 
 ## 순서
 
@@ -77,7 +77,7 @@ Three round, chubby friends traveling in Busan. Morae is a white seagull with on
 - **군중, 1위 트로피 · 별점 · '최고' 표시:** image-prompt 5절
 - **지도 위 경로선 · 'N분' 표시:** 걷는 길이를 모른다 (image-prompt 5절)
 - **블로그 장소 사진을 섞거나 배경으로 쓰기:** `hyebeen/CLAUDE.md` 「내 PC에서만 보는 시안용」
-- **캐릭터 이름을 버터 · 해리 · 나루로 쓰기:** 2026-12-10 결정은 모래 · 꼬미 · 파도
+- **캐릭터 이름을 모래 · 꼬미 · 파도(황혜빈 안)로 쓰기:** 2026-12-10 사람이 정한 이름은 버터(식빵 새) · 해리(갈매기) · 나루(물고기)
 - **옛 주색 #3F8FA3, 임시 색 #3F7D58 · #2E4A62를 주색으로 쓰기:** 2026-12-10 주색은 #3FB8AF
 - **#3FB8AF를 글자색으로 쓰기:** 대비 2.24:1 (위 「글자 색」)
 - **워터마크(✦)가 남은 원본 `황혜빈/brand/hero.png`를 쓰기:** 지운 그림은 `brand/hero.png`
@@ -88,11 +88,11 @@ Three round, chubby friends traveling in Busan. Morae is a white seagull with on
 
 | 유지할 것 | 바꿀 것 |
 |---|---|
-| (기준 그림 `brand/hero.png` 첨부) 고정 묘사 English 전체 + "Same art style as the reference image: thick rounded dark-brown outlines, flat pastel coloring, pink blush cheeks. Palette: #3FB8AF main, #ACDBE6 sub, #FBF6E6 background tone, #F4876F accents. No text, letters, numbers, logos or signboards anywhere (including flags and the map). No cars, no other people, no route lines, no watermark." | "16:9 landscape. Morae, Kkomi and Pado walk side by side on a seaside path in Busan on a clear morning, looking at Pado's map together. Characters grouped in the right third; the left 45% is calm sky and sea, left empty for a title." |
+| (기준 그림 `brand/hero.png` 첨부) 고정 묘사 English 전체 + "Same art style as the reference image: thick rounded dark-brown outlines, flat pastel coloring, pink blush cheeks. Palette: #3FB8AF main, #ACDBE6 sub, #FBF6E6 background tone, #F4876F accents. No text, letters, numbers, logos or signboards anywhere (including flags and the map). No cars, no other people, no route lines, no watermark." | "16:9 landscape. Haeri, Butter and Naru walk side by side on a seaside path in Busan on a clear morning, looking at Naru's map together. Characters grouped in the right third; the left 45% is calm sky and sea, left empty for a title." |
 
 ## 자주 틀리는 곳
 
 1. **그림 속 글씨:** 제목 · 이름 · 깃발 글씨가 들어가고 오타("BUAN")가 난다 → 하지 말 것 문장을 꼭 붙이고, 글자는 그림 밖에서 글꼴로 올린다.
-2. **옛 주색:** 팀원 스킬과 앱(`--primary`)에는 아직 #3F8FA3이 남아 있다 → 그림 문장에는 #3FB8AF를 쓴다.
+2. **옛 주색:** 팀원 주문서 · 옛 초안 html과 앱(`--primary`)에는 아직 #3F8FA3이 남아 있다 → 그림 문장에는 #3FB8AF를 쓴다.
 3. **주색 글자:** #3FB8AF로 제목을 쓰면 크림 바탕에서 잘 안 읽힌다 → 글자는 글자색(후보 #5A4232, [확인 필요])으로 쓴다.
 4. **워터마크:** 생성기에서 새로 받은 그림에는 오른쪽 아래 ✦가 다시 붙는다 → 쓰기 전에 지운다.
