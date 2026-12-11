@@ -1,0 +1,6 @@
+node_modules/
+out/
+out.mp4
+public/*.mp4
+# .agents/skills로 가는 연결(junction)이라 중복
+.claude/skills/
