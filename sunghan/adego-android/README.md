@@ -1,6 +1,9 @@
-# 어데GO 안드로이드 앱 (v106)
+# 어데GO 안드로이드 앱 (v107)
 
-웹 초안(`jiwon/busan-routes_초안_v100.html`)에 앱 층을 더해 만드는 WebView 앱입니다. 패키지 `kr.adego.busan`, versionCode 107, versionName 0.106.0.
+웹 초안(`jiwon/busan-routes_초안_v100.html`)에 앱 층을 더해 만드는 WebView 앱입니다. 패키지 `kr.adego.busan`, versionCode 108, versionName 0.107.0.
+
+## v107에서 바뀐 것
+- **오디오디를 목록에서 뺌**: 영업하는지 확실하지 않음. 다시 넣으려면 `mvp-v2/live/맛집.csv`에 적음
 
 ## v106에서 바뀐 것
 - **최신 목록 받기**: 켤 때 뜨는 곳 · 맛집 · 영업 상태를 팀 저장소에서 받음(`web/live-data.js`). 바꾸는 법은 `mvp-v2/README.md`
