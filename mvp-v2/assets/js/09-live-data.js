@@ -38,6 +38,8 @@ const PARSE={hot:parseHot,food:parseFood};
 let C={}; try{ C=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){}
 const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(C)); }catch(e){} };
 
+/* 목록에서 뺀 가게: 영업하는지 확실하지 않은 곳(2026-12-14 팀 결정). 다시 넣으려면 live/맛집.csv에 적는다 */
+for(const n of ["오디오디"]){ for(const g of Object.values(FOOD)) for(const k of ["food","cafe"]) if(g[k]) g[k]=g[k].filter(r=>r.name!==n); delete COORDS[n]; }
 /* 맛집 더하기 · 고치기 (켤 때 한 번. 지도 검색 목록이 만들어지기 전이어야 한다) */
 for(const x of (C.food&&C.food.food)||[]){
   const g=FOOD[x.gu]; if(!g) continue;
