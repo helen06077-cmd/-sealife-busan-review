@@ -1,0 +1,118 @@
+"""팀 MVP v2 만들기: 앱 v105 + 혜빈 기록장 → mvp-v2/
+사용(저장소 맨 위에서): python -X utf8 mvp-v2/tools/build.py
+
+1. 웹 초안 v100에서 블로그 사진을 뺀다(저작권)
+2. 앱의 tools/build_web.py를 임시 폴더에서 돌려 앱 화면을 만든다
+3. 큰 스크립트를 assets/js/로 나누고, 휴대폰 앱에만 맞던 곳을 웹에 맞게 바꾼다
+4. '여행 기록'을 board/(혜빈 기록장)로 잇는다
+팀원 폴더는 읽기만 한다. 바꿀 글을 못 찾거나 크기 · 블로그 사진 · DB 주소 점검에 걸리면 멈춘다.
+index.html · transfer-guide.html · m/ · assets/ · board/ 는 이 명령이 새로 만든다. 손으로 고치지 않는다."""
+import re, shutil, subprocess, sys, tempfile
+from pathlib import Path
+
+OUT = Path(__file__).resolve().parent.parent
+REPO = OUT.parent
+DRAFT = REPO / "jiwon/busan-routes_초안_v100.html"
+APP = REPO / "sunghan/adego-android"
+BOARD = REPO / "hyebeen/mvp-v2"
+TEAM = Path(__file__).resolve().parent / "team.js"
+LIMIT = 500 * 1000
+
+
+def swap(text, old, new):
+    if text.count(old) != 1:
+        sys.exit(f"[멈춤] 한 번 있어야 할 글이 {text.count(old)}번 있음: {old[:70]}")
+    return text.replace(old, new)
+
+
+def swap_re(text, pattern, new):
+    text, n = re.subn(pattern, lambda m: new, text, flags=re.S)
+    if n != 1:
+        sys.exit(f"[멈춤] 한 번 있어야 할 곳이 {n}번 있음: {pattern[:70]}")
+    return text
+
+
+def save(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf8", newline="\n")
+
+
+# 1 · 2. 블로그 사진 줄 3개를 빈 목록으로 바꾼 초안으로 앱 화면을 만든다
+draft = DRAFT.read_text(encoding="utf8")
+first = iter(["window.BLOG_OF={};", "", ""])
+draft, n = re.subn(r"^(?:window\.BLOG_OF=|Object\.assign\(window\.BLOG_OF,).*$", lambda m: next(first), draft, flags=re.M)
+if n != 3:
+    sys.exit(f"[멈춤] 블로그 사진 줄이 3개여야 하는데 {n}개")
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = Path(tmp)
+    save(tmp / "draft.html", draft)
+    for d in ("web", "tools"):
+        shutil.copytree(APP / d, tmp / "app" / d)
+    subprocess.run([sys.executable, "-X", "utf8", str(tmp / "app/tools/build_web.py"), str(tmp / "draft.html")], check=True)
+    www = tmp / "app/app/src/main/assets/www"
+    s = (www / "index.html").read_text(encoding="utf8")
+    guide = (www / "transfer-guide.html").read_text(encoding="utf8")
+    for d in ("m", "assets", "board"):
+        shutil.rmtree(OUT / d, ignore_errors=True)
+    # 앱 화면이나 환승 그림이 실제로 부르는 파일만 가져온다
+    used = set(re.findall(r"m/[0-9a-f]{14}\.\w+", s + guide))
+    (OUT / "m").mkdir()
+    for f in used:
+        shutil.copy2(www / f, OUT / f)
+save(OUT / "transfer-guide.html", guide)
+
+# 3. 휴대폰 앱 → 웹
+s = swap(s, '<style id="app-style">', '<style id="app-style">\n:root{--sa-top:env(safe-area-inset-top,0px);--sa-bottom:env(safe-area-inset-bottom,0px);--sa-left:env(safe-area-inset-left,0px);--sa-right:env(safe-area-inset-right,0px)}')
+for a, b in [("이 휴대폰", "이 브라우저"), ("this phone", "this browser"), ("휴대폰 설정의 앱 권한에서", "주소창의 사이트 설정에서"),
+             ("in your phone's app permission settings", "in your browser's site settings")]:
+    s = s.replace(a, b)
+s = swap_re(s, r'<script id="bgm-js">.*?</script>\n?', "")   # 음악 파일이 저장소에 없다
+s = swap(s, '<meta charset="utf-8">', '<meta charset="utf-8">\n<link rel="icon" href="data:,">')
+# 날짜가 없는 일정(지난 날짜의 기록을 가져온 경우)에 오늘 날짜를 지어내지 않고 달만 보인다
+s = swap(s, "function resDate(i){ ", "function resDate(i){ if(!state.start) return i?\"\":M(`${state.month}월`,`Month ${state.month}`,`${state.month}月`,`${state.month}月`); ")
+s = swap(s, "dateText:n===1?resDate(0):", "dateText:n===1||!state.start?resDate(0):")
+# ?empty=1 : 일정이 없는 화면 확인용
+s = swap(s, "function resultModel(){\n  try{", "function resultModel(){\n  if(/[?&]empty=1(&|$)/.test(location.search)) return null;\n  try{")
+
+# 4. 여행 기록: 앱 안 기록장과 DB 연결을 끄고 board/로 잇는다
+s = swap_re(s, r'const SUPA=\{url:"[^"]+",key:"[^"]+"\};', 'const SUPA={url:"",key:""};   /* 팀 MVP v2: DB 없음. 기록장은 board/ */')
+s = swap_re(s, r"const SRV=[^\n;]*;", "const SRV=false;")
+s = swap(s, '$("triplog-btn").addEventListener("click",open);', 'window.ADG_TRIP={remember,apply,dec};')
+s = swap_re(s, r"\n  fromHash\(\);[^\n]*", "")
+s = swap_re(s, r'<script type="text/plain" id="h2c-src">(?:(?!</script>).){100000,}?</script>\n?', "")   # 앱 안 기록장의 그림 공유에만 쓰던 것
+s = swap(s, "window.appBack=()=>{", "window.ADG_STEP=wzGo;\nwindow.appBack=()=>{")
+s = swap(s, '"移動時間は目安です")}</p>`;\n}', '"移動時間は目安です")}</p><button type="button" class="a-res-more" data-team="log">📒 ${M("여행 기록장에 남기기","Save to Trip Board","保存到旅行记录","旅の記録に残す")}</button>`;\n}')
+i = s.rindex("</body>")
+s = s[:i] + f'<script id="team">\n{TEAM.read_text(encoding="utf8")}</script>\n' + s[i:]
+
+# 큰 스크립트를 파일로. 주석과 <style> 안 글은 건너뛰도록 앞에서부터 차례로 읽는다
+no = 0
+def script(m):
+    global no
+    if m[1] is None or "src=" in m[1] or "type=" in m[1] or (len(m[2].encode()) < 2000 and 'id="team"' not in m[1]):
+        return m[0]
+    no += 1
+    i = re.search(r'id="([^"]+)"', m[1])
+    name = f"{no:02d}-{i[1] if i else 'main'}.js"
+    save(OUT / "assets/js" / name, m[2].strip("\n") + "\n")
+    return f'<script{m[1]} src="assets/js/{name}"></script>'
+s = re.sub(r"<!--.*?-->|<style\b[^>]*>.*?</style>|<script\b([^>]*)>(.*?)</script>", script, s, flags=re.S)
+save(OUT / "index.html", s)
+
+shutil.copytree(BOARD, OUT / "board")
+b = (BOARD / "index.html").read_text(encoding="utf8")
+b = swap_re(b, r"/\* 돌아갈 앱:[^\n]*\nconst APP_DEFAULT=[^\n]*\nconst APP_URL=[^\n]*", '/* 돌아갈 앱: 팀 MVP v2에서는 바로 위 폴더의 index.html */\nconst APP_URL="../index.html";')
+b = swap(b, '<meta charset="utf-8">', '<meta charset="utf-8">\n<link rel="icon" href="data:,">')
+save(OUT / "board/index.html", b)
+
+# 점검
+files = [f for f in OUT.rglob("*") if f.is_file()]
+size = (OUT / "index.html").stat().st_size
+text = "".join(f.read_text(encoding="utf8") for f in files if f.suffix in (".html", ".js"))
+bad = []
+if size > LIMIT: bad.append(f"index.html이 {size/1000:.0f}KB")
+if re.search(r"base64,[A-Za-z0-9+/=]{1500,}", text): bad.append("Base64가 남음")
+if "supabase.co" in text: bad.append("DB 주소가 남음")
+if any(f.stat().st_size > 10_000_000 for f in files): bad.append("10MB 넘는 파일이 있음")
+print(f"index.html {size/1000:.0f}KB, 스크립트 {no}개, 그림 · 글꼴 {len(used)}개, 모두 {sum(f.stat().st_size for f in files)/1e6:.1f}MB")
+if bad: sys.exit("[멈춤] " + " · ".join(bad))
