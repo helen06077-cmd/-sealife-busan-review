@@ -1,0 +1,470 @@
+/* ===== 어데GO 안드로이드 앱 층(v97~) =====
+   화면 디자인은 초안 그대로 둔다(하늘색 바탕 · 크림색 카드 · 갈색 2px 테두리 · Cafe24 Ssurround · Pretendard).
+   여기서는 ① 하단 탭 ② 도움 화면 ③ 지도 · 여행 기록을 휴대폰 화면에 꽉 차게 ④ 상태 표시줄 자리만 맞춘다. */
+html.app{--a-br:#6b4a35;--a-br2:#5a4232;--a-cr:#fffdf6;--a-cr2:#fffaf0;--a-sh:#e9d6b2;--a-ink:#5a4232;
+  --tab:calc(66px + var(--sa-bottom,0px));-webkit-tap-highlight-color:transparent}
+html.app body{overscroll-behavior:none;padding-bottom:0!important}
+html.app ::-webkit-scrollbar{display:none}
+
+/* 위쪽: 상태 표시줄만큼 내리고, 원래 '경로로 보기 · 지도로 보기 · 요즘 뜨는 곳' 줄과 '내 여행 기록' 단추는 하단 탭이 대신한다 */
+html.app .wrap{padding-top:calc(8px + var(--sa-top,0px))!important;padding-bottom:calc(var(--tab) + 16px)!important}
+html.app #view-tabs,html.app #triplog-btn{display:none!important}
+html.app body:not([data-tab="route"]) #route-view,html.app body:not([data-tab="map"]) #map-view,html.app body:not([data-tab="hot"]) #hot-view{display:none!important}
+/* 바닥에 붙는 '일정 만들기' 줄이 하단 탭에 가리지 않게 */
+html.app .p64-pass{bottom:calc(var(--tab) + 8px)!important}
+html.app #intro{z-index:6000}
+html.app.a-quick #intro{animation:none!important;transition:none!important}
+#a-sb{position:fixed;z-index:1100;left:0;right:0;top:0;height:var(--sa-top,0px);background:#bfe6f0;pointer-events:none}
+body[data-tab="map"] #a-sb{display:none}
+
+/* ---------- 하단 탭(초안의 '경로로 보기' 알약 단추 모양) ---------- */
+.a-tabs{position:fixed;z-index:1200;left:0;right:0;bottom:0;height:var(--tab);box-sizing:border-box;padding:6px 6px var(--sa-bottom,0px);
+  display:grid;grid-template-columns:repeat(5,1fr);gap:2px;background:var(--a-cr2);border-top:2px solid var(--a-br);border-radius:22px 22px 0 0;box-shadow:0 -3px 0 var(--a-sh)}
+.a-tabs button{border:0;background:none;margin:0;padding:3px 0 4px;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  color:var(--a-br);font:400 12.5px/1.15 "Cafe24 Ssurround","Pretendard",system-ui,sans-serif;white-space:nowrap;cursor:pointer;min-height:52px}
+.a-tabs i{font-style:normal;font-size:21px;line-height:1;filter:saturate(.9)}
+.a-tabs button[aria-current]{background:linear-gradient(#d4f0a2,#b4e07a);color:#2f2418;box-shadow:inset 0 -3px 0 rgba(107,74,53,.15)}
+.a-tabs button:active{transform:translateY(1px)}
+.a-tabs :focus-visible{outline:3px solid #5f9e4a;outline-offset:-3px}
+body.nav-car .a-tabs,body.a-kb .a-tabs,html.app body.intro-open .a-tabs{display:none}
+
+/* ---------- 공통 버튼 ---------- */
+.a-btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:52px;padding:8px 16px;border:2px solid var(--a-br2);border-radius:16px;
+  background:linear-gradient(#ffb59f,#f7876b);color:#2a1408;box-shadow:0 2px 0 var(--a-br2);font:400 18px var(--display);cursor:pointer}
+.a-btn.sub{background:var(--a-cr);border-color:var(--a-br);color:var(--a-br);box-shadow:0 3px 0 var(--a-sh);border-radius:999px;font-size:16px}
+.a-btn:active{transform:translateY(2px);box-shadow:none}
+
+/* ---------- 지도: 위에서 하단 탭까지 꽉 차게(모양은 초안 그대로, 테두리만 화면 끝에 맞춤) ---------- */
+/* #map-view의 등장 효과(transform)가 fixed 기준을 바꿔 지도가 사라지므로 이 칸 자체를 고정한다 */
+html.app #map-view{position:fixed;left:0;right:0;top:0;bottom:var(--tab);margin:0!important;padding:0!important;animation:none!important;transform:none!important;contain:none!important;z-index:20}
+html.app body.nav-car #map-view{z-index:3000;bottom:0}
+html.app .map-workspace{position:absolute!important;inset:0;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+html.app .map-canvas-wrap,html.app #busan-map{border-radius:0!important;border:0!important}
+html.app .map-workspace .leaflet-top{top:var(--sa-top,0px)}
+html.app .map-intro,html.app .map-footer{display:none!important}
+/* 지도 위 설명 말풍선: 화면 맨 위(상태 표시줄)에 잘리지 않게 내려 두고, 오른쪽 +/− 버튼과 겹치지 않게 */
+html.app .map-workspace .loc65{top:calc(var(--sa-top,0px) + 96px)!important}   /* 위치 바로잡기도 상태 표시줄만큼 내려 +/− 버튼과 겹치지 않게 */
+html.app .map-workspace .map-caption{top:calc(var(--sa-top,0px) + 12px)!important;left:12px!important;right:62px!important;bottom:auto!important;max-width:none!important;transform:none!important;margin:0!important;box-sizing:border-box}
+/* 지도 위 아래 시트: 지도를 움직일 때마다 흐림(blur)을 다시 계산하면 휴대폰에서 끊긴다 → 흐림 대신 같은 색의 불투명 바탕 */
+html.app .map-sidebar{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
+/* ---------- 여행 기록: 앱 안 한 화면 + 하단 탭 ---------- */
+html.app dialog.tl-page{padding-top:var(--sa-top,0px)!important;padding-bottom:calc(var(--tab) + 8px)!important;max-width:none!important;width:100%!important;margin:0!important;box-sizing:border-box}
+html.app.a-log body{overflow:hidden}
+/* 기록 화면이 열릴 때의 움직임이 끝나도 transform이 남아 있으면 하단 탭(fixed)이 화면 대신 기록 칸을 기준으로 붙는다 → 끝난 뒤에는 남기지 않는다 */
+html.app dialog.tl-page{animation-fill-mode:none!important}
+/* 기록 표가 휴대폰 폭보다 넓어 오른쪽이 잘리던 것: 칸 안에서 줄바꿈 */
+html.app dialog.tl-page table{width:100%!important;table-layout:fixed}
+html.app dialog.tl-page :is(td,th){overflow-wrap:anywhere}
+/* 공유 창: 앱 안 주소는 남이 못 열어서 링크 칸을 숨긴다(공유 창 · 이미지 저장은 그대로) */
+html.a-noUrl .sh95-lab,html.a-noUrl .sh95-row,html.a-noUrl .sh95-warn{display:none!important}
+
+/* ---------- 끊김 줄이기: 보이지 않는 장식은 멈춘다(보이는 모양은 그대로) ---------- */
+html.app.a-still :is(.v25-sun,.v25-cloud,.v25-waves,.p64-sun,.p64-gull,.p64-hero svg),
+html.app.a-bg :is(.v25-sun,.v25-cloud,.v25-waves,.p64-sun,.p64-gull,.p64-hero svg),
+html.app .a-off{animation-play-state:paused!important}
+html.app.a-still :is(.v25-sky,.v25-waves){visibility:hidden}
+/* 미니홈피 '새 소식' 한 줄이 길면 화면 밖으로 밀던 것: 칸 폭에 맞춰 … 으로 줄인다 */
+html.app dialog.tl-page .cy53-news{min-width:0;max-width:100%;overflow:hidden}
+html.app dialog.tl-page .cy53-news li{display:flex;gap:4px;min-width:0}
+html.app dialog.tl-page .cy53-nlink{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left}
+/* 공유 창이 떠 있을 때는 하단 탭을 숨긴다(공유 창 위로 탭이 겹치지 않게) */
+html.app dialog:has(.sh95) .a-tabs{display:none}
+
+
+/* ---------- 처음 화면 배경: 하늘과 바다 사이 부산 풍경(초안 그림체: 옅은 색 · 둥근 모서리) ---------- */
+#intro .a-bg{--ln:#8d6f5b}
+#intro :is(.adg-bridge,.adg-light){display:none}   /* 초안의 흐린 다리 · 폰에서 반쯤 잘리던 등대 대신 아래 그림 */
+#intro .a-bg .a-mt2{fill:#b9dde2}
+#intro .a-bg .a-mt{fill:#a5d3b8}
+#intro .a-bg :is(.a-town rect,.a-city path:not(.g),.a-ptower path){stroke:var(--ln);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+#intro .a-bg .a-town .w{fill:#7fb3c4}
+#intro .a-bg .a-town .tank{fill:#4f9fd0}
+#intro .a-bg .a-ptower path{fill:#fffaf0}#intro .a-bg .a-ptower .r{fill:#f4876f}
+#intro .a-bg .a-city path:not(.g){fill:#c5e6ee}
+#intro .a-bg .a-city .g{fill:none;stroke:#f3fbfc;stroke-width:3}
+#intro .a-gwangan path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#intro .a-gwangan .hang{stroke:#fffaf0;stroke-width:2}
+#intro .a-gwangan .o{stroke:var(--ln);stroke-width:12}#intro .a-gwangan .i{stroke:#fffaf0;stroke-width:7}
+#intro .a-gwangan .o.c{stroke-width:8}#intro .a-gwangan .i.c{stroke-width:4}
+#intro .a-gwangan .dk{fill:#fffaf0;stroke:var(--ln);stroke-width:3}
+#intro .a-gwangan .tr{stroke:#9cc9d2;stroke-width:2.4}
+#intro .a-gwangan .pier{stroke:var(--ln);stroke-width:9}
+#intro .a-bg .shine{fill:none;stroke:#d6f1f5;stroke-width:4;stroke-linecap:round}
+
+/* ---------- 미니홈피 미니룸: 사진이 뽑히면 칸을 사진으로 채운다(초안 v98 cy97-photo와 같은 모양) ---------- */
+.cy53 .cy53-scene.a-photo{background-color:#d6f1fb;background-size:cover;background-position:center 62%;background-repeat:no-repeat}
+.cy53 .cy53-scene.a-photo>*{display:none!important}
+html.app dialog.tl-page .cy53-tabs button:nth-child(3),html.app dialog.tl-page .cy53-tabs button:nth-child(4),
+html.app dialog.tl-page :is([data-tl="scrap"],[data-tl="pscrap"]){display:none!important}
+
+/* ---------- 3번 칸: 대표 코스 카드 ---------- */
+html.app .p64-grid,html.app .p64-grid>*,html.app .p64-card,#a-cc{min-width:0;max-width:100%}
+#a-cc{margin:0 0 10px;overflow:hidden}
+.a-cc-h{margin:0 0 10px;font:600 14.5px/1.45 var(--body);color:#3d2a1e;word-break:keep-all}
+.a-cc-row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -4px;padding:2px 4px 10px;scrollbar-width:none;align-items:flex-start}
+.a-cc{flex:0 0 82%;scroll-snap-align:start;border:2px solid #d8c9b3;border-radius:20px;background:#fff;overflow:hidden;color:#3d2a1e;font-family:var(--body)}
+.a-cc.on{border-color:#5f9e4a;box-shadow:0 0 0 3px #cbe9a6}
+.a-cc>img{display:block;width:100%;height:132px;object-fit:cover}
+.a-cc-b{padding:10px 14px 14px;display:grid;gap:6px}
+.a-cc-b p{margin:0}
+.a-cc-k{font:700 12.5px var(--body);color:#6b5848}
+.a-cc-p{margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px;font:800 18px/1.3 var(--body);color:#3d2a1e;word-break:keep-all;overflow-wrap:anywhere}
+.a-cc-p em{flex:none;font:700 12px var(--body);font-style:normal;color:#2f7f9e;background:#e6f5fa;border-radius:99px;padding:3px 9px}
+.a-cc-w{font-size:14.5px;line-height:1.5;color:#3d2a1e;word-break:keep-all;overflow-wrap:anywhere}
+.a-cc-m{font:700 13.5px var(--body);color:#2b6f4a}
+.a-cc-d summary{min-height:36px;display:flex;align-items:center;font:700 13.5px var(--body);color:#6b4a35;cursor:pointer}
+.a-cc-d p{font-size:13px;line-height:1.5;color:#4a3a2e;margin:0 0 4px}
+.a-cc-s{color:#7a6656!important}
+.a-cc-c{font-size:11.5px!important;color:#8a7766!important}
+.a-cc-c a{color:inherit}
+.a-cc-ok{justify-self:start;min-height:42px;padding:0 16px;border-radius:99px;border:2px solid #6b4a35;background:#fffdf6;font:700 15px var(--body);color:#5a4232;cursor:pointer}
+.a-cc.on .a-cc-ok{background:#eef8e2;border-color:#4b8338;color:#2f5a1c}
+.a-gutog{display:block;width:100%;min-height:46px;margin:2px 0 10px;border:2px dashed #cdbba3;border-radius:16px;background:transparent;color:#6b4a35;font:700 15px var(--body);cursor:pointer}
+html.app .a-guclosed .p64-gu{display:none!important}
+:is(:lang(ja),:lang(zh)) :is(.a-cc-h,.a-cc-w,.a-cc-p,.a-sum b){word-break:normal!important}
+
+/* ---------- 결과 맨 위 요약 ---------- */
+.a-sum{position:relative;display:grid;gap:8px;margin:14px 0 4px;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.96);color:#3d2a1e}
+.a-sum>div{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:baseline}
+.a-sum span{grid-row:span 2;font:700 13px var(--body);color:#6b4a35;white-space:nowrap;min-width:5.6em}
+.a-sum b{font:800 17px/1.35 var(--body);word-break:keep-all;overflow-wrap:anywhere}
+.a-sum small{font-size:13px;color:#5f4c3e}
+.a-sum .a-lv1{color:#3f7f2a}.a-sum .a-lv2{color:#b26a00}.a-sum .a-lv3{color:#c0392b}
+.a-sum-p{font-size:15.5px!important}
+.a-sum-d{margin:0;font:700 12.5px var(--body);color:#2f7f9e}
+html.app .tk67-cta{margin-top:12px}
+html.app .tk67-go{width:100%;justify-content:center}
+
+/* ---------- 경로 화면: 지금 판단할 정보와 다음 행동만 ---------- */
+html.app #route-view :is(.tk67-stats,.co67,#season-cmp,.gl67,.day-side,.totals-wrap){display:none!important}
+html.app #route-view .day-body{display:block!important}
+html.app #route-view .day-main{width:auto!important;max-width:none!important}
+/* 장소명 · 시간 · 이동 안내는 본문 글꼴 */
+html.app #route-view :is(.li-head .t,.li-head .nm,.nmlink,.leg-main b,.sub){font-family:var(--body)!important}
+html.app #route-view :is(.li-head .nm,.nmlink){font-weight:800!important;font-size:18px!important;color:#2f2418!important}
+html.app #route-view .li-head .t{font-weight:800!important;font-size:15px!important;color:#5a4232!important}
+html.app #route-view .sub{font-size:14.5px!important;line-height:1.5!important;color:#3d2a1e!important}
+html.app #route-view .leg-main b{font-size:15.5px!important;font-weight:800!important}
+/* 강한 색은 가장 중요한 버튼(지도에서 길 따라가기 · 일정 만들기)에만 */
+html.app #route-view .legtag{background:none!important;color:#6b5848!important;border:1px solid #d8c9b3!important;font-weight:600!important}
+html.app #route-view .tab56 button{background:#fffdf6!important;color:#5a4232!important;box-shadow:none!important}
+html.app #route-view .tab56 button[aria-selected="true"],html.app #route-view .tab56 button.on,html.app #route-view .tab56 button[aria-pressed="true"]{background:#f1e6d3!important;border-color:#6b4a35!important}
+.a-more{margin:8px 0 2px}
+.a-more>summary,.a-edit>summary{list-style:none;min-height:40px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border:1.5px solid #d8c9b3;border-radius:99px;background:#fffdf6;font:700 14px var(--body);color:#6b4a35;cursor:pointer}
+.a-more>summary::-webkit-details-marker,.a-edit>summary::-webkit-details-marker{display:none}
+.a-more>summary::after{content:"▾"}
+.a-more[open]>summary::after{content:"▴"}
+.a-more-b{display:grid;gap:8px;margin-top:8px}
+.a-edit{margin:0 0 14px}
+.a-edit[open]>summary{margin-bottom:10px}
+
+/* ---------- 움직이는 장식은 첫 화면에만 ---------- */
+html.app body:not(.intro-open) :is(.v25-sun,.v25-cloud,.v25-waves,.p64-waves svg,.p64-go,.tk67,.tk67-go,.made72,.guide),
+html.app body:not(.intro-open) :is(.p64-go,.tk67,.tk67-go)::before,html.app body:not(.intro-open) :is(.p64-go,.tk67,.tk67-go)::after{animation:none!important}
+html.app :is(.p64-gull,.p64-sun,.p64-boat){display:none!important}
+html.app .p64-s{color:#3d2a1e!important;font-weight:600}
+.a-cc-d summary{list-style:none}.a-cc-d summary::-webkit-details-marker{display:none}
+.a-cc-d summary::after{content:" ▾"}.a-cc-d[open] summary::after{content:" ▴"}
+html.app #route-view ol.line>li>:is(.leg2,.a-more){clear:both}
+/* v100 환승 안내 그림: 실시간 안내 카드 바로 위(안내 카드와 같은 크림색 · 진한 테두리) */
+.lg72>.lg-tg{margin-top:auto}
+.lg-tg{display:flex;align-items:center;gap:10px;padding:8px;background:#fffdf8;border:2.5px solid var(--ink);border-radius:20px;box-shadow:0 4px 14px rgba(16,39,61,.2)}
+.lg-tg[hidden]{display:none}
+.lg-tg .tg-pic{flex:none;width:132px;height:102px;padding:0;border:0;border-radius:14px;overflow:hidden;background:#eff6ef;cursor:pointer}
+.lg-tg .tg-pic iframe{display:block;width:100%;height:100%;border:0;pointer-events:none}
+.lg-tg .tg-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.lg-tg .tg-tx b{font-size:16px;line-height:1.25;word-break:keep-all}
+.lg-tg .tg-tx small{font-size:12.5px;line-height:1.35;opacity:.8;word-break:keep-all}
+.lg-tg .tg-chip{align-self:flex-start;margin-top:2px;padding:2px 8px;border-radius:999px;background:#e6f3eb;color:#177d69;font-size:11.5px;font-weight:700;line-height:1.4}
+.lg-tg .tg-chip[hidden]{display:none}
+.lg-tg .tg-dots{display:flex;gap:4px;margin-top:2px}
+.lg-tg .tg-dots i{width:6px;height:6px;border-radius:50%;background:#cfdcd2}
+.lg-tg .tg-dots i.on{background:#177d69}
+.lg-tg .tg-x{align-self:flex-start;flex:none;width:34px;height:34px;border:0;border-radius:50%;background:transparent;color:inherit;font-size:18px;cursor:pointer}
+.lg-tg.min{padding:0;border:0;background:none;box-shadow:none;justify-content:flex-end}
+.lg-tg .tg-open{min-height:40px;padding:6px 14px;border:2px solid var(--ink);border-radius:999px;background:#fffdf8;color:inherit;font:700 13px var(--body);box-shadow:0 3px 10px rgba(16,39,61,.2);cursor:pointer}
+@media(min-width:901px){.lg72>.lg-tg{margin-top:0}}
+@media(max-width:380px){.lg-tg .tg-pic{width:110px;height:85px}.lg-tg .tg-tx b{font-size:15px}}
+#a-tgbig{position:fixed;inset:0;z-index:6000;background:#fafaf6;display:flex;flex-direction:column;padding-top:var(--sa-top,0px);padding-bottom:var(--sa-bottom,0px)}
+#a-tgbig[hidden]{display:none}
+#a-tgbig iframe{flex:1;width:100%;border:0}
+#a-tgbig .tg-close{align-self:flex-end;margin:8px 10px 0;min-height:40px;padding:6px 14px;border:2px solid #183c37;border-radius:999px;background:#fff;color:#183c37;font:700 14px var(--body);cursor:pointer}
+/* v101 처음 화면 그림: 튜브 타고 헤엄치는 캐릭터와 안 맞는 요트 두 척은 숨긴다 */
+#intro .adg-boat{display:none}
+/* v101 처음 화면 뒤로 가기: 나가시겠어요? 네 / 아니오 (초안 카드 모양: 크림색 · 갈색 테두리) */
+#a-exit{position:fixed;inset:0;z-index:7000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(40,28,20,.45)}
+#a-exit[hidden]{display:none}
+#a-exit .a-ex-box{width:min(320px,100%);padding:24px 20px 18px;background:#fff8e7;border:2.5px solid #6b4a35;border-radius:24px;box-shadow:0 5px 0 #6b4a35;text-align:center}
+#a-exit .a-ex-q{margin:0 0 20px;font:700 20px/1.35 var(--display,var(--body));color:#3d2a1e}
+#a-exit .a-ex-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#a-exit button{min-height:50px;border:2px solid #6b4a35;border-radius:999px;background:#fffdf6;color:#6b4a35;font:700 17px var(--body);box-shadow:0 3px 0 #6b4a35;cursor:pointer}
+#a-exit button.yes{background:#f07c6a;color:#fff}
+/* ---------- v101 완성된 일정: 장소마다 카드 하나(.a-pc) + 카드 사이 얇은 이동 줄(li 안 .leg2) ---------- */
+html.app #route-view ol.line{padding:0!important;margin:10px 0 0!important;border:0!important;background:none!important;list-style:none}
+html.app #route-view ol.line::before,html.app #route-view ol.line::after,html.app #route-view ol.line>li::before,html.app #route-view ol.line>li::after{display:none!important}
+html.app #route-view ol.line>li{margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}
+html.app #route-view ol.line>li>.dot{display:none!important}
+html.app #route-view .a-pc{display:block!important;position:relative;padding:14px 14px 12px;background:#fffdf8;border:2px solid #6b4a35;border-radius:18px;box-shadow:0 3px 0 rgba(107,74,53,.22);overflow:hidden}
+html.app #route-view .a-pc .li-head{display:flex!important;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 6px!important;padding:0!important}
+html.app #route-view .a-pc .li-head .n67{order:0;flex:none;display:inline-grid;place-items:center;width:26px;height:26px;margin:0!important;padding:0;border-radius:50%;background:#3FB8AF;color:#fff;font:800 14px/1 var(--body)}
+html.app #route-view .a-pc .li-head .t{order:1;margin:0!important;padding:0!important;background:none!important;border:0!important;font:800 22px/1.1 var(--body)!important;color:#3d2a1e;letter-spacing:-.3px}
+html.app #route-view .a-pc .li-head .kind{order:2;margin-left:auto!important;padding:3px 9px!important;border-radius:999px;background:#fff1d6;border:0!important;font:700 12px/1.3 var(--body)!important;color:#6b4a35}
+html.app #route-view .a-pc .li-head .nm{order:3;flex-basis:100%;margin:2px 0 0!important;font:800 19px/1.3 var(--body)!important;color:#2a1c12;word-break:keep-all}
+html.app #route-view .a-pc .li-head .nm .nmlink{font:inherit!important;color:inherit;padding:0;text-decoration:none}
+html.app #route-view .a-pc .sub{margin:0!important;font:500 14px/1.45 var(--body)!important;color:#6a5444;word-break:keep-all}
+html.app #route-view .a-pc img.th67{display:block;width:100%!important;height:120px!important;max-width:none!important;margin:2px 0 8px!important;object-fit:cover;border-radius:12px;float:none!important}
+html.app #route-view .a-pc .a-more{margin-top:8px!important}
+html.app #route-view .a-pc .a-more>summary{display:inline-block;font:600 13px var(--body);color:#8a6c55;cursor:pointer}
+html.app #route-view ol.line>li.stay .a-pc{background:#f3fbfa;border-style:dashed}
+/* 이동 줄: 카드 사이, 왼쪽 점선 + 수단 · 시간만(직선 거리 숨김) */
+html.app #route-view :is(ol.line>li,.a-arr-start)>.leg2{display:block;margin:0 0 0 26px!important;padding:8px 0 8px 18px!important;border:0!important;border-left:3px dotted #9bcfca!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+html.app #route-view :is(ol.line>li,.a-arr-start)>.leg2 .leg-main{display:inline-flex!important;align-items:center;gap:6px;margin:0!important;padding:5px 12px!important;border-radius:999px;background:#e8f6f5!important;color:#1f6f69;font:700 14px var(--body)}
+html.app #route-view .leg2 .leg-main b{font-weight:800}
+html.app #route-view :is(ol.line>li,.a-arr-start)>.leg2 :is(.leg-arrow,.leg-dist){display:none!important}
+html.app #route-view .leg2 .leg-main .ico svg{width:18px;height:18px}
+html.app #route-view .leg2 .legtag{font-style:normal;font-size:11px;padding:1px 6px;border-radius:999px;background:#fff;color:#1f6f69}
+/* 도착 카드(1일차 일정 목록 바로 위) */
+html.app #route-view .a-arr-start{margin-top:10px}
+html.app #route-view .a-arr-start .a-pc{background:#fff4e8;border-color:#f07c6a}
+html.app #route-view .a-arr-start .a-arr-ic{font-size:22px}
+html.app #route-view .a-arr-start .li-head .nm{flex-basis:auto!important;margin:0!important}
+html.app #route-view .a-arr-start+ol.line{margin-top:0!important}
+html.app #route-view .a-arr-how{margin-top:8px;padding:8px 10px;border-radius:12px;background:#fff;font:600 13.5px/1.5 var(--body);color:#3d2a1e;word-break:keep-all}
+html.app #route-view .a-arr-how .leg-detail{margin:0!important;padding:0!important;border:0!important;background:none!important}
+/* '어디로 도착해요?' 고르기 (언제 가요? 칸 아래) */
+#a-arr{margin:12px 0;padding:12px 0;border-top:2px dashed #e5d3bd;border-bottom:2px dashed #e5d3bd}
+#a-arr .a-arr-q{margin:0 0 8px;font:800 16px var(--body);color:#3d2a1e}
+#a-arr .a-arr-q small{display:block;margin-top:2px;font:500 12.5px var(--body);color:#8a6c55}
+#a-arr .a-arr-o{display:flex;flex-wrap:wrap;gap:8px}
+#a-arr button{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:6px 14px;border:2px solid #6b4a35;border-radius:999px;background:#fffdf6;color:#6b4a35;font:700 14px var(--body);box-shadow:0 2px 0 #6b4a35;cursor:pointer}
+#a-arr button[aria-pressed="true"]{background:#3FB8AF;border-color:#2a8c85;color:#fff;box-shadow:0 2px 0 #2a8c85}
+html.app #route-view .a-pc>:not(.li-head){display:block!important;float:none!important;clear:both;width:auto!important;margin-left:0!important}
+html.app #route-view .a-pc>.a-more>summary{display:inline-flex!important;align-items:center;min-height:32px;padding:2px 0!important;border:0!important;background:none!important;box-shadow:none!important;font:700 13px var(--body)!important;color:#8a6c55!important}
+html.app #route-view .a-arr-end{margin-top:0}
+/* ---------- v102 경로 만들기 단계 화면: 스크롤 없이 한 화면, 빈 곳 없이 ----------
+   --wzT = 경로 화면 시작 높이(처음으로 · 언어 줄 아래), --wzB = 아래 [이전][다음] 막대 높이, --tab = 하단 탭 */
+html.app body[data-tab="route"]:is([data-wz="1"],[data-wz="2"],[data-wz="3"]):not(.nav-car):not(.intro-open){overflow:hidden;height:100dvh}
+#route-view[data-st]{transform:none!important;animation:none!important}   /* 화면 바뀔 때 남는 transform이 있으면 안의 고정 판이 화면이 아니라 이 칸에 붙는다 */
+#route-view[data-st]:not([data-st^="4"]) :is(.wz-stage,#quick58,.q58-back){display:none!important}
+/* 4단계 요약 화면: 초안은 결과가 보일 때만 결과를 그려서, 숨기지 않고 화면 밖으로 치워 둔다(요약은 거기서 글을 읽는다) */
+#route-view[data-st="4"] .wz-stage{position:fixed!important;left:-300vw!important;top:0!important;width:100vw!important;visibility:hidden!important;pointer-events:none!important}
+#route-view[data-st="4"] :is(#quick58,.q58-back){display:none!important}
+#route-view[data-st^="4"] #plan64{display:none!important}
+#route-view[data-st] #plan64 :is(.p64-pass,.p64-hero){display:none!important}
+#route-view[data-st] #plan64 .p64-card{display:none!important}
+/* 지금 단계 칸 = 진행 표시 아래부터 막대 위까지 꽉 찬 판 */
+#route-view[data-st="1"] #plan64 .p64-card.a-s1,#route-view[data-st="2"] #plan64 .p64-card.a-s2,#route-view[data-st="3"] #plan64 .p64-card.a-s3{display:flex!important;flex-direction:column;position:fixed!important;z-index:20;left:10px;right:10px;top:calc(var(--wzT,70px) + 56px);bottom:calc(var(--tab,64px) + var(--wzB,76px) + 8px);
+  margin:0!important;padding:16px 16px 14px!important;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;background:#fffdf8!important;border:2.5px solid #6b4a35!important;border-radius:26px!important;box-shadow:0 6px 0 rgba(107,74,53,.25)!important;animation:a-wzin .28s ease-out}
+@keyframes a-wzin{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+#route-view[data-st] #plan64 .p64-card>*{flex:none}
+#route-view[data-st] #plan64 .p64-h{margin:0 0 12px!important;font-size:25px!important;line-height:1.2!important;letter-spacing:-.4px}
+#route-view[data-st] #plan64 .p64-h small{display:block;margin-top:4px;font-size:13px!important;font-weight:500}
+#route-view[data-st] #plan64 .p64-h>i{display:none!important}
+/* 맨 위 진행 표시(고정) */
+#a-wz-h{display:none}
+html.app body[data-tab="route"][data-wz]:not([data-wz^="4"]):not(.nav-car):not(.intro-open) #a-wz-h{display:block;position:fixed;z-index:21;left:10px;right:10px;top:var(--wzT,70px)}
+#a-wz-h .a-wz-p{display:flex;gap:6px;margin:0;padding:0;list-style:none}
+#a-wz-h .a-wz-p li{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:44px;border-radius:999px;background:rgba(255,253,246,.9);border:2px solid #e2d2bd;color:#a08a76;font:700 14px var(--body)}
+#a-wz-h .a-wz-p li i{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#e2d2bd;color:#fff;font-style:normal;font-size:12px}
+#a-wz-h .a-wz-p li.on{flex:1.4;border-color:#6b4a35;color:#3d2a1e;background:#fff8e7}
+#a-wz-h .a-wz-p li.on i{background:#f07c6a}
+#a-wz-h .a-wz-p li.done{border-color:#3FB8AF;color:#1f6f69;background:#effaf8}
+#a-wz-h .a-wz-p li.done i{background:#3FB8AF}
+/* 아래 [이전][다음] 막대: 하단 탭 바로 위 */
+#a-wz-bar,#a-res{display:none}
+html.app body[data-tab="route"][data-wz]:not(.nav-car):not(.intro-open):not(.a-kb) #a-wz-bar{display:grid}
+#a-wz-bar{position:fixed;z-index:1190;left:0;right:0;bottom:var(--tab);grid-template-columns:auto 1fr;gap:10px;padding:10px 12px;background:rgba(255,248,231,.97);border-top:2px solid #e2d2bd;box-shadow:0 -4px 12px rgba(61,42,30,.08)}
+#a-wz-bar button{min-height:54px;border:2px solid #6b4a35;border-radius:999px;font:800 17px var(--body);cursor:pointer;box-shadow:0 3px 0 #6b4a35}
+#a-wz-bar .a-wz-prev{padding:0 18px;background:#fffdf6;color:#6b4a35}
+#a-wz-bar .a-wz-next{background:#f07c6a;color:#fff}
+#a-wz-bar .a-wz-next:disabled{background:#f3e6d6;color:#8a6c55;border-color:#d9c3a8;box-shadow:none;font-size:15px;opacity:1}
+#a-wz-bar .a-wz-prev:disabled{opacity:.35;box-shadow:none}
+html.app body[data-wz="4d"] #route-view{padding-bottom:110px}
+/* 1단계 누구랑: 네 칸이 판을 2×2로 꽉 채운다 */
+#route-view[data-st="1"] .p64-who{flex:1 1 auto!important;display:grid!important;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:10px;min-height:0;margin:0!important}
+#route-view[data-st="1"] .p64-who button{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:0!important;height:auto!important;padding:8px!important;border-radius:22px!important;font-size:19px!important;font-weight:800!important}
+#route-view[data-st="1"] .p64-who button .em{width:auto!important;height:auto!important;background:none!important;font-size:46px!important;line-height:1.1}
+#route-view[data-st="1"] .p64-who button small{display:block!important;font-size:12.5px!important;font-weight:500!important;opacity:.8}
+#route-view[data-st="1"] .p64-who button[aria-pressed="true"]{border:3px solid #3FB8AF!important;background:#effaf8!important;box-shadow:0 0 0 3px rgba(63,184,175,.25)!important}
+#route-view[data-st="1"] .p64-fam{flex:none;margin-top:10px}
+/* 2단계 언제: 빠른 날짜 2×2 → 도착지 → 달력이 남은 높이를 채운다 */
+#route-view[data-st="2"] .p64-quick{display:grid!important;grid-template-columns:1fr 1fr;gap:6px;margin:0!important}
+#route-view[data-st="2"] .p64-quick button{min-height:38px;margin:0!important;font-size:13.5px!important;justify-content:center}
+#route-view[data-st="2"] #a-arr{margin:10px 0!important;padding:10px 0!important}
+#route-view[data-st="2"] #a-arr .a-arr-q{margin-bottom:6px;font-size:15px}
+#route-view[data-st="2"] #a-arr .a-arr-q small{display:inline;margin-left:6px}
+#route-view[data-st="2"] #a-arr .a-arr-o{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#route-view[data-st="2"] #a-arr button{flex-direction:column;justify-content:center;gap:2px;min-height:54px;padding:4px;border-radius:16px;font-size:12.5px;line-height:1.2;text-align:center}
+#route-view[data-st="2"] #a-arr button span{font-size:20px}
+#route-view[data-st="2"] .p64-cal{flex:1 1 auto!important;display:flex;flex-direction:column;min-height:0;margin:0!important}
+#route-view[data-st="2"] .p64-cal .field{flex:1;display:flex;flex-direction:column;margin:0!important;min-height:0}
+#route-view[data-st="2"] .p64-cal .cal{flex:1;display:flex;flex-direction:column;min-height:0}
+#route-view[data-st="2"] .p64-cal .cal-head{margin-bottom:4px}
+#route-view[data-st="2"] .p64-cal .cal-grid{flex:1;grid-auto-rows:minmax(30px,1fr)!important;gap:4px!important}
+#route-view[data-st="2"] .p64-cal .cal-d{height:auto!important;min-height:30px}
+#route-view[data-st="2"] .p64-cal .cal-sum{margin:6px 0 0!important;padding:6px!important}
+/* 3단계 어디로: 코스 카드가 판 높이를 똑같이 나눠 갖는 세로 목록, 카드 전체를 눌러 고른다 */
+#route-view[data-st="3"] .p72-days{flex:none;margin:0 0 8px!important}
+#route-view[data-st="3"] #a-cc{flex:1 1 auto;display:flex;flex-direction:column;min-height:0;margin:0!important;overflow:visible}
+#route-view[data-st="3"] #a-cc .a-cc-h{flex:none;margin:0 0 8px!important;font-size:13px!important}
+#route-view[data-st="3"] #a-cc .a-cc-row{flex:1;display:flex;flex-direction:column;gap:8px;overflow:visible;margin:0;padding:0;scroll-snap-type:none}
+#route-view[data-st="3"] #a-cc .a-cc{position:relative;flex:1 1 0;min-height:76px;display:grid!important;grid-template-columns:auto 1fr;gap:12px;align-items:center;width:auto!important;min-width:0!important;max-width:none!important;padding:8px 40px 8px 8px;border:2px solid #e2d2bd;border-radius:18px;background:#fffdf8;cursor:pointer;box-shadow:none;overflow:hidden}
+#route-view[data-st="3"] #a-cc .a-cc.on{border-color:#3FB8AF;background:#effaf8;box-shadow:0 0 0 3px rgba(63,184,175,.25)}
+#route-view[data-st="3"] #a-cc .a-cc>img{width:auto!important;height:100%!important;max-height:96px;aspect-ratio:1!important;margin:0!important;border-radius:14px;object-fit:cover}
+#route-view[data-st="3"] #a-cc .a-cc-b{padding:0!important;min-width:0}
+#route-view[data-st="3"] #a-cc .a-cc-k{margin:0 0 2px!important;font-size:11.5px!important}
+#route-view[data-st="3"] #a-cc .a-cc-p{margin:0 0 3px!important;font-size:16px!important;line-height:1.25}
+#route-view[data-st="3"] #a-cc .a-cc-w{margin:0!important;font-size:12.5px!important;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#route-view[data-st="3"] #a-cc :is(.a-cc-d,.a-cc-m){display:none!important}
+#route-view[data-st="3"] #a-cc .a-cc-ok{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
+#route-view[data-st="3"] #a-cc .a-cc::after{content:"";position:absolute;top:50%;right:10px;transform:translateY(-50%);width:24px;height:24px;border-radius:50%;border:2px solid #d9c3a8;background:#fff;box-sizing:border-box}
+#route-view[data-st="3"] #a-cc .a-cc.on::after{content:"✓";display:grid;place-items:center;border:0;background:#3FB8AF;color:#fff;font:800 14px/1 var(--body)}
+#route-view[data-st="3"] .a-gutog{flex:none;margin:8px 0 0!important;min-height:40px}
+#route-view[data-st="3"] .p64-card:not(.a-guclosed) #a-cc{display:none}
+/* 4단계 결과: 한 화면 요약 */
+#a-res .a-res-top{flex:none;margin:-16px -16px 10px;padding:16px 16px 12px;border-radius:23px 23px 0 0;background:linear-gradient(135deg,#3FB8AF,#2a8c85);color:#fff}
+#a-res .a-res-top small{font:700 12px var(--body);opacity:.9}
+#a-res .a-res-top h3{margin:2px 0 2px;font:800 23px/1.2 var(--display,var(--body))}
+#a-res .a-res-top p{margin:0 0 10px;font:600 13px var(--body);opacity:.9}
+#a-res .a-res-st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#a-res .a-res-st span{display:flex;flex-direction:column;gap:1px;min-width:0;padding:6px 8px;border-radius:12px;background:rgba(255,255,255,.18)}
+#a-res .a-res-st small{font:600 10.5px var(--body);opacity:.85;white-space:nowrap}
+#a-res .a-res-st b{font:800 13px/1.25 var(--body);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#a-res .a-res-days{flex:none;display:flex;gap:6px;overflow-x:auto;margin:0 0 8px;scrollbar-width:none}
+#a-res .a-res-days button{flex:none;min-height:36px;padding:4px 12px;border:2px solid #e2d2bd;border-radius:999px;background:#fff;color:#6b4a35;font:700 13px var(--body)}
+#a-res .a-res-days button[aria-pressed="true"]{border-color:#6b4a35;background:#6b4a35;color:#fff}
+#a-res .a-res-tl{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-evenly;min-height:0;margin:0;padding:0;list-style:none}
+#a-res .a-res-tl>li>button{display:grid;grid-template-columns:44px 30px 1fr auto;align-items:center;gap:8px;width:100%;min-height:44px;padding:4px 6px;border:0;border-radius:14px;background:none;text-align:left;cursor:pointer;font:inherit;color:#2a1c12}
+#a-res .a-res-tl>li>button:active{background:#f6ecdf}
+#a-res .a-res-tl .t{font:800 15px var(--body);color:#6b4a35}
+#a-res .a-res-tl .n i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#3FB8AF;color:#fff;font:800 13px/1 var(--body);font-style:normal}
+#a-res .a-res-tl li.arr .n i,#a-res .a-res-tl li.stay .n i{background:#fff4e8;border:2px solid #f07c6a;font-size:15px}
+#a-res .a-res-tl .nm{display:flex;flex-direction:column;min-width:0}
+#a-res .a-res-tl .nm b{font:800 16px/1.25 var(--body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#a-res .a-res-tl .nm small{font:600 11.5px var(--body);color:#8a6c55}
+#a-res .a-res-tl .go{font:700 20px var(--body);color:#c4ab92}
+#a-res .a-res-tl li.mv{margin-left:65px;padding:1px 0 1px 12px;border-left:3px dotted #9bcfca}
+#a-res .a-res-tl li.mv span{display:inline-block;padding:2px 10px;border-radius:999px;background:#e8f6f5;color:#1f6f69;font:700 12.5px var(--body)}
+#a-res .a-res-more{flex:none;margin-top:8px;min-height:44px;border:2px dashed #d9c3a8;border-radius:14px;background:#fffaf2;color:#6b4a35;font:700 14px var(--body);cursor:pointer}
+/* 4단계 '자세히'(긴 일정)에서는 위 큰 버튼과 곁가지 숨김 */
+#route-view[data-st="4d"] :is(.tk67-cta,.tab56,#season-cmp,#place41,.co67){display:none!important}
+
+/* 단계 화면: 위 '처음으로' · 언어 줄을 한 줄로(← 동그라미 + 언어) 줄여 판 높이를 늘린다 */
+html.app body[data-tab="route"][data-wz]:not([data-wz="4d"]) .topbar{display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:8px;margin:0!important;padding-top:8px!important;padding-bottom:6px!important}
+html.app body[data-tab="route"][data-wz]:not([data-wz="4d"]) #go-intro{flex:none;width:44px;height:44px;min-height:0!important;padding:0!important;justify-content:center;border-radius:50%!important}
+html.app body[data-tab="route"][data-wz]:not([data-wz="4d"]) #go-intro [data-x="home"]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+html.app body[data-tab="route"][data-wz]:not([data-wz="4d"]) #lang-top{flex:1;min-width:0;margin:0!important}
+html.app body[data-tab="route"][data-wz]:not([data-wz="4d"]) #lang-top button{padding-left:6px!important;padding-right:6px!important}
+/* 2단계: 빠른 날짜는 한 줄(옆으로 밀기), 도착지는 낮게 → 달력이 다 보이게 */
+#route-view[data-st="2"] .p64-quick{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;gap:6px}
+#route-view[data-st="2"] .p64-quick button{flex:none;min-height:36px;padding:0 12px!important;white-space:nowrap}
+#route-view[data-st="2"] #a-arr{margin:8px 0!important;padding:8px 0!important}
+#route-view[data-st="2"] #a-arr button{flex-direction:row;min-height:42px;gap:4px;font-size:12px}
+#route-view[data-st="2"] #a-arr button span{font-size:16px}
+#route-view[data-st="2"] .p64-h small{display:none!important}
+#route-view[data-st="2"] .p64-cal .cal-head{min-height:0}
+#route-view[data-st="2"] .p64-cal .cal-head :is(button,select){min-height:34px!important;height:34px!important}
+#route-view[data-st="2"] .p64-cal .cal-wd{margin:2px 0!important}
+#route-view[data-st="2"] .p64-cal .cal-grid{grid-auto-rows:minmax(28px,1fr)!important;gap:3px!important}
+#route-view[data-st="2"] .p64-cal .cal-d{min-height:28px;font-size:14px!important}
+#route-view[data-st="2"] .p64-cal .cal-sum{flex:none;position:static!important;font-size:13px}
+/* 3단계: 코스 카드는 종류 · 이름 · 설명 한 줄 */
+#route-view[data-st="3"] #a-cc .a-cc{min-height:62px;padding:6px 40px 6px 6px}
+#route-view[data-st="3"] #a-cc .a-cc-w{-webkit-line-clamp:1}
+#route-view[data-st="3"] #a-cc .a-cc>img{max-height:80px}
+/* 4단계: 시간표가 길면 그 안에서만 밀리게 */
+#a-res .a-res-tl{overflow:auto;justify-content:flex-start}
+#a-res .a-res-tl>li>button{min-height:40px}
+#route-view[data-st="3"] #plan64 .p64-card>#a-cc{flex:1 1 auto!important}
+
+/* ===== v102 3차(2026-12-10): 결과는 보통 화면처럼 위아래로 밀리고, 날마다 상자 따로 ===== */
+#a-res{display:none}
+#route-view[data-st="4"] #a-res{display:block!important;position:static!important;margin:6px 0 120px;padding:0;background:none;border:0;box-shadow:none;animation:a-wzin .28s ease-out}
+#a-res>.a-res-top{margin:0 0 12px;padding:16px;border:2.5px solid #6b4a35;border-radius:24px;box-shadow:0 5px 0 rgba(107,74,53,.25)}
+#a-res .a-res-day{margin:0 0 14px;padding:0 0 10px;background:#fffdf8;border:2.5px solid #6b4a35;border-radius:22px;box-shadow:0 5px 0 rgba(107,74,53,.18);overflow:hidden}
+#a-res .a-res-day>header{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;padding:10px 14px;margin-bottom:6px;background:#fff4e2;border-bottom:2px dashed #e2d2bd}
+#a-res .a-res-day>header b{padding:3px 12px;border-radius:999px;background:#f07c6a;color:#fff;font:800 14px var(--body)}
+#a-res .a-res-day>header span{font:800 17px var(--body);color:#3d2a1e}
+#a-res .a-res-day>header small{font:600 12px var(--body);color:#8a6c55}
+#a-res .a-res-tl{display:block;overflow:visible;padding:0 8px}
+#a-res .a-res-more{display:block;width:calc(100% - 20px);margin:8px 10px 0}
+/* 3단계 날마다 머리말 */
+#route-view[data-st="3"] .a-wzday{flex:none;margin:-4px 0 8px!important;padding:6px 10px;border-radius:12px;background:#fff4e2;font:600 13px var(--body);color:#6b4a35}
+#route-view[data-st="3"] .a-wzday b{margin-right:4px;padding:1px 9px;border-radius:999px;background:#f07c6a;color:#fff}
+#route-view[data-st="3"] .a-wzday span{color:#1f8a82;font-weight:800}
+#route-view[data-st="3"] .p72-days{display:none!important}   /* 날 고르기는 단계(1일차 → 2일차)가 대신한다 */
+/* 3단계 코스: 한 장씩 넘기는 카드(옆으로 밀기 · 화살표) */
+#route-view[data-st="3"] #a-cc .a-cc-row{flex:1 1 auto;flex-direction:row!important;gap:0!important;overflow-x:auto!important;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;min-height:0}
+#route-view[data-st="3"] #a-cc .a-cc-row::-webkit-scrollbar{display:none}
+#route-view[data-st="3"] #a-cc .a-cc{flex:0 0 100%!important;scroll-snap-align:center;display:flex!important;flex-direction:column;gap:0;align-items:stretch;min-height:0;padding:0!important;border-width:2.5px;border-radius:22px}
+#route-view[data-st="3"] #a-cc .a-cc>img{flex:1 1 0;width:100%!important;height:auto!important;min-height:0;max-height:none;aspect-ratio:auto!important;border-radius:0}
+#route-view[data-st="3"] #a-cc .a-cc-b{flex:none;padding:10px 46px 12px 14px!important}
+#route-view[data-st="3"] #a-cc .a-cc-k{font-size:12.5px!important}
+#route-view[data-st="3"] #a-cc .a-cc-p{font-size:20px!important}
+#route-view[data-st="3"] #a-cc .a-cc-w{-webkit-line-clamp:2;font-size:13px!important}
+#route-view[data-st="3"] #a-cc .a-cc::after{top:auto;bottom:22px;transform:none;width:30px;height:30px}
+#route-view[data-st="3"] #a-cc .a-cc.on::after{content:none}
+#route-view[data-st="3"] #a-cc .a-cc.a-pick{border-color:#3FB8AF;background:#effaf8;box-shadow:0 0 0 3px rgba(63,184,175,.25)}
+#route-view[data-st="3"] #a-cc .a-cc.a-pick::after{content:"✓";display:grid;place-items:center;border:0;background:#3FB8AF;color:#fff;font:800 17px/1 var(--body)}
+#route-view[data-st="3"] #a-cc .a-cc:not(.a-pick){border-color:#e2d2bd;background:#fffdf8;box-shadow:none}
+#a-cc .a-ccnav{display:none}
+#route-view[data-st="3"] #a-cc .a-ccnav,#route-view[data-st="3"] .a-gunav{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+#route-view[data-st="3"] :is(.a-ccnav,.a-gunav) button{flex:none;width:48px;height:44px;border:2px solid #6b4a35;border-radius:14px;background:#fff;color:#6b4a35;font:800 24px/1 var(--body);box-shadow:0 3px 0 #6b4a35;cursor:pointer}
+#route-view[data-st="3"] :is(.a-ccnav,.a-gunav) button:disabled{opacity:.3;box-shadow:none}
+#route-view[data-st="3"] .a-ccnav span{display:flex;align-items:center;gap:5px}
+#route-view[data-st="3"] .a-ccnav span i{width:8px;height:8px;border-radius:50%;background:#e2d2bd}
+#route-view[data-st="3"] .a-ccnav span i.on{width:22px;border-radius:99px;background:#f07c6a}
+#route-view[data-st="3"] :is(.a-ccnav,.a-gunav) em{font:700 12px var(--body);font-style:normal;color:#8a6c55;margin-left:4px}
+.a-gunav{display:none}
+/* 구 직접 고르기: 한 장에 3×3, 옆으로 넘기기 */
+#route-view[data-st="3"] .p64-card.a-guclosed .a-gunav{display:none!important}
+#route-view[data-st="3"] .p64-card:not(.a-guclosed) .p64-gu{flex:1 1 auto!important;display:grid!important;grid-auto-flow:column;grid-template-rows:repeat(3,1fr);grid-auto-columns:calc((100% - 8px)/2);gap:8px;overflow-x:auto!important;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;min-height:0;margin:0!important}
+#route-view[data-st="3"] .p64-gu::-webkit-scrollbar{display:none}
+#route-view[data-st="3"] .p64-card:not(.a-guclosed) .p64-gu>*{min-height:0!important;height:auto!important;scroll-snap-align:start}
+#route-view[data-st="3"] .p64-card:not(.a-guclosed) .p64-gu>:nth-child(9n+1){scroll-snap-align:start}
+#route-view[data-st="3"] .p64-card:not(.a-guclosed) .p64-gu>*{min-width:0!important;width:auto!important;overflow:hidden}
+#route-view[data-st="3"] #a-cc .a-cc{overflow:hidden}
+#route-view[data-st="3"] #a-cc .a-cc-row{align-items:stretch!important}
+#route-view[data-st="3"] #a-cc .a-cc{height:auto!important;max-height:none!important;align-self:stretch!important}
+#route-view[data-st="3"] #a-cc .a-cc>img{min-height:120px!important}
+/* v103 결과 화면: '1일차 기준' · 추정 안내 · 일정이 없을 때 (글자 모양은 같은 화면의 것을 따른다) */
+#a-res .a-res-top .a-res-base{display:block;margin:0 0 6px}
+#a-res .a-res-note{margin:2px 0 0;text-align:center;font:600 12px var(--body);color:#8a6c55}
+#a-res .a-res-none{padding:24px 14px;background:#fffdf8;border:2.5px solid #6b4a35;border-radius:22px;text-align:center}
+#a-res .a-res-none p{margin:0 0 6px;font:800 16px/1.5 var(--body);color:#3d2a1e}
+/* ===== v104 팀 평가 반영 ===== */
+/* 1) 시작 화면: 캐릭터 셋을 바다 안쪽으로 내린다(화면이 길수록 더). 언어 줄 · 시작 버튼도 겹치지 않게 조금 내림 */
+html.app #intro{--d:clamp(0px,100vh - 640px,300px)}
+html.app #intro .adg-crew{top:calc(42px + var(--d)*.24)}
+html.app #intro #lang{position:relative;top:calc(10px + var(--d)*.17)}
+html.app #intro .intro-go{position:relative;top:calc(8px + var(--d)*.05)}
+/* 2) 도착지 칸 두 개 */
+#route-view[data-st="2"] #a-arr .a-arr-o{grid-template-columns:repeat(2,1fr);gap:8px}
+#route-view[data-st="2"] #a-arr button{min-height:44px;gap:6px;font-size:14px}
+#route-view[data-st="2"] #a-arr .a-arr-q small{font-size:12px}
+/* 3) 도움 탭 뺌: 하단 탭 네 개 */
+.a-tabs{grid-template-columns:repeat(4,1fr)!important}
+html.app .topbar{padding-right:0!important}   /* 음악 버튼 자리로 비워 둔 오른쪽 여백은 앱에서 쓰지 않음 */
+/* 4) 달 고르기: 글자가 아래에서 잘리던 것을 고치고, 좌우 화살표와 펼침 화살표를 같은 크기로 */
+#route-view[data-st="2"] .p64-cal .cal-head :is(button,select){min-height:40px!important;height:40px!important;box-sizing:border-box}
+#route-view[data-st="2"] .p64-cal .cal-nav{width:44px;border-radius:12px}
+#route-view[data-st="2"] .p64-cal .cal-nav svg{width:20px;height:20px}
+#route-view[data-st="2"] .p64-cal #cal-m{appearance:none;-webkit-appearance:none;width:auto;min-width:0;margin:0;padding:0 40px 0 18px!important;font:800 17px/1.2 var(--body)!important;text-align:center;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233d2a1e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 12px center!important;background-size:20px 20px!important}
+/* 5) 요약은 두 칸, 관광지는 일정표에서 띠로 표시 */
+#a-res .a-res-st{grid-template-columns:repeat(2,1fr)}
+#a-res .a-res-tl .spot .nm small{align-self:flex-start;margin-top:2px;padding:2px 9px;border-radius:999px;background:#ffe3da;color:#8f3524;font-weight:800}
+/* 좁거나 낮은 폰: 언어 줄은 한 줄로, 달력은 눌리지 않게 하고 칸 안에서 밀어 본다 */
+html.app body[data-tab="route"][data-wz]:not([data-wz="4d"]) #lang-top{flex-wrap:nowrap!important}
+@media(max-width:390px){html.app body[data-tab="route"][data-wz]:not([data-wz="4d"]) #lang-top button{flex:1 1 auto;min-width:0;padding-left:3px!important;padding-right:3px!important;font-size:13px!important;white-space:nowrap}}
+@media(max-height:850px){
+  #route-view[data-st="2"] #plan64 .p64-card.a-s2{overflow-y:auto!important}
+  #route-view[data-st="2"] .p64-cal,#route-view[data-st="2"] .p64-cal :is(.field,.cal,.cal-grid){flex:none!important}
+  #route-view[data-st="2"] #plan64 .a-s2>*{flex-shrink:0!important}
+  #route-view[data-st="2"] .p64-cal .cal-grid{grid-auto-rows:34px!important}
+}
+/* 위치 안내문 한 줄 (실시간 안내를 처음 켤 때) */
+.lg-note{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;background:#fffdf8;border:2px solid var(--ink);border-radius:16px;font:600 12.5px/1.4 var(--body);color:#3d2a1e;pointer-events:auto}
+.lg-note span{flex:1;min-width:0;word-break:keep-all;overflow-wrap:anywhere}
+.lg-note button{flex:none;min-height:40px;padding:4px 12px;border:2px solid #6b4a35;border-radius:999px;background:#fff;color:#3d2a1e;font:700 13px var(--body);cursor:pointer}

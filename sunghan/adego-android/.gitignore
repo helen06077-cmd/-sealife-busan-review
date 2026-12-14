@@ -1,0 +1,11 @@
+# 서명 키 · PC별 설정 · 빌드 결과는 올리지 않는다
+keys/
+local.properties
+.gradle/
+.kotlin/
+build/
+app/build/
+*.apk
+__pycache__/
+# build_web.py가 만드는 앱 화면. 블로그 사진이 들어 있어 공개 저장소에 올리지 않는다
+app/src/main/assets/
