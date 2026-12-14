@@ -103,6 +103,7 @@ window.placeHTML=function(r){
 };
 function closeDlg(){ const d=document.getElementById("dlg"); if(d&&d.open) d.close(); }
 function rerun(){ apply(); render(); }
+window.adgPlaceRefresh=()=>{ rerun(); fillPending(); };
 document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-pl41-act]"); if(!b) return;
   const box=b.closest("[data-pl41]"), n=box&&box.dataset.pl41; if(!n) return; const act=b.dataset.pl41Act;

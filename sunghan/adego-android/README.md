@@ -1,6 +1,9 @@
-# 어데GO 안드로이드 앱 (v105)
+# 어데GO 안드로이드 앱 (v106)
 
-웹 초안(`jiwon/busan-routes_초안_v100.html`)에 앱 층을 더해 만드는 WebView 앱입니다. 패키지 `kr.adego.busan`, versionCode 106, versionName 0.105.0.
+웹 초안(`jiwon/busan-routes_초안_v100.html`)에 앱 층을 더해 만드는 WebView 앱입니다. 패키지 `kr.adego.busan`, versionCode 107, versionName 0.106.0.
+
+## v106에서 바뀐 것
+- **최신 목록 받기**: 켤 때 뜨는 곳 · 맛집 · 영업 상태를 팀 저장소에서 받음(`web/live-data.js`). 바꾸는 법은 `mvp-v2/README.md`
 
 ## v105에서 바뀐 것
 - **환승 안내 그림 4개 언어**: 한국어 · English · 中文 · 日本語 버튼. 역 이름은 공식 중국어 · 일본어 표기

@@ -9,7 +9,7 @@
   const isKo=()=>typeof state==="undefined"||state.lang==="ko";
   /* v42: '이번 주'·'NEW'는 자료 기준일(asOf)에서 거꾸로 센다 → 매주 데이터만 바꾸면 배지도 따라 바뀐다 */
   const dayBefore=n=>{const d=new Date((D.asOf||"2026-11-30")+"T00:00:00Z");d.setUTCDate(d.getUTCDate()-n);return d.toISOString().slice(0,10);};
-  const WEEK_FROM=dayBefore(7), NEW_FROM=dayBefore(90);
+  let WEEK_FROM=dayBefore(7), NEW_FROM=dayBefore(90);
   const isNew=it=>it.f>=NEW_FROM;
   const isWeek=it=>it.l>=WEEK_FROM;
   const mapUrl=it=>{const q=it.ad?it.ad+" "+it.n:"부산 "+it.n;if(typeof state!=="undefined"&&state.lang!=="ko")return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;return it.ku||`https://map.kakao.com/link/search/${encodeURIComponent("부산 "+it.n)}`;};
@@ -54,7 +54,7 @@
     $("hot-cats").innerHTML=CATS.map(([k,ko,en])=>`<button type="button" data-hot-cat="${esc(k)}" aria-pressed="${st.cat===k}">${esc(LL(ko,en))}</button>`).join("");
     box.innerHTML=shown.length?shown.map(({a,its})=>`<section class="hot-area${a.k==="unknown"?" unknown":""}" id="hot-a-${a.k}" aria-labelledby="hot-h-${a.k}"><header><h3 id="hot-h-${a.k}">${esc(LL(a.ko,a.en))}</h3>${a.gk?`<small>${esc(LL(a.gk,a.ge))}</small>`:""}${a.k==="unknown"?`<small>${LL("카카오맵에서 찾지 못했거나 같은 이름이 여러 곳이라 위치를 정하지 못한 곳이에요.","Not found on Kakao Map, or several shops share the name.")}</small>`:""}<span class="hot-cnt">${LL(its.length+"곳",its.length+(its.length===1?" place":" places"))}</span></header><ol class="hot-grid">${its.map(card).join("")}</ol></section>`).join(""):`<p class="hot-empty">${LL("이 종류의 장소가 없어요.","No places in this category.")}</p>`;
   }
-  window.HOT_RENDER=render;
+  window.HOT_RENDER=()=>{ WEEK_FROM=dayBefore(7); NEW_FROM=dayBefore(90); render(); };
   /* v53: 탭을 바꾼 뒤 화면을 아래로 내리지 않는다. 목록을 내려 보다가 바꿨으면 탭 줄이 맨 위에 오게 바로(애니메이션 없이) 맞춘다 */
   function keepTop(){ const el=$("hot-cats"); if(!el) return; const top=el.getBoundingClientRect().top; if(top<0) window.scrollTo({top:Math.max(0,scrollY+top-12),behavior:"auto"}); }
   const byR=r=>D.items.find(x=>String(x.r)===String(r));

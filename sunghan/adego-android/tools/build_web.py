@@ -58,6 +58,13 @@ patch("<script>\n/* Map view shares the planner's", "<script>\n" + (ROOT / "web/
 patch("    const m=META[name]; if(!m) continue;\n    const fit=m.fit[type]", "    if(a.look) continue; /* v105: 찾기 전용 */\n    const m=META[name]; if(!m) continue;\n    const fit=m.fit[type]")
 patch("a.pub>=40 && GUS.includes(a.gu)", "a.pub>=40 && !a.look && GUS.includes(a.gu)")
 patch("      meta:L(`최근 12개월 검색 ${a.r12.toLocaleString()}건", "      meta:a.manual?\"\":L(`최근 12개월 검색 ${a.r12.toLocaleString()}건")
+# v106: 켤 때 최신 목록(뜨는 곳 · 맛집 · 영업 상태) 받기. 지도 검색 목록을 만들기 전에 넣는다. 설명은 web/live-data.js
+patch("<script>\n/* Map view shares the planner's", '<script id="live-data">\n' + (ROOT / "web/live-data.js").read_text(encoding="utf8")
+      + "</script>\n\n<script>\n/* Map view shares the planner's")
+patch('<script id="hot38-js">', "<script>ADG_LIVE.setHot();</script>\n" + '<script id="hot38-js">')
+patch("const WEEK_FROM=dayBefore(7), NEW_FROM=dayBefore(90);", "let WEEK_FROM=dayBefore(7), NEW_FROM=dayBefore(90);")
+patch("window.HOT_RENDER=render;", "window.HOT_RENDER=()=>{ WEEK_FROM=dayBefore(7); NEW_FROM=dayBefore(90); render(); };")
+patch("function rerun(){ apply(); render(); }", "function rerun(){ apply(); render(); }\nwindow.adgPlaceRefresh=()=>{ rerun(); fillPending(); };")
 # 지도 검색: 띄어쓰기를 무시하고, 다른 이름 · 네 언어 이름으로도 찾고, 명소에 없으면 맛집 · 카페까지 찾는다
 patch("(!q||[p.name,p.en,p.gu,GU_EN[p.gu]||'',p.description,p.enDescription].join(' ').toLocaleLowerCase().includes(q)));",
       "(!q||hay105(p.name,p.en,p.gu,GU_EN[p.gu]||'',p.description,p.enDescription).includes(q105(q))));\n"

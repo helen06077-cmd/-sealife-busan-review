@@ -3464,7 +3464,9 @@ html.is-scrolling .adg-perch-body{animation-play-state:paused}
 
 <script src="assets/js/08-main.js"></script>
 
-<script src="assets/js/09-main.js"></script>
+<script id="live-data" src="assets/js/09-live-data.js"></script>
+
+<script src="assets/js/10-main.js"></script>
 <script id="v25-script">
 /* v25: 단계가 바뀔 때 타일·카드가 차례로 나오도록 순번(--k)을 매기고, 닫힌 창·숨은 곳의 영상은 멈춘다 */
 (function(){
@@ -3593,8 +3595,8 @@ html[lang="zh-CN"] h1,html[lang="ja"] h1,html[lang="zh-CN"] h2,html[lang="ja"] h
 .cal-sum b{font:400 18px var(--display)}
 .cal-sum small{display:block;color:var(--muted);font-size:13px}
 </style>
-<script id="v51-cal-js" src="assets/js/10-v51-cal-js.js"></script>
-<script id="v37-triplog" src="assets/js/11-v37-triplog.js"></script>
+<script id="v51-cal-js" src="assets/js/11-v51-cal-js.js"></script>
+<script id="v37-triplog" src="assets/js/12-v37-triplog.js"></script>
 
 <style id="v91-hidden-css">
 /* v91 숨은그림찾기: 해운대 그림 속 뚜벅이 준비물 6개를 찾아 여행가방을 채운다 */
@@ -3625,7 +3627,7 @@ html[lang="zh-CN"] h1,html[lang="ja"] h1,html[lang="zh-CN"] h2,html[lang="ja"] h
 @media (prefers-reduced-motion:reduce){.hg91-it.hint .hg91-ring{animation:none;opacity:.9}.hg91-miss{animation:none}}
 @media (max-width:720px){.hg91-slots{grid-template-columns:repeat(3,minmax(0,1fr))}.hg91-bag{grid-template-columns:1fr}.hg91-bagic{display:none}}
 </style>
-<script id="v91-hidden" src="assets/js/12-v91-hidden.js"></script>
+<script id="v91-hidden" src="assets/js/13-v91-hidden.js"></script>
 
 <style id="v92-tube-css">
 /* v92 미니게임 탭: 게임 고르기 + 튜브 던지기 */
@@ -3645,7 +3647,7 @@ html[lang="zh-CN"] h1,html[lang="ja"] h1,html[lang="zh-CN"] h2,html[lang="ja"] h
 .tt92-done h4{margin:0;font:400 22px var(--display);color:#c94a37}
 .tt92-done p{margin:0;font-size:14px;color:#5a4232}
 </style>
-<script id="v92-tube" src="assets/js/13-v92-tube.js"></script>
+<script id="v92-tube" src="assets/js/14-v92-tube.js"></script>
 
 <style id="cy53-css">
 /* v53 여행 기록장: 2000년대 미니홈피 느낌 (하늘색 다이어리 + 스프링 + 세로 탭) */
@@ -3951,10 +3953,11 @@ dialog.tl37 .cy53 .tl53-pscrap.on{background:linear-gradient(#ffa25a,#ff7a1a);co
   .view-tabs button{flex:1 1 0;min-width:0;padding:8px 4px;font-size:14px;white-space:nowrap}}
 </style>
 
-<script id="hot38-data" src="assets/js/14-hot38-data.js"></script>
+<script id="hot38-data" src="assets/js/15-hot38-data.js"></script>
 <!-- v42: 매주 자동 갱신되는 데이터. 이 파일이 옆에 없으면 위의 안쪽 데이터를 그대로 쓴다 -->
 
-<script id="hot38-js" src="assets/js/15-hot38-js.js"></script>
+<script>ADG_LIVE.setHot();</script>
+<script id="hot38-js" src="assets/js/16-hot38-js.js"></script>
 <style id="v39-css">
 #party39 .p39-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:4px 0 8px}
 #party39 .p39-g{display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid var(--line);border-radius:12px;padding:6px 8px;background:var(--surface)}
@@ -4003,7 +4006,7 @@ dialog.tl37 .cy53 .tl53-pscrap.on{background:linear-gradient(#ffa25a,#ff7a1a);co
 .leg39 dd{margin:0}
 @media(max-width:560px){.leg39 dl div{grid-template-columns:1fr}}
 </style>
-<script id="v39-script" src="assets/js/16-v39-script.js"></script>
+<script id="v39-script" src="assets/js/17-v39-script.js"></script>
 <style id="v40-css">
 /* v40: 구간 요금표가 휴대폰 폭에서 오른쪽으로 잘리던 것(v37부터) — 전체 표 규칙 table{min-width:720px}이 작은 요금표에도 걸렸다 → 칸 안에 맞추고 글자가 줄을 바꾼다 */
 .leg-fares .ft{width:100%!important;min-width:0!important;max-width:min(360px,100%)!important;table-layout:fixed}
@@ -4024,7 +4027,7 @@ dialog.tl37 .cy53 .tl53-pscrap.on{background:linear-gradient(#ffa25a,#ff7a1a);co
 .pl41 .pl41-addr{flex:1 1 220px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
 .pl41 .pl41-msg,.pl41 .pl41-note{flex-basis:100%;margin:2px 0 0;color:var(--muted);font-size:12px}
 </style>
-<script id="v41-script" src="assets/js/17-v41-script.js"></script>
+<script id="v41-script" src="assets/js/18-v41-script.js"></script>
 <style id="bgm-css">
 /* v42: 배경음악 CD 플레이어 (오른쪽 위 고정). 음악 파일 bgm/bgm.mp3 가 없으면 버튼이 나타나지 않는다 */
 .bgm{position:fixed;top:14px;right:16px;z-index:60;width:66px;height:66px;padding:0;border:var(--v25-bd,3px solid #6b4a35);border-radius:20px;background:var(--adg-foam,#fffdf6);box-shadow:0 4px 0 rgba(107,74,53,.26);cursor:pointer;display:grid;place-items:center;transition:transform .12s,box-shadow .12s}
@@ -4056,7 +4059,7 @@ dialog.tl37 .cy53 .tl53-pscrap.on{background:linear-gradient(#ffa25a,#ff7a1a);co
 @media(max-width:1250px){.topbar{padding-right:78px}}
 @media(max-width:560px){.bgm{top:10px;right:10px;width:54px;height:54px;border-radius:16px}.bgm-disc{width:40px;height:40px}.topbar{padding-right:62px}}
 </style>
-<script id="v43-ja-names" src="assets/js/18-v43-ja-names.js"></script>
+<script id="v43-ja-names" src="assets/js/19-v43-ja-names.js"></script>
 <style id="v44-cozy">
 /* ===== v44 아기자기 파스텔 테마 =====
    색감: 연하늘 · 잔디 연두 · 크림 · 코코아 갈색 테두리 · 살구/복숭아 · 버터 노랑 · 연분홍
@@ -4149,7 +4152,7 @@ table{border-radius:16px}
 .wz-bar{background:rgba(255,250,240,.97)!important}
 .wz-dots i.done{background:var(--cz-leaf)}
 </style>
-<script id="lg-drag-js" src="assets/js/19-lg-drag-js.js"></script>
+<script id="lg-drag-js" src="assets/js/20-lg-drag-js.js"></script>
 <style id="v51-green">
 /* v51: 주황색으로 채운 탭·버튼 → 연두색, 글씨는 어둡게 (주황 #f89a83→#ee7a62 + 흰 글씨였음) */
 :root{--v51-lime1:#d4f0a2;--v51-lime2:#b4e07a;--v51-lime-bd:#8cc152;--v51-dark:#2f2418}
@@ -4360,7 +4363,7 @@ html[lang="en"] .adg-word b:nth-child(3){margin-left:.14em}
 #route-guide .tl .tl-day{font-size:13px;padding:10px 0 6px;border-top:1px solid var(--line);margin-top:4px}
 #route-guide .tl .tl-day:first-child{border-top:0;margin-top:0}
 </style>
-<script id="v56-ui" src="assets/js/20-v56-ui.js"></script>
+<script id="v56-ui" src="assets/js/21-v56-ui.js"></script>
 
 <style id="v58-style">
 /* ===== v58 (2026-12-04) 트립닷컴과 차이 벌리기: 빠른 짜기 · 휴관 확인 · 늦었을 때 다시 맞추기 · 외국인 교통 첫걸음 ===== */
@@ -4423,7 +4426,7 @@ html[lang="en"] .adg-word b:nth-child(3){margin-left:.14em}
 .tips58 .tg-card{margin-top:12px}
 .tips58 small{display:block;margin-top:8px;font-size:12px;color:var(--muted)}
 </style>
-<script id="v58-ui" src="assets/js/21-v58-ui.js"></script>
+<script id="v58-ui" src="assets/js/22-v58-ui.js"></script>
 
 <style id="v59-style">
 .closed58 .src59{margin-top:4px;font-size:11.5px;color:#8a4a3a;line-height:1.4}
@@ -4556,7 +4559,7 @@ html[lang="en"] .adg-word b:nth-child(3){margin-left:.14em}
 @media(max-width:560px){.p64-hero{padding:18px 16px 44px}.p64-sun{width:44px;height:44px;right:14px}.p64-who button small{display:none}.p64-pass{grid-template-columns:1fr}.p64-pass .stub{border-left:0;border-top:2.5px dashed var(--ink)}.p64-pass .stub::before,.p64-pass .stub::after{display:none}.p64-pass .main{display:none}.p64-pass .stub{flex-direction:row;justify-content:space-between;padding:8px 10px;border-top:0;min-width:0}.p64-go{font-size:16px;padding:9px 14px}.p64-left{text-align:left;flex:1}.p64-badges{display:none}.p64-hero h2{font-size:24px}}
 @media(prefers-reduced-motion:reduce){#plan64 *,#plan64 *::after{animation:none!important;transition:none!important}}
 </style>
-<script id="v64-ui" src="assets/js/22-v64-ui.js"></script>
+<script id="v64-ui" src="assets/js/23-v64-ui.js"></script>
 <style id="v65-style">
 /* ===== v65 (2026-12-04) 내 위치 바로잡기 · 추천 경로 안내 새 디자인 ===== */
 /* --- 1) 내 위치: 정확도 표시 + 지도에서 직접 바로잡기 --- */
@@ -4639,7 +4642,7 @@ html[lang="en"] .adg-word b:nth-child(3){margin-left:.14em}
 @media(max-width:900px){.map-workspace:has(#route-guide:not([hidden])){grid-template-columns:1fr!important}}
 @media(prefers-reduced-motion:reduce){.rg65,.rg65 *,#route-guide .tl-stop.now *,.loc65 *,.pick65-bar *{animation:none!important;transition:none!important}}
 </style>
-<script id="v65-ui" src="assets/js/23-v65-ui.js"></script>
+<script id="v65-ui" src="assets/js/24-v65-ui.js"></script>
 <style id="v66-style">
 /* ===== v66 (2026-12-04) 지도 한 화면: 둘러보기·추천 경로를 지도 위 패널(폰은 아래에서 올리는 시트)로 ===== */
 .map-workspace{position:relative!important;display:block!important;height:clamp(520px,calc(100dvh - 24px),780px)!important;overflow:hidden!important}
@@ -4705,7 +4708,7 @@ html[lang="en"] .adg-word b:nth-child(3){margin-left:.14em}
 @keyframes sh66in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.map-workspace .map-sidebar,.sh66-peek,.sh66-peek *{transition:none!important;animation:none!important}}
 </style>
-<script id="v66-ui" src="assets/js/24-v66-ui.js"></script>
+<script id="v66-ui" src="assets/js/25-v66-ui.js"></script>
 <style id="v67-style">
 /* ===== v67 (2026-12-04) 내 추천 일정: 처음 쓰는 외국인·타지인이 바로 알아보게 ===== */
 /* 순서: 머리 → 여행 티켓 → 탭 → 일정(일차 탭 · 하루 한눈에 · 장소) → 구 연결·계절 비교 등 */
@@ -4807,7 +4810,7 @@ html[lang="en"] .adg-word b:nth-child(3){margin-left:.14em}
 }
 @media(prefers-reduced-motion:reduce){.tk67,.tk67::after,.tk67-go{animation:none!important}}
 </style>
-<script id="v67-ui" src="assets/js/25-v67-ui.js"></script>
+<script id="v67-ui" src="assets/js/26-v67-ui.js"></script>
 <style id="v68-style">
 /* ===== v68 (2026-12-04) 친구 인원 + 인원 많을 때 일정 맞춤 ===== */
 .grp68{margin-top:10px;padding:12px 14px;border-radius:16px;border:2px dashed #7fb3e7;background:#f0f7ff;animation:p64up .35s both}
@@ -4826,7 +4829,7 @@ html[lang="en"] .adg-word b:nth-child(3){margin-left:.14em}
 .p64-fam .grp68{margin-top:10px}
 .wz-pane .grp68{margin:10px 0 0}
 </style>
-<script id="v68-ui" src="assets/js/26-v68-ui.js"></script>
+<script id="v68-ui" src="assets/js/27-v68-ui.js"></script>
 <style id="v69-style">
 /* ===== v69 (2026-12-04) 단체석 식당 ===== */
 .gr69{margin:0 0 16px;padding:12px 14px;border-radius:18px;background:#fff8ec;border:2px solid #f0b45a;animation:p64up .35s both}
@@ -4844,7 +4847,7 @@ html[lang="en"] .adg-word b:nth-child(3){margin-left:.14em}
 .gr69-foot{margin:8px 0 0;font-size:11.5px;color:#8f7a5c}
 .tag69{display:inline-block;margin:4px 0 2px;padding:2px 9px;border-radius:99px;background:#fff1d6;border:1.5px solid #f0b45a;color:#8a4b00;font:700 12px var(--body)}
 </style>
-<script id="v69-ui" src="assets/js/27-v69-ui.js"></script>
+<script id="v69-ui" src="assets/js/28-v69-ui.js"></script>
 <style id="v72-style">
 /* ===== v72 (2026-12-07) 경로로 보기 한 화면 고정 · 지도 단순화 · 실시간 안내 새로 ===== */
 /* 1) 경로로 보기: 고르는 화면이 늘 위에, 만든 일정은 그 아래에 */
@@ -5561,7 +5564,7 @@ html.app body[data-tab="route"][data-wz]:not([data-wz="4d"]) #lang-top{flex-wrap
 @font-face{font-family:"ADG Arrow";src:url(m/6fb039b4fc3985.woff2) format("woff2");unicode-range:U+2190-21FF,U+25B6,U+25C0,U+2794,U+27A1}
 </style>
 <div id="a-sb"></div><nav class="a-tabs" id="a-tabs"></nav>
-<script id="app-ui" src="assets/js/28-app-ui.js"></script>
-<script id="team" src="assets/js/29-team.js"></script>
+<script id="app-ui" src="assets/js/29-app-ui.js"></script>
+<script id="team" src="assets/js/30-team.js"></script>
 </body>
 </html>

@@ -17,12 +17,23 @@ python -X utf8 mvp-v2/tools/build.py
 | 경로 | 바탕 | 바꾼 것 |
 |---|---|---|
 | `index.html` · `assets/js/` · `m/` | `jiwon/busan-routes_초안_v100.html` + `sunghan/adego-android/` | 블로그 사진을 뺌 · 스크립트를 파일로 나눔 · '이 휴대폰' 문구를 '이 브라우저'로 · Supabase 연결을 비움 |
-| `assets/js/29-team.js` (원본 `tools/team.js`) | 새로 씀 | '여행 기록' 탭과 '여행 기록장에 남기기'가 `board/`를 열고, '이 길로 일정 가져오기'를 받음 |
+| `assets/js/30-team.js` (원본 `tools/team.js`) | 새로 씀 | '여행 기록' 탭과 '여행 기록장에 남기기'가 `board/`를 열고, '이 길로 일정 가져오기'를 받음 |
 | `transfer-guide.html` | `sunghan/adego-android/web/` | 없음 |
 | `board/` | `hyebeen/mvp-v2/` | 돌아갈 주소를 `../index.html`로 |
 
 - 앱 안 미니홈피는 열리지 않는다. 그 안의 미니게임(숨은그림찾기 · 튜브 던지기)과 사진 올리기 · 댓글 서버도 함께 안 쓴다.
 - 블로그 사진이 있던 맛집 · 카페는 앱이 예비 그림으로 보여 준다.
+
+## 최신 목록 (앱을 켤 때 받음)
+웹과 안드로이드 앱은 켤 때 이 저장소 `main`의 파일 두 개를 받는다(한 시간에 한 번까지). 못 받으면 지난번 것이나 앱에 든 자료를 쓴다. 인스타그램에서 바로 가져오는 것은 아니다.
+
+| 바꿀 것 | 할 일 | 앱에 나오는 때 |
+|---|---|---|
+| 요즘 뜨는 곳 | `jiwon/요즘뜨는곳_CSV올리기/`에 새 CSV를 올린다 | 받는 즉시 |
+| 새 맛집 · 별점 · 순위 | `live/맛집.csv`에 적고 `python -X utf8 mvp-v2/tools/make_live.py` | 받은 다음 켤 때 |
+| 폐업 · 이전 · 휴업 | `make_live.py --checked "…-checked.html"` (`check-places.py` 결과) | 받는 즉시, 실시간 안내 중이면 다음 켤 때 |
+
+맛집과 영업 상태는 만들어진 `live/food.json`이 `main`에 올라가야 반영된다. 코드는 `sunghan/adego-android/web/live-data.js`.
 
 ## 자동 점검 (2026-12-14, 이 PC의 Edge를 화면 없이 띄움)
 
