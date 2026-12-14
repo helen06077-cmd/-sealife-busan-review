@@ -79,6 +79,13 @@
   dialog h2 { font: 700 20px/1.4 var(--title); }
   dialog p { margin-top: 8px; }
   dialog button { width: 100%; margin-top: 14px; }
+
+  .cf { margin-top: 28px; text-align: center; }
+  .cf h2 { font: 700 20px/1.4 var(--title); }
+  .cf video { display: block; width: 100%; max-width: 270px; height: auto; aspect-ratio: 9 / 16; margin: 10px auto 8px; background: var(--bg); border: 2.5px solid var(--ink); border-radius: 22px; }
+  .cf p { font-size: 14px; }
+  .cf [data-t] { display: none; }
+  html:lang(ko) [data-t="ko"], html:lang(en) [data-t="en"], html:lang(zh) [data-t="zh"], html:lang(ja) [data-t="ja"] { display: inline; }
 </style>
 </head>
 <body>
@@ -91,6 +98,12 @@
   </div>
   <img class="hero" src="./assets/hero.png" width="1344" height="756" alt="부산을 여행하는 세 친구 해리, 버터, 나루">
   <div id="result"></div>
+  <!-- 영상: video/remotion-test/out.mp4 복사본(10초). 배경이 옛 v51 화면이라 아래에 밝혀 둔다 -->
+  <section class="cf">
+    <h2><span data-t="ko">10초로 보는 어데GO</span><span data-t="en">AdeGO in 10 seconds</span><span data-t="zh">10秒了解AdeGO</span><span data-t="ja">10秒でわかるAdeGO</span></h2>
+    <video controls playsinline preload="none" width="1080" height="1920" poster="./assets/cf-poster.jpg" src="./assets/adego-cf-10s.mp4" aria-label="어데GO 소개 영상, 10초, 한국어 자막"></video>
+    <p><span data-t="ko">영상 속 화면은 예전 판이라 지금 앱과 달라요.</span><span data-t="en">The video shows an earlier version of the app.</span><span data-t="zh">视频中的画面是旧版，与现在的应用不同。</span><span data-t="ja">動画の画面は以前の版で、今のアプリとは異なります。</span></p>
+  </section>
 </main>
 <div class="bar" id="bar"></div>
 <dialog id="follow"></dialog>
