@@ -30,5 +30,27 @@ with check (
 -- 4) 권한 (없으면 permission denied 42501)
 grant select, insert on public.trip_posts to anon;
 
+-- 5) 쓰기 횟수 제한 (공개 키로 끝없이 INSERT하는 것을 막음 · 2026-12-15 코드 리뷰)
+--    최근 1분 동안 들어온 글이 10건 이상이면 새 글을 거절한다(테이블 전체 기준).
+--    이미 테이블을 만든 뒤라면 이 5) 부분만 SQL Editor에서 다시 Run 하면 된다.
+create or replace function public.trip_posts_rate_limit()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if (select count(*) from public.trip_posts where created_at > now() - interval '1 minute') >= 10 then
+    raise exception 'too many posts, try again later' using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trip_posts_rate_limit on public.trip_posts;
+create trigger trip_posts_rate_limit
+before insert on public.trip_posts
+for each row execute function public.trip_posts_rate_limit();
+
 -- UPDATE · DELETE 정책과 권한은 일부러 만들지 않는다 = 익명 수정 · 삭제 차단.
 -- service_role(Secret) 키는 이 기능에서 쓰지 않는다.

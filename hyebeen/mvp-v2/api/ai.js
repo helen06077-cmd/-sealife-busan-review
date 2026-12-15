@@ -23,7 +23,26 @@ const SYSTEM = [
   `headline은 기록장 글 제목 후보로 ${MAX_HEAD}자 이하 한 문장, reason은 손님이 이 길을 다녀온 이야기를 소개하는 ${MAX_REASON}자 이하 3~4문장으로 쓴다.`
 ].join("\n");
 
-const FALLBACK = "지금은 초안을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요. 직접 쓰셔도 그대로 올릴 수 있어요.";
+/* 서버 호출 횟수 제한 (화면 3초 쿨다운은 curl로 우회되므로 서버에서도 막는다)
+   - 메모리에만 두고 저장 · 로그하지 않는다. 함수 인스턴스마다 따로 세므로 완전한 전체 제한은 아니다.
+     → Google AI Studio의 할당량 · 지출 한도를 함께 건다 [확인 필요] */
+const WINDOW_MS = 60 * 1000;
+const PER_IP = 5;           // 한 접속(IP) 1분 5회
+const PER_ALL = 30;         // 이 인스턴스 전체 1분 30회
+const hits = new Map();     // ip → 최근 호출 시각들
+let allHits = [];
+function overLimit(ip) {
+  const now = Date.now(), since = now - WINDOW_MS;
+  allHits = allHits.filter(t => t > since);
+  const mine = (hits.get(ip) || []).filter(t => t > since);
+  if (mine.length >= PER_IP || allHits.length >= PER_ALL) { hits.set(ip, mine); return true; }
+  mine.push(now); allHits.push(now); hits.set(ip, mine);
+  if (hits.size > 5000) for (const [k, v] of hits) if (!v.some(t => t > since)) hits.delete(k);
+  return false;
+}
+const clientIp = req => String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || (req.socket && req.socket.remoteAddress) || "unknown";
+
+const FALLBACK ="지금은 초안을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요. 직접 쓰셔도 그대로 올릴 수 있어요.";
 const fail = (res, code, message) => res.status(code).json({ error: message });
 const soft = res => res.status(200).json({ fallback: true, headline: "", reason: FALLBACK });
 const len = s => [...s].length;
@@ -91,6 +110,7 @@ module.exports = async (req, res) => {
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = null; } }
   const input = readInput(body);
   if (input.err) return fail(res, 400, input.err);
+  if (overLimit(clientIp(req))) { res.setHeader("Retry-After", "60"); return fail(res, 429, "잠시 뒤 다시 눌러 주세요"); }
 
   const key = process.env.GEMINI_API_KEY;
   if (!key) return soft(res);            // 키가 없으면 대체 문구 (키 이름 · 값은 알리지 않음)
