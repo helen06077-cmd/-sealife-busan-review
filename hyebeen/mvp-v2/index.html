@@ -172,7 +172,8 @@ main{max-width:1080px;margin:0 auto;padding:18px 16px 60px}
 <main id="app" tabindex="-1"></main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>  <!-- supabase-js v2 CDN (못 불러오면 미리보기) -->
+<!-- supabase-js 2.120.0 고정 + SRI(파일이 바뀌면 브라우저가 실행하지 않음). 올릴 때는 버전과 integrity를 함께 바꾼다. 못 불러오면 미리보기 -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="./config.js"></script>      <!-- Supabase URL · Publishable 키 (GitHub에 안 올림 · 없으면 미리보기) -->
 <script src="./assets/test-posts.js"></script>
 <script>
@@ -321,10 +322,12 @@ function card(p){
   return `<li class="card t-${esc(th[0])}"><a href="#post=${encodeURIComponent(p.id)}"><div class="cv"${p.cover?` style="background-image:url('${p.cover}')"`:""}>${p.cover?"":`<span aria-hidden="true">${th[1]}</span>`}</div><div class="cb">${chips}<h3>${esc(p.title)}</h3>${ex?`<p class="ex">${esc(ex)}</p>`:""}<div class="meta">${esc(p.nick||L("이름 없는 여행자","Anonymous traveller"))} · ${esc(day(p.at))} · ♥ ${p.likes||0} · 💬 ${(p.comments||[]).length}</div></div></a></li>`;
 }
 /* ---------- Supabase (모두의 글) · 설정은 config.js · 공개 키만 · 실패해도 이 브라우저 글은 그대로 ---------- */
+let DB_WHY="";   /* 연결 안 한 까닭: config(설정 비어 있음) · secret(비밀 키) · cdn(라이브러리 못 불러옴) */
 const DB=(()=>{ const c=window.ADEGO_DB||{}; const url=String(c.url||"").replace(/\/+$/,""), key=String(c.key||"");
-  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)||!key||/^sb_secret_/.test(key)) return null;   /* 빈 값 · 자리 표시 · 비밀 키면 연결 안 함 */
-  try{ const p=key.split(".")[1]; if(p&&JSON.parse(atob(p.replace(/-/g,"+").replace(/_/g,"/"))).role==="service_role"){ console.warn("[adego-db] service_role 키는 쓰지 않음"); return null; } }catch(e){}
-  if(!window.supabase||typeof window.supabase.createClient!=="function"){ console.warn("[adego-db] supabase-js CDN을 불러오지 못함"); return null; }
+  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)||!key){ DB_WHY="config"; return null; }   /* 빈 값 · 자리 표시 */
+  if(/^sb_secret_/.test(key)){ DB_WHY="secret"; console.warn("[adego-db] 비밀 키는 쓰지 않음"); return null; }
+  try{ const p=key.split(".")[1]; if(p&&JSON.parse(atob(p.replace(/-/g,"+").replace(/_/g,"/"))).role==="service_role"){ DB_WHY="secret"; console.warn("[adego-db] service_role 키는 쓰지 않음"); return null; } }catch(e){}
+  if(!window.supabase||typeof window.supabase.createClient!=="function"){ DB_WHY="cdn"; console.warn("[adego-db] supabase-js CDN을 불러오지 못함"); return null; }
   return window.supabase.createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}}); })();
 async function dbInsert(title,html,code){          /* 1건 저장: 글자만 3000자까지, 비면 null */
   const t=textOf(html).slice(0,3000);
@@ -355,7 +358,8 @@ async function aiAsk(btn){
   if(!places.length){ aiShow("","먼저 ‘붙일 여행 길’에서 일정을 골라 주세요."); $("#e-route").focus(); return; }
   btn.disabled=true; const label=btn.textContent; btn.textContent="쓰는 중이에요…"; aiShow("","");
   try{
-    const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,places})});
+    const signal=typeof AbortSignal!=="undefined"&&AbortSignal.timeout?AbortSignal.timeout(20000):undefined;   /* 20초 넘으면 대체 문구 */
+    const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,places}),signal});
     const j=await r.json().catch(()=>({}));
     if(r.ok&&j.headline&&j.reason) aiShow(j.headline,j.reason);
     else if(r.status===400&&j.error) aiShow("",j.error+".");
@@ -379,7 +383,9 @@ function cloudCard(p){
 }
 function cloudView(){
   const head=`${tabs("cloud")}<p class="note" style="margin-bottom:12px">${esc(L("여행 길을 붙여 올린 글 가운데 최신 10건이에요. 별명 · 사진 · 꾸밈은 올라가지 않아요.","Latest 10 posts with a route. Nicknames, photos and formatting are not uploaded."))}</p>`;
-  if(!DB) return head+`<p class="empty">${esc(L("아직 DB에 연결하지 않았어요. config.js에 Supabase 주소와 공개 키를 넣어 주세요.","Not connected to the database yet (config.js)."))}</p>`;
+  if(!DB) return head+`<p class="empty">${esc(DB_WHY==="cdn"?L("지금은 모두의 글을 불러올 수 없어요. 인터넷 연결을 확인하고 잠시 뒤 다시 열어 주세요. 이 브라우저의 글은 그대로 있어요.","Shared posts are unavailable right now. Check your connection and try again later.")
+    :DB_WHY==="secret"?L("설정에 비밀 키가 들어 있어 연결하지 않았어요. config.js에는 공개 키(Publishable · anon)만 넣어 주세요.","A secret key is in config.js, so we didn't connect. Use the publishable (anon) key only.")
+    :L("아직 DB에 연결하지 않았어요. config.js에 Supabase 주소와 공개 키를 넣어 주세요.","Not connected to the database yet (config.js)."))}</p>`;
   dbLatest().then(a=>{ if(location.hash!=="#cloud") return; const box=$("#cloud-list"); if(!box) return;
     box.innerHTML=a.length?`<ul class="grid">${a.map(cloudCard).join("")}</ul>`:`<p class="empty">${esc(L("아직 올라온 글이 없어요.","No shared posts yet."))}</p>`; })
   .catch(err=>{ console.warn("[adego-db] select",err); const box=$("#cloud-list"); if(box) box.innerHTML=`<p class="empty">${esc(L("글을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.","Couldn't load posts. Try again later."))}</p>`; });
@@ -544,6 +550,7 @@ document.addEventListener("submit",e=>{
     const all=loadPosts(), p=all.find(x=>x.id===f.dataset.id); if(!p) return; p.comments=[...(p.comments||[]),{nick,text,at:new Date().toISOString()}].slice(-200);
     if(savePosts(all)){ put(K.nick,nick); route(); setTimeout(()=>document.querySelector(".cmts li:last-child")?.scrollIntoView({block:"center"}),30); } return; }
   if(f.dataset.form==="ed"){
+    if(!ED) return;   /* 연타: 첫 번째 처리에서 ED=null이 된 뒤 들어온 두 번째 submit은 무시 */
     const title=$("#e-title").value.trim().slice(0,60), body=clean($("#e-body").innerHTML), nick=$("#e-nick").value.trim().slice(0,20), msg=$("#e-msg");
     if(!title){ msg.textContent=L("제목을 적어 주세요","Add a title"); $("#e-title").focus(); return; }
     if(!textOf(body)&&!/<img/i.test(body)&&!ED.code){ msg.textContent=L("내용을 조금이라도 적거나 여행 길을 붙여 주세요","Write something or attach a route"); $("#e-body").focus(); return; }

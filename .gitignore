@@ -9,6 +9,6 @@ sunghan/busan-routes_초안_v24.html
 hyebeen/mvp-v2/config.js
 
 # 환경 변수 파일(키·비밀번호) · 본보기는 hyebeen/mvp-v2/.env.example
-.env
-.env.local
+.env*
+!.env.example
 .vercel

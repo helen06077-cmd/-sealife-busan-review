@@ -13,12 +13,14 @@ create table if not exists public.trip_posts (
 -- 1) RLS 켜기 (끄면 누구나 테이블을 지우거나 덮어쓸 수 있다)
 alter table public.trip_posts enable row level security;
 
--- 2) 익명 읽기 허용 (목록)
+-- 2) 익명 읽기 허용 (목록) · drop … if exists: 다시 Run 해도 멈추지 않게
+drop policy if exists "public_read_trip_posts" on public.trip_posts;
 create policy "public_read_trip_posts"
 on public.trip_posts for select to anon
 using (true);
 
 -- 3) 익명 쓰기 허용 (검사를 통과한 글만)
+drop policy if exists "public_insert_trip_posts" on public.trip_posts;
 create policy "public_insert_trip_posts"
 on public.trip_posts for insert to anon
 with check (
