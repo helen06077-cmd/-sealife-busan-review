@@ -7,3 +7,7 @@ sunghan/busan-routes_초안_v24.html
 
 # 기록장 DB 설정(공개 키라도 GitHub에 올리지 않음) · 본보기는 mvp-v2/config.example.js
 mvp-v2/config.js
+
+# 환경 변수 파일(키·비밀번호)
+.env
+.env.local
