@@ -137,5 +137,9 @@ if re.search(r"sb_secret_[A-Za-z0-9]", every) or any(jwt_role(t) == "service_rol
 if any(f.stat().st_size > 10_000_000 for f in files): bad.append("10MB 넘는 파일이 있음")
 # Gemini 키는 Vercel 환경변수에만 (api/ai.js는 process.env로 읽음)
 if re.search(r"AIza[0-9A-Za-z_-]{20,}", every) or re.search(r"GEMINI_API_KEY\s*[:=]\s*[\"']\w", every): bad.append("Gemini 키 값이 있음")
+# 키가 AIza로 시작하지 않을 수도 있어, 이 PC의 .env.local에 든 값과도 맞춰 본다 (값은 출력하지 않음)
+env = OUT / ".env.local"
+m = re.search(r"^[ \t]*GEMINI_API_KEY[ \t]*=[ \t]*[\"']?([^\s\"']{20,})", env.read_text(encoding="utf-8-sig"), flags=re.M) if env.exists() else None
+if m and m[1] in every: bad.append(".env.local의 Gemini 키가 배포 파일에 있음")
 print(f"index.html {size/1000:.0f}KB, 스크립트 {no}개, 그림 · 글꼴 {len(used)}개, 모두 {sum(f.stat().st_size for f in files)/1e6:.1f}MB")
 if bad: sys.exit("[멈춤] " + " · ".join(bad))

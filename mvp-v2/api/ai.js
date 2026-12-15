@@ -3,7 +3,7 @@
    - 브라우저는 Gemini를 직접 부르지 않고 이 함수만 부른다.
    - 손님 메모와 장소 목록은 저장하지 않는다(로그에도 남기지 않는다). */
 
-const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";   // 쓸 모델 [확인 필요]
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";   // 2026-12-15 실제 호출로 확인 (gemini-2.5-flash는 새 사용자에게 404)
 const MAX_TEXT = 300;       // 메모 글자 수 상한
 const MAX_PLACES = 40;      // 장소 개수 상한
 const MAX_NAME = 60;        // 장소 이름 · 시각 글자 수 상한
