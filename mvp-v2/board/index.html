@@ -463,12 +463,13 @@ document.addEventListener("change",async e=>{
   else if(t.id==="e-cover-f"&&t.files[0]){ try{ ED.cover=await shrink(t.files[0],1200,.76); $("#e-cover").innerHTML=coverInner(); draftSoon(); }catch(err){ $("#e-msg").textContent=L("사진을 읽지 못했어요","Couldn't read that image"); } t.value=""; }
   else if(t.id==="e-img-f"&&t.files[0]){ try{ const d=await shrink(t.files[0],900,.72); restoreSel(); document.execCommand("insertHTML",false,`<img src="${d}" alt=""><p><br></p>`); draftSoon(); }catch(err){ $("#e-msg").textContent=L("사진을 읽지 못했어요","Couldn't read that image"); } t.value=""; }
 });
-document.addEventListener("submit",e=>{
+document.addEventListener("submit",async e=>{
   const f=e.target; e.preventDefault();
   if(f.dataset.form==="cmt"){ const text=$("#c-text").value.trim().slice(0,200), nick=$("#c-nick").value.trim().slice(0,20); if(!text) return;
     const all=loadPosts(), p=all.find(x=>x.id===f.dataset.id); if(!p) return; p.comments=[...(p.comments||[]),{nick,text,at:new Date().toISOString()}].slice(-200);
     if(savePosts(all)){ put(K.nick,nick); route(); setTimeout(()=>document.querySelector(".cmts li:last-child")?.scrollIntoView({block:"center"}),30); } return; }
   if(f.dataset.form==="ed"){
+    if(f.dataset.busy) return;
     const title=$("#e-title").value.trim().slice(0,60), body=clean($("#e-body").innerHTML), nick=$("#e-nick").value.trim().slice(0,20), msg=$("#e-msg");
     if(!title){ msg.textContent=L("제목을 적어 주세요","Add a title"); $("#e-title").focus(); return; }
     if(!textOf(body)&&!/<img/i.test(body)&&!ED.code){ msg.textContent=L("내용을 조금이라도 적거나 여행 길을 붙여 주세요","Write something or attach a route"); $("#e-body").focus(); return; }
@@ -478,9 +479,11 @@ document.addEventListener("submit",e=>{
     if(id){ const p=all.find(x=>x.id===id&&isMine(x)); if(!p) return; Object.assign(p,{title,body,nick,theme:ED.theme,cover:ED.cover,code:ED.code,gus:r?r.d.map(d=>d.g):[],edited:now}); }
     else { id=Date.now().toString(36)+Math.random().toString(36).slice(2,6); all.unshift({id,title,body,nick,theme:ED.theme,cover:ED.cover,code:ED.code,gus:r?r.d.map(d=>d.g):[],at:now,owner:DEV,likes:0,comments:[]}); }
     if(!savePosts(all)) return;
-    if(!ED.id&&window.ADG_DBX) ADG_DBX.save({title,body:textOf(body),trip_code:ED.code||null});
-    put(K.nick,nick); if(!ED.id) try{ localStorage.removeItem(K.draft); }catch(err){}
-    toast(ED.id?L("고쳤어요","Saved"):L("기록장에 올렸어요!","Published!")); ED=null; location.hash="#post="+encodeURIComponent(id);
+    const isNew=!ED.id; let shared=false;
+    if(isNew&&window.ADG_DBX&&ADG_DBX.on()){ f.dataset.busy="1"; msg.textContent=L("'모두의 기록'에 올리는 중…","Sharing…");
+      try{ shared=await ADG_DBX.save({title,body:textOf(body),trip_code:ED.code||null}); }finally{ delete f.dataset.busy; msg.textContent=""; } }
+    put(K.nick,nick); if(isNew) try{ localStorage.removeItem(K.draft); }catch(err){}
+    toast(isNew?L("기록장에 올렸어요!","Published!"):L("고쳤어요","Saved")); ED=null; location.hash=shared?"":"#post="+encodeURIComponent(id);
   }
 });
 window.addEventListener("storage",e=>{ if([K.posts,K.log,K.cur,K.scrap].includes(e.key)&&!/^#(write|edit)/.test(location.hash)) route(); });
