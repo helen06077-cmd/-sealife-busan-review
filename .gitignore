@@ -4,3 +4,6 @@ sunghan/valuechain/try.html
 sunghan/busan-routes_초안_v22.html
 sunghan/busan-routes_초안_v23.html
 sunghan/busan-routes_초안_v24.html
+
+# 기록장 DB 설정(공개 키라도 GitHub에 올리지 않음) · 본보기는 mvp-v2/config.example.js
+mvp-v2/config.js

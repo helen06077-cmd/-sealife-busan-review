@@ -169,6 +169,8 @@ main{max-width:1080px;margin:0 auto;padding:18px 16px 60px}
 <main id="app" tabindex="-1"></main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="../config.js"></script>
+<script src="./assets/db.js"></script>
 <script src="./assets/test-posts.js"></script>
 <script>
 (function(){
@@ -402,7 +404,7 @@ function route(){
   else if(h==="mine"||h==="scrap") html=listView(h);
   else if(h==="trips") html=tripsView();
   else html=listView("");
-  $("#app").innerHTML=html; window.scrollTo(0,0);
+  $("#app").innerHTML=html; window.scrollTo(0,0); if(window.ADG_DBX) ADG_DBX.list(h);
   if(/^(write|edit)/.test(h)) try{ document.execCommand("styleWithCSS",false,true); }catch(e){}
 }
 window.addEventListener("hashchange",route);
@@ -470,11 +472,13 @@ document.addEventListener("submit",e=>{
     const title=$("#e-title").value.trim().slice(0,60), body=clean($("#e-body").innerHTML), nick=$("#e-nick").value.trim().slice(0,20), msg=$("#e-msg");
     if(!title){ msg.textContent=L("제목을 적어 주세요","Add a title"); $("#e-title").focus(); return; }
     if(!textOf(body)&&!/<img/i.test(body)&&!ED.code){ msg.textContent=L("내용을 조금이라도 적거나 여행 길을 붙여 주세요","Write something or attach a route"); $("#e-body").focus(); return; }
+    if(!ED.id&&window.ADG_DBX&&ADG_DBX.on()&&textOf(body).length>ADG_DBX.MAX){ msg.textContent=L(`본문 글자는 ${ADG_DBX.MAX}자까지예요 (지금 ${textOf(body).length}자)`,`Text can be up to ${ADG_DBX.MAX} characters (now ${textOf(body).length})`); $("#e-body").focus(); return; }
     const r=dec(ED.code), all=loadPosts(), now=new Date().toISOString();
     let id=ED.id;
     if(id){ const p=all.find(x=>x.id===id&&isMine(x)); if(!p) return; Object.assign(p,{title,body,nick,theme:ED.theme,cover:ED.cover,code:ED.code,gus:r?r.d.map(d=>d.g):[],edited:now}); }
     else { id=Date.now().toString(36)+Math.random().toString(36).slice(2,6); all.unshift({id,title,body,nick,theme:ED.theme,cover:ED.cover,code:ED.code,gus:r?r.d.map(d=>d.g):[],at:now,owner:DEV,likes:0,comments:[]}); }
     if(!savePosts(all)) return;
+    if(!ED.id&&window.ADG_DBX) ADG_DBX.save({title,body:textOf(body),trip_code:ED.code||null});
     put(K.nick,nick); if(!ED.id) try{ localStorage.removeItem(K.draft); }catch(err){}
     toast(ED.id?L("고쳤어요","Saved"):L("기록장에 올렸어요!","Published!")); ED=null; location.hash="#post="+encodeURIComponent(id);
   }

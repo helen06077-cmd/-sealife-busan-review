@@ -16,6 +16,7 @@ DRAFT = REPO / "jiwon/busan-routes_초안_v100.html"
 APP = REPO / "sunghan/adego-android"
 BOARD = REPO / "hyebeen/mvp-v2"
 TEAM = Path(__file__).resolve().parent / "team.js"
+DB = Path(__file__).resolve().parent / "db.js"   # 기록장 Supabase 연결 (설정은 mvp-v2/config.js, git에 안 올림)
 LIMIT = 500 * 1000
 
 
@@ -103,16 +104,32 @@ shutil.copytree(BOARD, OUT / "board")
 b = (BOARD / "index.html").read_text(encoding="utf8")
 b = swap_re(b, r"/\* 돌아갈 앱:[^\n]*\nconst APP_DEFAULT=[^\n]*\nconst APP_URL=[^\n]*", '/* 돌아갈 앱: 팀 MVP v2에서는 바로 위 폴더의 index.html */\nconst APP_URL="../index.html";')
 b = swap(b, '<meta charset="utf-8">', '<meta charset="utf-8">\n<link rel="icon" href="data:,">')
+# 기록장 → Supabase trip_posts: 새 글 1건 저장 + '전체 글' 위에 최신 10건 (supabase/schema.sql)
+shutil.copy2(DB, OUT / "board/assets/db.js")
+b = swap(b, '<script src="./assets/test-posts.js"></script>', '<script src="../config.js"></script>\n<script src="./assets/db.js"></script>\n<script src="./assets/test-posts.js"></script>')
+b = swap(b, '$("#app").innerHTML=html; window.scrollTo(0,0);', '$("#app").innerHTML=html; window.scrollTo(0,0); if(window.ADG_DBX) ADG_DBX.list(h);')
+b = swap(b, '    const r=dec(ED.code), all=loadPosts(), now=new Date().toISOString();',
+         '    if(!ED.id&&window.ADG_DBX&&ADG_DBX.on()&&textOf(body).length>ADG_DBX.MAX){ msg.textContent=L(`본문 글자는 ${ADG_DBX.MAX}자까지예요 (지금 ${textOf(body).length}자)`,`Text can be up to ${ADG_DBX.MAX} characters (now ${textOf(body).length})`); $("#e-body").focus(); return; }\n'
+         '    const r=dec(ED.code), all=loadPosts(), now=new Date().toISOString();')
+b = swap(b, '    if(!savePosts(all)) return;', '    if(!savePosts(all)) return;\n    if(!ED.id&&window.ADG_DBX) ADG_DBX.save({title,body:textOf(body),trip_code:ED.code||null});')
 save(OUT / "board/index.html", b)
 
 # 점검
 files = [f for f in OUT.rglob("*") if f.is_file()]
 size = (OUT / "index.html").stat().st_size
-text = "".join(f.read_text(encoding="utf8") for f in files if f.suffix in (".html", ".js"))
+CONF = {"config.js", "config.example.js"}   # DB 주소와 공개 키를 두는 곳
+text = "".join(f.read_text(encoding="utf8") for f in files if f.suffix in (".html", ".js") and f.name not in CONF)
+every = text + "".join(f.read_text(encoding="utf8") for f in files if f.name in CONF)
 bad = []
 if size > LIMIT: bad.append(f"index.html이 {size/1000:.0f}KB")
 if re.search(r"base64,[A-Za-z0-9+/=]{1500,}", text): bad.append("Base64가 남음")
-if "supabase.co" in text: bad.append("DB 주소가 남음")
+if "supabase.co" in text: bad.append("DB 주소가 config.js 밖에 남음")
+def jwt_role(t):
+    import base64, json
+    try: return json.loads(base64.urlsafe_b64decode(t.split(".")[1] + "==")).get("role", "")
+    except Exception: return ""
+if re.search(r"sb_secret_[A-Za-z0-9]", every) or any(jwt_role(t) == "service_role" for t in re.findall(r"eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+", every)):
+    bad.append("비밀 키(secret · service_role)가 있음")
 if any(f.stat().st_size > 10_000_000 for f in files): bad.append("10MB 넘는 파일이 있음")
 print(f"index.html {size/1000:.0f}KB, 스크립트 {no}개, 그림 · 글꼴 {len(used)}개, 모두 {sum(f.stat().st_size for f in files)/1e6:.1f}MB")
 if bad: sys.exit("[멈춤] " + " · ".join(bad))
