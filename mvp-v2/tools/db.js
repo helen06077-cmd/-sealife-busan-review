@@ -6,7 +6,7 @@
 (function(){
 "use strict";
 const C=window.ADG_DB||{}, BASE=String(C.url||"").trim().replace(/\/+$/,""), KEY=String(C.key||"").trim();
-const MAX=300, TMAX=60, CODE=/^AGO1:[A-Za-z0-9_-]+$/;
+const MAX=300, TMAX=60, CODE=/^AGO1:[A-Za-z0-9_-]+$/, CMAX=40000;   // CMAX = supabase/schema.sql trip_code 길이 상한
 const isJwt=k=>/^eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+$/.test(k);
 function role(k){ try{ let p=k.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"); while(p.length%4) p+="="; return JSON.parse(atob(p)).role||""; }catch(e){ return ""; } }
 const secret=/^sb_secret_/.test(KEY)||(isJwt(KEY)&&role(KEY)==="service_role");
@@ -26,7 +26,7 @@ const TIMEOUT=10000, signal=()=>(window.AbortSignal&&AbortSignal.timeout?AbortSi
 async function save(p){
   if(!ON) return false;
   const title=String(p.title||"").trim(), body=String(p.body||"").trim();
-  const trip_code=CODE.test(String(p.trip_code||""))?p.trip_code:null;
+  const code=String(p.trip_code||""), trip_code=code.length<=CMAX&&CODE.test(code)?code:null;   // 너무 길면 일정 없이 글만 올린다
   if(!title||title.length>TMAX) return false;
   if(!body){ setTimeout(()=>toast(L("본문 글자가 없어 '모두의 기록'에는 올리지 않았어요","No text, so it wasn't shared to Everyone's posts")),1200); return false; }
   if(body.length>MAX) return false;
