@@ -46,7 +46,7 @@ function readInput(body) {
   return { text, places };
 }
 
-async function askGemini(key, text, places) {
+async function askGemini(key, text, places, ms) {
   const list = places.map(p => `${p.day}일차 ${p.t} ${p.q}`.replace(/\s+/g, " ").trim()).join("\n");
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
     method: "POST",
@@ -65,7 +65,7 @@ async function askGemini(key, text, places) {
         maxOutputTokens: 600
       }
     }),
-    signal: AbortSignal.timeout(15000)
+    signal: AbortSignal.timeout(ms)
   });
   if (!r.ok) return { status: r.status };
   const data = await r.json();
@@ -94,14 +94,18 @@ module.exports = async (req, res) => {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return fail(res, 500, "AI 준비 중이에요");
 
-  /* 한 번 더 부르는 것은 답이 규칙에 어긋날 때만. 429(한도 초과)는 바로 대체 문구로 */
+  /* 한 번 더 부르는 것은 답이 규칙에 어긋날 때만. 429(한도 초과)·시간 초과·네트워크 오류는 바로 대체 문구로.
+     두 번 합쳐 TOTAL_MS 안에 끝낸다(화면은 20초에서 끊음, tools/team.js AI_TIMEOUT) */
+  const TOTAL_MS = 15000, MIN_TRY_MS = 3000, start = Date.now();
   for (let n = 0; n < 2; n++) {
+    const left = TOTAL_MS - (Date.now() - start);
+    if (left < MIN_TRY_MS) break;
     let got;
-    try { got = await askGemini(key, input.text, input.places); }
-    catch { got = { status: 0 }; }
+    try { got = await askGemini(key, input.text, input.places, left); }
+    catch { got = { status: -1 }; }   // 시간 초과 · 네트워크 오류
     if (got.headline) return res.status(200).json({ headline: got.headline, reason: got.reason });
     console.error("ai: gemini status", got.status);   // 키 · 메모는 남기지 않는다
-    if (got.status === 429 || got.status >= 400) break;
+    if (got.status !== 0) break;   // 0 = 답이 규칙에 어긋남 → 한 번만 다시
   }
   return soft(res);
 };

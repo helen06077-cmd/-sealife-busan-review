@@ -21,7 +21,8 @@
   }
   /* 추천 이유 쓰기: 서버(/api/ai)만 부른다. Gemini 키는 브라우저에 없다.
      보내는 것은 메모(300자 이하)와 일정의 장소 이름 · 시각뿐이고, 위치는 보내지 않는다(AGENTS.md) */
-  const AI_MAX = 300, AI_WAIT = 3000;
+  const AI_MAX = 300, AI_WAIT = 3000, AI_TIMEOUT = 20000;   // 서버는 15초 안에 끝냄(api/ai.js TOTAL_MS)
+  const aiSignal = () => (window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(AI_TIMEOUT) : undefined);
   const AI_SORRY = "지금은 추천 이유를 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.";
   const css = document.createElement("style");
   css.textContent = ".a-ai{margin:12px 10px 0;padding:12px;border:2px solid #d9c3a8;border-radius:14px;background:#fffaf2;color:#6b4a35}"
@@ -42,7 +43,7 @@
     if ([...text].length > AI_MAX) { aiShow(out, "", `${AI_MAX}자 이하로 써 주세요.`); ta.focus(); return; }
     btn.disabled = true; const label = btn.textContent; btn.textContent = "쓰는 중이에요…"; aiShow(out, "", "");
     try {
-      const r = await fetch("/api/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, places: aiPlaces() }) });
+      const r = await fetch("/api/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, places: aiPlaces() }), signal: aiSignal() });
       const j = await r.json().catch(() => ({}));
       if (r.ok && j.headline && j.reason) aiShow(out, j.headline, j.reason);
       else if (r.status === 400 && j.error) aiShow(out, "", j.error + ".");

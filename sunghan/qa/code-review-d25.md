@@ -2,7 +2,7 @@
 
 - 대상: `mvp-v2/api/ai.js`(커밋 안 된 작업 판), `supabase/schema.sql`, `.gitignore`, `mvp-v2/.gitignore`, 화면 코드(`mvp-v2/tools/team.js` → `assets/js/30-team.js`, `mvp-v2/tools/db.js` → `board/assets/db.js`, `board/index.html`)
 - 방법: 읽기 전용 리뷰 분신이 점검하고, 주요 줄 번호를 직접 열어 다시 확인함
-- 결과: **높음 0건 · 보통 5건** → 2단계 규칙(높음만 최대 2개 수정)에 따라 **이번에는 고친 파일 없음**
+- 결과: **높음 0건 · 보통 5건** → 2단계 규칙(높음만 최대 2개 수정)에 따라 높음 수정은 없음. 이후 요청으로 보통 중 시간 제한 2건을 고침(아래 '수정 기록')
 
 ## 점검표
 
@@ -36,5 +36,12 @@
 
 ## 수정 기록
 
-- 높음 항목이 없어 고친 파일 없음
+- 2단계: 높음 항목이 없어 고친 파일 없음
+- 추가 수정(사용자 요청, 보통 2건 · 오류 처리 시간 제한)
+  - AI 호출: 화면 fetch에 20초 시간 제한(`tools/team.js` `AI_TIMEOUT`). 서버는 두 번 합쳐 15초 안에 끝내고, 시간 초과 · 네트워크 오류 때는 다시 부르지 않음(`api/ai.js` `TOTAL_MS`). 답이 규칙에 어긋날 때만 한 번 더 부름
+  - 기록장: Supabase 저장 · 조회 fetch에 10초 시간 제한(`tools/db.js` `TIMEOUT`). 넘으면 기존 catch가 안내 문구를 보임
+  - `AbortSignal.timeout`이 없는 오래된 브라우저는 예전처럼 시간 제한 없이 동작
+  - `build.py`를 다시 돌려 `assets/js/30-team.js`, `board/assets/db.js`에 반영
+  - 확인: 가짜 Gemini로 `api/ai.js` 실행 — 정상 200(1회), 429 · 500 대체 문구(1회), 규칙 위반 뒤 재시도 성공(2회), 시간 초과 대체 문구(1회 · 15초, 고치기 전에는 2회 · 약 30초)
+  - 남은 보통 3건: `/api/ai` 호출 제한 · Origin 확인, anon insert 횟수 제한, `trip_code` 길이 상한
 - 보통 항목을 고칠 때: `assets/js/30-team.js`, `board/assets/db.js`는 빌드 결과물이므로 `mvp-v2/tools/team.js`, `mvp-v2/tools/db.js`를 고친 뒤 `build.py`를 다시 돌림. `schema.sql`을 바꾸면 Supabase SQL Editor에서도 실행해야 반영됨
