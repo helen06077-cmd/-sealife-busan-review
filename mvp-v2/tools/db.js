@@ -3,11 +3,11 @@
    - 설정은 ../config.js의 window.ADG_DB={url,key}만 쓴다. 공개 키(publishable · anon)만 받는다.
    - 연결은 @supabase/supabase-js(jsDelivr CDN, 2.120.0 고정 · integrity 검사). config.js가 비어 있으면 불러오지 않는다.
    - 저장: 새 글을 올릴 때 trip_posts에 1건(title · body 글자만 · trip_code 또는 null)
-   - 조회: '전체 글' 목록 위에 최신 10건 */
+   - 조회: '전체 글' 목록 위에 최신 20건(N). 저장에 성공하면 열린 목록을 바로 다시 불러온다 */
 (function(){
 "use strict";
 const C=window.ADG_DB||{}, BASE=String(C.url||"").trim().replace(/\/+$/,""), KEY=String(C.key||"").trim();
-const MAX=300, TMAX=60, CODE=/^AGO1:[A-Za-z0-9_-]+$/, CMAX=40000;   // CMAX = supabase/schema.sql trip_code 길이 상한
+const N=20, MAX=300, TMAX=60, CODE=/^AGO1:[A-Za-z0-9_-]+$/, CMAX=40000;   // CMAX = supabase/schema.sql trip_code 길이 상한
 const isJwt=k=>/^eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+$/.test(k);
 function role(k){ try{ let p=k.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"); while(p.length%4) p+="="; return JSON.parse(atob(p)).role||""; }catch(e){ return ""; } }
 const secret=/^sb_secret_/.test(KEY)||(isJwt(KEY)&&role(KEY)==="service_role");
@@ -51,25 +51,27 @@ async function save(p){
     const {error}=await limit((await client()).from(TABLE).insert({title,body,trip_code}));
     if(error) throw error;
     setTimeout(()=>toast(L("'모두의 기록'에도 올렸어요","Also shared to Everyone's posts")),1200);
+    if(document.querySelector("section.dbx")) list("");   // 목록이 열려 있으면 바로 갱신
     return true;
   }catch(e){
-    console.error("[어데GO DB] 저장 실패",(e&&e.message)||e);
+    console.error("[어데GO DB] 저장 실패"); console.error(e);
     setTimeout(()=>toast(L("'모두의 기록'에는 올리지 못했어요. 이 브라우저에는 남았어요","Couldn't share it. It's still saved in this browser")),1200);
     return false;
   }
 }
 
-/* 최신 10건을 '전체 글' 탭 위에 보인다. 글은 textContent로만 넣는다 */
+/* 최신 N건을 '전체 글' 탭 위에 보인다. 글은 textContent로만 넣는다 */
 function el(tag,cls,text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
 async function list(hash){
   if(!ON||hash!=="") return;
   const app=document.getElementById("app"), nav=app&&app.querySelector("nav.tabs"); if(!nav) return;
+  document.querySelectorAll("section.dbx").forEach(x=>x.remove());   // 다시 불러올 때 겹치지 않게
   const sec=el("section","dbx"); sec.setAttribute("aria-labelledby","dbx-h"); sec.style.margin="0 0 18px";
-  const h=el("h2",null,L("🌏 모두의 기록 · 최신 10개","🌏 Everyone's posts · latest 10")); h.id="dbx-h"; h.style.cssText="font:400 19px var(--display);margin:0 0 8px";
+  const h=el("h2",null,L(`🌏 모두의 기록 · 최신 ${N}개`,`🌏 Everyone's posts · latest ${N}`)); h.id="dbx-h"; h.style.cssText="font:400 19px var(--display);margin:0 0 8px";
   const note=el("p","note",L("불러오는 중…","Loading…"));
   sec.append(h,note); nav.after(sec);
   try{
-    const {data,error}=await limit((await client()).from(TABLE).select("id,created_at,title,body,trip_code").order("created_at",{ascending:false}).limit(10));
+    const {data,error}=await limit((await client()).from(TABLE).select("id,created_at,title,body,trip_code").order("created_at",{ascending:false}).limit(N));
     if(error) throw error;
     const rows=data||[]; if(!sec.isConnected) return;
     if(!rows.length){ note.textContent=L("아직 모두의 기록이 없어요. 첫 글을 올려 보세요!","No shared posts yet."); return; }
@@ -80,7 +82,7 @@ async function list(hash){
       li.append(cb); ul.append(li); });
     sec.append(ul);
   }catch(e){
-    console.error("[어데GO DB] 조회 실패",(e&&e.message)||e);
+    console.error("[어데GO DB] 조회 실패"); console.error(e);
     if(sec.isConnected) note.textContent=L("모두의 기록을 불러오지 못했어요.","Couldn't load Everyone's posts.");
   }
 }

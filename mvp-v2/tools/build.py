@@ -108,14 +108,25 @@ shutil.copytree(BOARD, OUT / "board")
 b = (BOARD / "index.html").read_text(encoding="utf8")
 b = swap_re(b, r"/\* 돌아갈 앱:[^\n]*\nconst APP_DEFAULT=[^\n]*\nconst APP_URL=[^\n]*", '/* 돌아갈 앱: 팀 MVP v2에서는 바로 위 폴더의 index.html */\nconst APP_URL="../index.html";')
 b = swap(b, '<meta charset="utf-8">', '<meta charset="utf-8">\n<link rel="icon" href="data:,">')
-# 기록장 → Supabase trip_posts: 새 글 1건 저장 + '전체 글' 위에 최신 10건 (supabase/schema.sql)
+# 기록장 → Supabase trip_posts: 새 글 1건 저장 + '전체 글' 위에 최신 20건 (supabase/schema.sql)
 shutil.copy2(DB, OUT / "board/assets/db.js")
 b = swap(b, '<script src="./assets/test-posts.js"></script>', '<script src="../config.js"></script>\n<script src="./assets/db.js"></script>\n<script src="./assets/test-posts.js"></script>')
 b = swap(b, '$("#app").innerHTML=html; window.scrollTo(0,0);', '$("#app").innerHTML=html; window.scrollTo(0,0); if(window.ADG_DBX) ADG_DBX.list(h);')
 b = swap(b, '    const r=dec(ED.code), all=loadPosts(), now=new Date().toISOString();',
          '    if(!ED.id&&window.ADG_DBX&&ADG_DBX.on()&&textOf(body).length>ADG_DBX.MAX){ msg.textContent=L(`본문 글자는 ${ADG_DBX.MAX}자까지예요 (지금 ${textOf(body).length}자)`,`Text can be up to ${ADG_DBX.MAX} characters (now ${textOf(body).length})`); $("#e-body").focus(); return; }\n'
          '    const r=dec(ED.code), all=loadPosts(), now=new Date().toISOString();')
-b = swap(b, '    if(!savePosts(all)) return;', '    if(!savePosts(all)) return;\n    if(!ED.id&&window.ADG_DBX) ADG_DBX.save({title,body:textOf(body),trip_code:ED.code||null});')
+# 저장: DB 결과를 기다린 뒤(그동안 두 번 누름 막음) 성공하면 '전체 글'로 가서 갱신된 목록을 보이고, 꺼져 있거나 실패하면 예전처럼 글 화면으로
+b = swap(b, 'document.addEventListener("submit",e=>{', 'document.addEventListener("submit",async e=>{')
+b = swap(b, '  if(f.dataset.form==="ed"){\n', '  if(f.dataset.form==="ed"){\n    if(f.dataset.busy) return;\n')
+b = swap(b, '''    if(!savePosts(all)) return;
+    put(K.nick,nick); if(!ED.id) try{ localStorage.removeItem(K.draft); }catch(err){}
+    toast(ED.id?L("고쳤어요","Saved"):L("기록장에 올렸어요!","Published!")); ED=null; location.hash="#post="+encodeURIComponent(id);''',
+'''    if(!savePosts(all)) return;
+    const isNew=!ED.id; let shared=false;
+    if(isNew&&window.ADG_DBX&&ADG_DBX.on()){ f.dataset.busy="1"; msg.textContent=L("'모두의 기록'에 올리는 중…","Sharing…");
+      try{ shared=await ADG_DBX.save({title,body:textOf(body),trip_code:ED.code||null}); }finally{ delete f.dataset.busy; msg.textContent=""; } }
+    put(K.nick,nick); if(isNew) try{ localStorage.removeItem(K.draft); }catch(err){}
+    toast(isNew?L("기록장에 올렸어요!","Published!"):L("고쳤어요","Saved")); ED=null; location.hash=shared?"":"#post="+encodeURIComponent(id);''')
 save(OUT / "board/index.html", b)
 
 # 점검
