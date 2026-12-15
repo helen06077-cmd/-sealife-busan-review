@@ -154,6 +154,10 @@ main{max-width:1080px;margin:0 auto;padding:18px 16px 60px}
 .note{font-size:12.5px;color:var(--muted);margin:0}
 .msg{font-size:13px;font-weight:700;color:var(--ink);min-height:1.2em}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ai-box{padding:12px;border:1.5px dashed var(--line);border-radius:12px}
+.ai-box textarea{padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font:inherit;resize:vertical}
+.ai-box .btn:disabled{opacity:.55;cursor:wait}
+.ai-out:empty{display:none}.ai-out b{display:block;margin-top:4px}.ai-out p{margin:4px 0 8px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);padding:11px 16px;border-radius:14px;background:var(--ink);color:var(--cream);font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:min(92vw,520px)}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -331,6 +335,43 @@ async function dbLatest(){                         /* 최신 10건 */
   const {data,error}=await DB.from("trip_posts").select("id,created_at,title,body,route_code").order("created_at",{ascending:false}).limit(10);
   if(error) throw error; return data||[];
 }
+/* ---------- AI 초안 (서버 /api/ai만 부름 · Gemini 키는 브라우저에 없음) ---------- */
+const AI_MAX=300, AI_WAIT=3000;
+const AI_SORRY="지금은 초안을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요. 직접 쓰셔도 그대로 올릴 수 있어요.";
+const aiPlaces=r=>r?r.d.flatMap((d,n)=>d.i.map(x=>({day:n+1,g:d.g,q:x[2]}))).slice(0,40):[];
+function aiShow(head,text){
+  const out=$("#ai-out"); if(!out) return; out.textContent="";
+  if(head){ const b=document.createElement("b"); b.textContent=head; out.appendChild(b); }
+  const p=document.createElement("p"); p.textContent=text; out.appendChild(p);
+  if(head){ const row=document.createElement("div"); row.className="row";
+    [["ai-title","제목에 넣기"],["ai-body","내용에 넣기"]].forEach(([id,lab])=>{ const b=document.createElement("button"); b.type="button"; b.className="btn ghost"; b.id=id; b.textContent=lab; row.appendChild(b); });
+    out.appendChild(row); out.dataset.head=head; out.dataset.text=text; }
+}
+async function aiAsk(btn){
+  const text=$("#ai-text").value.trim();
+  if(!text){ aiShow("","어떤 여행이었는지 한 줄 써 주세요."); $("#ai-text").focus(); return; }
+  if([...text].length>AI_MAX){ aiShow("",`${AI_MAX}자 이하로 써 주세요.`); $("#ai-text").focus(); return; }
+  const places=aiPlaces(dec(ED&&ED.code));
+  if(!places.length){ aiShow("","먼저 ‘붙일 여행 길’에서 일정을 골라 주세요."); $("#e-route").focus(); return; }
+  btn.disabled=true; const label=btn.textContent; btn.textContent="쓰는 중이에요…"; aiShow("","");
+  try{
+    const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,places})});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok&&j.headline&&j.reason) aiShow(j.headline,j.reason);
+    else if(r.status===400&&j.error) aiShow("",j.error+".");
+    else aiShow("",j.reason||AI_SORRY);
+  }catch(err){ aiShow("",AI_SORRY); }
+  btn.textContent=label;
+  setTimeout(()=>{ if(btn.isConnected) btn.disabled=false; },AI_WAIT);   /* 3초 쉬기: 무료 한도(429) 막기 */
+}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("#ai-go,#ai-title,#ai-body"); if(!t||t.disabled) return;
+  if(t.id==="ai-go") return aiAsk(t);
+  const out=$("#ai-out");
+  if(t.id==="ai-title"){ $("#e-title").value=String(out.dataset.head||"").slice(0,60); }
+  else { const p=document.createElement("p"); p.textContent=out.dataset.text||""; $("#e-body").appendChild(p); }
+  draftSoon();
+});
 function cloudCard(p){
   const r=dec(p.route_code), ex=String(p.body||"").replace(/\s+/g," ").trim().slice(0,90);
   const chips=r?`<div class="chips">${tripChips(r).slice(0,3).map(c=>`<span class="chip">${esc(c)}</span>`).join("")}</div>`:"";
@@ -410,6 +451,11 @@ function editView(id,from){
       <input type="file" id="e-img-f" accept="image/*" class="sr"></div>
     <label class="fld"><span>${esc(L("붙일 여행 길","Attach a route"))}</span><select id="e-route">${routeOptions(code).map(([v,n])=>`<option value="${esc(v)}"${v===code?" selected":""}>${esc(n)}</option>`).join("")}</select></label>
     <div id="e-rprev">${routeCard(dec(code),null)}</div>
+    ${LANG==="ko"?`<div class="fld ai-box"><label for="ai-text"><span>${esc("✨ AI 초안 받기 (붙인 여행 길 + 한 줄 메모)")}</span></label>
+      <textarea id="ai-text" maxlength="${AI_MAX}" rows="2" placeholder="예: 엄마랑 둘이 바다 보며 천천히 걸었어요"></textarea>
+      <p class="note">외부 AI(Gemini)로 보내니 이름 · 전화번호는 쓰지 마세요. 메모는 저장하지 않아요. ${AI_MAX}자까지.</p>
+      <button type="button" class="btn" id="ai-go">초안 받기</button>
+      <div id="ai-out" class="ai-out" aria-live="polite"></div></div>`:""}
     <label class="fld"><span>${esc(L("별명 (실명·연락처는 쓰지 마세요)","Nickname (no real names or contacts)"))}</span><input type="text" id="e-nick" maxlength="20" value="${esc((p&&p.nick)||get(K.nick,""))}"></label>
     <p class="note">${esc(L("사진은 올리기 전에 이 브라우저에서 작게 줄여요. 다른 사람 얼굴이나 개인정보가 나온 사진은 올리지 말아 주세요.","Photos are shrunk in your browser before saving. Please don't post photos showing other people's faces or personal details."))}</p>
     <p class="msg" id="e-msg" role="alert"></p>

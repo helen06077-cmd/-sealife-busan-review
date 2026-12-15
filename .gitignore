@@ -7,3 +7,8 @@ sunghan/busan-routes_초안_v24.html
 
 # 어데GO 기록장 Supabase 설정 (공개 키도 GitHub에 올리지 않음 · CLAUDE.md)
 hyebeen/mvp-v2/config.js
+
+# 환경 변수 파일(키·비밀번호) · 본보기는 hyebeen/mvp-v2/.env.example
+.env
+.env.local
+.vercel
