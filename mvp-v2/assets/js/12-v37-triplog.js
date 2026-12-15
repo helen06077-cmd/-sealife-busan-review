@@ -801,7 +801,7 @@ Feel free to borrow the route below!`};
   }
   dlg.addEventListener("change",e=>{ if(e.target.id==="cy53-surf"&&e.target.value){ bFilter=e.target.value; view="board"; shareI=-1; posts=null; paint(); const t=dlg.querySelector('[data-tl="tab"][data-v="board"]'); if(t) t.focus(); return; }
     if(e.target.id==="tl51-f"){ bFilter=e.target.value; paint(); const f=$("tl51-f"); if(f) f.focus(); } });
-  window.ADG_TRIP={remember,apply,dec};
+  window.ADG_TRIP={remember,apply,dec,now:recNow};
   dlg.addEventListener("close",()=>{ document.documentElement.classList.remove("tl-page-on"); postSel=null;
     if(closingByPop){ closingByPop=false; return; }
     try{ const st=history.state; if(st&&st.tlPage) history.go(st.tlPost?-2:-1); }catch(e){} });

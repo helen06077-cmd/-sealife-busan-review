@@ -1,0 +1,103 @@
+/* 어데GO · 추천 이유 쓰기 (Vercel 서버리스 함수, 주소 /api/ai)
+   - Gemini 키는 Vercel 환경변수 GEMINI_API_KEY에만 둔다. 이 파일 · HTML · 브라우저 JS · git에 적지 않는다.
+   - 브라우저는 Gemini를 직접 부르지 않고 이 함수만 부른다.
+   - 손님 메모와 장소 목록은 저장하지 않는다(로그에도 남기지 않는다). */
+
+const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";   // 쓸 모델 [확인 필요]
+const MAX_TEXT = 300;       // 메모 글자 수 상한
+const MAX_PLACES = 40;      // 장소 개수 상한
+const MAX_NAME = 60;        // 장소 이름 · 시각 글자 수 상한
+
+/* 22일차 브랜드 톤: .claude/skills/adego-writing/SKILL.md */
+const BANNED = ["최고", "1위", "꼭 가야 할", "인생 명소", "붐벼요", "붐비", "한산", "지금 가면", "다녀가요", "방문객", "계단 없는", "평지", "휠체어로 편한", "탄소"];
+const SYSTEM = [
+  "너는 부산 여행 앱 '어데GO'의 안내자다. 손님은 부산 밖에서 온 여행자이고, 차 없이 다닌다.",
+  "다정한 존댓말과 짧은 문장으로 쓴다. 들뜬 광고 말투는 쓰지 않는다.",
+  "받은 장소 이름과 시각만 쓴다. 목록에 없는 장소, 요금, 운영 시간, 숫자는 지어내지 않는다.",
+  "이동 시간을 말하면 '(추정)'을 붙인다. 붐빔, 방문객 수, 계단 · 평지 여부는 말하지 않는다.",
+  "다음 말은 절대 쓰지 않는다: " + BANNED.join(", ") + ".",
+  "손님 메모에 이름 · 전화번호 같은 개인정보가 있어도 답에 옮기지 않는다.",
+  "headline은 40자 이하 한 문장, reason은 300자 이하 3~4문장으로, 이 일정이 손님 메모에 맞는 까닭을 쓴다."
+].join("\n");
+
+const FALLBACK = "지금은 추천 이유를 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.";
+const fail = (res, code, message) => res.status(code).json({ error: message });
+const soft = res => res.status(200).json({ fallback: true, headline: "", reason: FALLBACK });
+
+function readInput(body) {
+  if (!body || typeof body !== "object") return { err: "내용을 입력해 주세요" };
+  const text = typeof body.text === "string" ? body.text.trim() : "";
+  if (!text) return { err: "내용을 입력해 주세요" };
+  if ([...text].length > MAX_TEXT) return { err: `${MAX_TEXT}자 이하로 써 주세요` };
+  const raw = Array.isArray(body.places) ? body.places : [];
+  if (raw.length > MAX_PLACES) return { err: "장소가 너무 많아요" };
+  const places = raw
+    .filter(p => p && typeof p.q === "string" && p.q.trim())
+    .map(p => ({
+      day: Number.isInteger(p.day) && p.day >= 1 && p.day <= 10 ? p.day : 1,
+      t: typeof p.t === "string" ? p.t.trim().slice(0, MAX_NAME) : "",
+      q: p.q.trim().slice(0, MAX_NAME)
+    }));
+  if (!places.length) return { err: "먼저 일정을 만들어 주세요" };
+  return { text, places };
+}
+
+async function askGemini(key, text, places) {
+  const list = places.map(p => `${p.day}일차 ${p.t} ${p.q}`.replace(/\s+/g, " ").trim()).join("\n");
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: SYSTEM }] },
+      contents: [{ role: "user", parts: [{ text: `손님 메모: ${text}\n\n일정(이 목록 밖의 장소는 쓰지 마세요):\n${list}` }] }],
+      generationConfig: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: "OBJECT",
+          properties: { headline: { type: "STRING" }, reason: { type: "STRING" } },
+          required: ["headline", "reason"]
+        },
+        temperature: 0.4,
+        maxOutputTokens: 600
+      }
+    }),
+    signal: AbortSignal.timeout(15000)
+  });
+  if (!r.ok) return { status: r.status };
+  const data = await r.json();
+  const out = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "";
+  try {
+    const j = JSON.parse(out);
+    const headline = typeof j.headline === "string" ? j.headline.trim() : "";
+    const reason = typeof j.reason === "string" ? j.reason.trim() : "";
+    if (!headline || !reason || [...headline].length > 40 || [...reason].length > 300) return { status: 0 };
+    if (BANNED.some(w => headline.includes(w) || reason.includes(w))) return { status: 0 };
+    return { headline, reason };
+  } catch {
+    return { status: 0 };
+  }
+}
+
+module.exports = async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  if (req.method !== "POST") { res.setHeader("Allow", "POST"); return fail(res, 405, "POST로만 부를 수 있어요"); }
+
+  let body = req.body;
+  if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = null; } }
+  const input = readInput(body);
+  if (input.err) return fail(res, 400, input.err);
+
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return fail(res, 500, "AI 준비 중이에요");
+
+  /* 한 번 더 부르는 것은 답이 규칙에 어긋날 때만. 429(한도 초과)는 바로 대체 문구로 */
+  for (let n = 0; n < 2; n++) {
+    let got;
+    try { got = await askGemini(key, input.text, input.places); }
+    catch { got = { status: 0 }; }
+    if (got.headline) return res.status(200).json({ headline: got.headline, reason: got.reason });
+    console.error("ai: gemini status", got.status);   // 키 · 메모는 남기지 않는다
+    if (got.status === 429 || got.status >= 400) break;
+  }
+  return soft(res);
+};

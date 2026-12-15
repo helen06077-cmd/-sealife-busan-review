@@ -78,11 +78,15 @@ s = swap(s, "function resultModel(){\n  try{", "function resultModel(){\n  if(/[
 # 4. 여행 기록: 앱 안 기록장과 DB 연결을 끄고 board/로 잇는다
 s = swap_re(s, r'const SUPA=\{url:"[^"]+",key:"[^"]+"\};', 'const SUPA={url:"",key:""};   /* 팀 MVP v2: DB 없음. 기록장은 board/ */')
 s = swap_re(s, r"const SRV=[^\n;]*;", "const SRV=false;")
-s = swap(s, '$("triplog-btn").addEventListener("click",open);', 'window.ADG_TRIP={remember,apply,dec};')
+s = swap(s, '$("triplog-btn").addEventListener("click",open);', 'window.ADG_TRIP={remember,apply,dec,now:recNow};')
 s = swap_re(s, r"\n  fromHash\(\);[^\n]*", "")
 s = swap_re(s, r'<script type="text/plain" id="h2c-src">(?:(?!</script>).){100000,}?</script>\n?', "")   # 앱 안 기록장의 그림 공유에만 쓰던 것
 s = swap(s, "window.appBack=()=>{", "window.ADG_STEP=wzGo;\nwindow.appBack=()=>{")
-s = swap(s, '"移動時間は目安です")}</p>`;\n}', '"移動時間は目安です")}</p><button type="button" class="a-res-more" data-team="log">📒 ${M("여행 기록장에 남기기","Save to Trip Board","保存到旅行记录","旅の記録に残す")}</button>`;\n}')
+s = swap(s, '"移動時間は目安です")}</p>`;\n}', '"移動時間は目安です")}</p><button type="button" class="a-res-more" data-team="log">📒 ${M("여행 기록장에 남기기","Save to Trip Board","保存到旅行记录","旅の記録に残す")}</button>'
+         '<div class="a-ai" data-team="ai-box"><label class="a-ai-l" for="a-ai-text">✨ ${M("이 일정, 왜 나에게 맞을까요?","Why does this plan suit me?","这个行程为什么适合我？","この旅程が合う理由")}</label>'
+         '<textarea id="a-ai-text" maxlength="300" rows="2" placeholder="${M("예: 부모님이랑 많이 걷지 않고 싶어요","e.g. Traveling with parents, not too much walking","例：和父母一起，不想走太多路","例：両親と一緒で、あまり歩きたくない")}"></textarea>'
+         '<small class="a-ai-n">${M("외부 AI로 보내니 이름 · 전화번호는 쓰지 마세요","This goes to an external AI. Please do not write names or phone numbers.","内容会发送给外部 AI，请不要写姓名或电话号码。","外部AIに送ります。名前や電話番号は書かないでください。")}</small>'
+         '<button type="button" class="a-res-more" data-team="ai">${M("추천 이유 보기","See why","查看推荐理由","おすすめの理由を見る")}</button><div class="a-ai-out" aria-live="polite"></div></div>`;\n}')
 i = s.rindex("</body>")
 s = s[:i] + f'<script id="team">\n{TEAM.read_text(encoding="utf8")}</script>\n' + s[i:]
 
@@ -131,5 +135,7 @@ def jwt_role(t):
 if re.search(r"sb_secret_[A-Za-z0-9]", every) or any(jwt_role(t) == "service_role" for t in re.findall(r"eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+", every)):
     bad.append("비밀 키(secret · service_role)가 있음")
 if any(f.stat().st_size > 10_000_000 for f in files): bad.append("10MB 넘는 파일이 있음")
+# Gemini 키는 Vercel 환경변수에만 (api/ai.js는 process.env로 읽음)
+if re.search(r"AIza[0-9A-Za-z_-]{20,}", every) or re.search(r"GEMINI_API_KEY\s*[:=]\s*[\"']\w", every): bad.append("Gemini 키 값이 있음")
 print(f"index.html {size/1000:.0f}KB, 스크립트 {no}개, 그림 · 글꼴 {len(used)}개, 모두 {sum(f.stat().st_size for f in files)/1e6:.1f}MB")
 if bad: sys.exit("[멈춤] " + " · ".join(bad))
