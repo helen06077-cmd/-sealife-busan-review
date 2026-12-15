@@ -1,6 +1,7 @@
 /* 어데GO 여행 기록장 · Supabase 연결 (sunghan/spec/data-security-spec.md · supabase/schema.sql)
    build.py가 board/assets/db.js로 복사하고 기록장에 붙인다. 손으로 고친 board/ 파일은 다음 빌드에 지워진다.
    - 설정은 ../config.js의 window.ADG_DB={url,key}만 쓴다. 공개 키(publishable · anon)만 받는다.
+   - 연결은 @supabase/supabase-js(jsDelivr CDN, 2.120.0 고정 · integrity 검사). config.js가 비어 있으면 불러오지 않는다.
    - 저장: 새 글을 올릴 때 trip_posts에 1건(title · body 글자만 · trip_code 또는 null)
    - 조회: '전체 글' 목록 위에 최신 10건 */
 (function(){
@@ -17,8 +18,22 @@ if(!ON&&!secret) console.info("[어데GO DB] config.js 설정이 비어 있어 �
 let LANG="ko"; try{ const s=JSON.parse(localStorage.getItem("routeState")||"null"); if(s&&s.lang&&s.lang!=="ko") LANG="en"; }catch(e){}
 const L=(ko,en)=>LANG==="ko"?ko:en;
 function toast(m){ const t=document.getElementById("toast"); if(!t) return; t.textContent=m; t.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove("on"),3500); }
-function headers(extra){ const h={apikey:KEY,"Content-Type":"application/json"}; if(isJwt(KEY)) h.Authorization="Bearer "+KEY; return Object.assign(h,extra||{}); }
-const API=BASE+"/rest/v1/trip_posts";
+/* supabase-js는 처음 쓸 때 한 번만 불러온다 */
+const SDK={src:"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js",
+  integrity:"sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"};
+let clientP=null;
+function client(){
+  if(!clientP) clientP=new Promise((ok,no)=>{
+    const make=()=>ok(window.supabase.createClient(BASE,KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}));
+    if(window.supabase&&window.supabase.createClient) return make();
+    const sc=document.createElement("script"); sc.src=SDK.src; sc.integrity=SDK.integrity; sc.crossOrigin="anonymous";
+    sc.onload=()=>window.supabase&&window.supabase.createClient?make():no(new Error("supabase-js 없음"));
+    sc.onerror=()=>no(new Error("supabase-js를 불러오지 못함"));
+    document.head.appendChild(sc);
+  }).catch(e=>{ clientP=null; throw e; });
+  return clientP;
+}
+const TABLE="trip_posts";
 
 /* 저장 1건. 화면에서 300자를 먼저 막고, DB check · RLS가 한 번 더 막는다 */
 async function save(p){
@@ -29,12 +44,12 @@ async function save(p){
   if(!body){ setTimeout(()=>toast(L("본문 글자가 없어 '모두의 기록'에는 올리지 않았어요","No text, so it wasn't shared to Everyone's posts")),1200); return false; }
   if(body.length>MAX) return false;
   try{
-    const r=await fetch(API,{method:"POST",headers:headers({Prefer:"return=minimal"}),body:JSON.stringify({title,body,trip_code})});
-    if(!r.ok) throw new Error(r.status+" "+(await r.text()).slice(0,200));
+    const {error}=await (await client()).from(TABLE).insert({title,body,trip_code});
+    if(error) throw error;
     setTimeout(()=>toast(L("'모두의 기록'에도 올렸어요","Also shared to Everyone's posts")),1200);
     return true;
   }catch(e){
-    console.error("[어데GO DB] 저장 실패",e);
+    console.error("[어데GO DB] 저장 실패",(e&&e.message)||e);
     setTimeout(()=>toast(L("'모두의 기록'에는 올리지 못했어요. 이 브라우저에는 남았어요","Couldn't share it. It's still saved in this browser")),1200);
     return false;
   }
@@ -50,9 +65,9 @@ async function list(hash){
   const note=el("p","note",L("불러오는 중…","Loading…"));
   sec.append(h,note); nav.after(sec);
   try{
-    const r=await fetch(API+"?select=id,created_at,title,body,trip_code&order=created_at.desc&limit=10",{headers:headers()});
-    if(!r.ok) throw new Error(r.status+" "+(await r.text()).slice(0,200));
-    const rows=await r.json(); if(!sec.isConnected) return;
+    const {data,error}=await (await client()).from(TABLE).select("id,created_at,title,body,trip_code").order("created_at",{ascending:false}).limit(10);
+    if(error) throw error;
+    const rows=data||[]; if(!sec.isConnected) return;
     if(!rows.length){ note.textContent=L("아직 모두의 기록이 없어요. 첫 글을 올려 보세요!","No shared posts yet."); return; }
     note.remove();
     const ul=el("ul","grid");
@@ -61,7 +76,7 @@ async function list(hash){
       li.append(cb); ul.append(li); });
     sec.append(ul);
   }catch(e){
-    console.error("[어데GO DB] 조회 실패",e);
+    console.error("[어데GO DB] 조회 실패",(e&&e.message)||e);
     if(sec.isConnected) note.textContent=L("모두의 기록을 불러오지 못했어요.","Couldn't load Everyone's posts.");
   }
 }
