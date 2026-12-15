@@ -2,7 +2,7 @@
    build.py가 board/assets/db.js로 복사하고 기록장에 붙인다. 손으로 고친 board/ 파일은 다음 빌드에 지워진다.
    - 설정은 ../config.js의 window.ADG_DB={url,key}만 쓴다. 공개 키(publishable · anon)만 받는다.
    - 연결은 @supabase/supabase-js(jsDelivr CDN, 2.120.0 고정 · integrity 검사). config.js가 비어 있으면 불러오지 않는다.
-   - 저장: 새 글을 올릴 때 trip_posts에 1건(title · body 글자만 · trip_code 또는 null)
+   - 저장: 새 글을 올릴 때, 앱 결과 화면의 '이 추천 저장'(tools/team.js)을 누를 때 trip_posts에 1건(title · body 글자만 · trip_code 또는 null)
    - 조회: '전체 글' 목록 위에 최신 20건(N). 저장에 성공하면 열린 목록을 바로 다시 불러온다 */
 (function(){
 "use strict";
@@ -40,22 +40,23 @@ function client(){
 const TABLE="trip_posts";
 
 /* 저장 1건. 화면에서 300자를 먼저 막고, DB check · RLS가 한 번 더 막는다 */
-async function save(p){
+async function save(p,opt){
+  const quiet=!!(opt&&opt.quiet);   // 앱 결과 화면은 자기 칸에 안내를 띄운다
   if(!ON) return false;
   const title=String(p.title||"").trim(), body=String(p.body||"").trim();
   const code=String(p.trip_code||""), trip_code=code.length<=CMAX&&CODE.test(code)?code:null;   // 너무 길면 일정 없이 글만 올린다
   if(!title||title.length>TMAX) return false;
-  if(!body){ setTimeout(()=>toast(L("본문 글자가 없어 '모두의 기록'에는 올리지 않았어요","No text, so it wasn't shared to Everyone's posts")),1200); return false; }
+  if(!body){ if(!quiet) setTimeout(()=>toast(L("본문 글자가 없어 '모두의 기록'에는 올리지 않았어요","No text, so it wasn't shared to Everyone's posts")),1200); return false; }
   if(body.length>MAX) return false;
   try{
     const {error}=await limit((await client()).from(TABLE).insert({title,body,trip_code}));
     if(error) throw error;
-    setTimeout(()=>toast(L("'모두의 기록'에도 올렸어요","Also shared to Everyone's posts")),1200);
+    if(!quiet) setTimeout(()=>toast(L("'모두의 기록'에도 올렸어요","Also shared to Everyone's posts")),1200);
     if(document.querySelector("section.dbx")) list("");   // 목록이 열려 있으면 바로 갱신
     return true;
   }catch(e){
     console.error("[어데GO DB] 저장 실패"); console.error(e);
-    setTimeout(()=>toast(L("'모두의 기록'에는 올리지 못했어요. 이 브라우저에는 남았어요","Couldn't share it. It's still saved in this browser")),1200);
+    if(!quiet) setTimeout(()=>toast(L("'모두의 기록'에는 올리지 못했어요. 이 브라우저에는 남았어요","Couldn't share it. It's still saved in this browser")),1200);
     return false;
   }
 }

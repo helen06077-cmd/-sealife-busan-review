@@ -78,7 +78,7 @@ s = swap(s, "function resultModel(){\n  try{", "function resultModel(){\n  if(/[
 # 4. 여행 기록: 앱 안 기록장과 DB 연결을 끄고 board/로 잇는다
 s = swap_re(s, r'const SUPA=\{url:"[^"]+",key:"[^"]+"\};', 'const SUPA={url:"",key:""};   /* 팀 MVP v2: DB 없음. 기록장은 board/ */')
 s = swap_re(s, r"const SRV=[^\n;]*;", "const SRV=false;")
-s = swap(s, '$("triplog-btn").addEventListener("click",open);', 'window.ADG_TRIP={remember,apply,dec,now:recNow};')
+s = swap(s, '$("triplog-btn").addEventListener("click",open);', 'window.ADG_TRIP={remember,apply,dec,enc,now:recNow};')
 s = swap_re(s, r"\n  fromHash\(\);[^\n]*", "")
 s = swap_re(s, r'<script type="text/plain" id="h2c-src">(?:(?!</script>).){100000,}?</script>\n?', "")   # 앱 안 기록장의 그림 공유에만 쓰던 것
 s = swap(s, "window.appBack=()=>{", "window.ADG_STEP=wzGo;\nwindow.appBack=()=>{")
@@ -88,7 +88,8 @@ s = swap(s, '"移動時間は目安です")}</p>`;\n}', '"移動時間は目安�
          '<small class="a-ai-n">${M("외부 AI로 보내니 이름 · 전화번호는 쓰지 마세요","This goes to an external AI. Please do not write names or phone numbers.","内容会发送给外部 AI，请不要写姓名或电话号码。","外部AIに送ります。名前や電話番号は書かないでください。")}</small>'
          '<button type="button" class="a-res-more" data-team="ai">${M("추천 이유 보기","See why","查看推荐理由","おすすめの理由を見る")}</button><div class="a-ai-out" aria-live="polite"></div></div>`;\n}')
 i = s.rindex("</body>")
-s = s[:i] + f'<script id="team">\n{TEAM.read_text(encoding="utf8")}</script>\n' + s[i:]
+# 결과 화면의 '이 추천 저장'도 기록장과 같은 db.js · config.js로 trip_posts에 저장한다
+s = s[:i] + '<script src="config.js"></script>\n<script src="assets/db.js"></script>\n' + f'<script id="team">\n{TEAM.read_text(encoding="utf8")}</script>\n' + s[i:]
 
 # 큰 스크립트를 파일로. 주석과 <style> 안 글은 건너뛰도록 앞에서부터 차례로 읽는다
 no = 0
@@ -110,6 +111,7 @@ b = swap_re(b, r"/\* 돌아갈 앱:[^\n]*\nconst APP_DEFAULT=[^\n]*\nconst APP_U
 b = swap(b, '<meta charset="utf-8">', '<meta charset="utf-8">\n<link rel="icon" href="data:,">')
 # 기록장 → Supabase trip_posts: 새 글 1건 저장 + '전체 글' 위에 최신 20건 (supabase/schema.sql)
 shutil.copy2(DB, OUT / "board/assets/db.js")
+shutil.copy2(DB, OUT / "assets/db.js")
 b = swap(b, '<script src="./assets/test-posts.js"></script>', '<script src="../config.js"></script>\n<script src="./assets/db.js"></script>\n<script src="./assets/test-posts.js"></script>')
 b = swap(b, '$("#app").innerHTML=html; window.scrollTo(0,0);', '$("#app").innerHTML=html; window.scrollTo(0,0); if(window.ADG_DBX) ADG_DBX.list(h);')
 b = swap(b, '    const r=dec(ED.code), all=loadPosts(), now=new Date().toISOString();',
