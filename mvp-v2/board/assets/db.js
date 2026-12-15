@@ -19,6 +19,8 @@ const L=(ko,en)=>LANG==="ko"?ko:en;
 function toast(m){ const t=document.getElementById("toast"); if(!t) return; t.textContent=m; t.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove("on"),3500); }
 function headers(extra){ const h={apikey:KEY,"Content-Type":"application/json"}; if(isJwt(KEY)) h.Authorization="Bearer "+KEY; return Object.assign(h,extra||{}); }
 const API=BASE+"/rest/v1/trip_posts";
+/* 네트워크가 멈춰도 10초 뒤 catch로 넘어가 안내 문구를 보인다(오래된 브라우저는 시간 제한 없이 그대로) */
+const TIMEOUT=10000, signal=()=>(window.AbortSignal&&AbortSignal.timeout?AbortSignal.timeout(TIMEOUT):undefined);
 
 /* 저장 1건. 화면에서 300자를 먼저 막고, DB check · RLS가 한 번 더 막는다 */
 async function save(p){
@@ -29,7 +31,7 @@ async function save(p){
   if(!body){ setTimeout(()=>toast(L("본문 글자가 없어 '모두의 기록'에는 올리지 않았어요","No text, so it wasn't shared to Everyone's posts")),1200); return false; }
   if(body.length>MAX) return false;
   try{
-    const r=await fetch(API,{method:"POST",headers:headers({Prefer:"return=minimal"}),body:JSON.stringify({title,body,trip_code})});
+    const r=await fetch(API,{method:"POST",headers:headers({Prefer:"return=minimal"}),body:JSON.stringify({title,body,trip_code}),signal:signal()});
     if(!r.ok) throw new Error(r.status+" "+(await r.text()).slice(0,200));
     setTimeout(()=>toast(L("'모두의 기록'에도 올렸어요","Also shared to Everyone's posts")),1200);
     return true;
@@ -50,7 +52,7 @@ async function list(hash){
   const note=el("p","note",L("불러오는 중…","Loading…"));
   sec.append(h,note); nav.after(sec);
   try{
-    const r=await fetch(API+"?select=id,created_at,title,body,trip_code&order=created_at.desc&limit=10",{headers:headers()});
+    const r=await fetch(API+"?select=id,created_at,title,body,trip_code&order=created_at.desc&limit=10",{headers:headers(),signal:signal()});
     if(!r.ok) throw new Error(r.status+" "+(await r.text()).slice(0,200));
     const rows=await r.json(); if(!sec.isConnected) return;
     if(!rows.length){ note.textContent=L("아직 모두의 기록이 없어요. 첫 글을 올려 보세요!","No shared posts yet."); return; }
