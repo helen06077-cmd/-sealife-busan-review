@@ -7,7 +7,7 @@
 (function(){
 "use strict";
 const C=window.ADG_DB||{}, BASE=String(C.url||"").trim().replace(/\/+$/,""), KEY=String(C.key||"").trim();
-const MAX=300, TMAX=60, CODE=/^AGO1:[A-Za-z0-9_-]+$/;
+const MAX=300, TMAX=60, CODE=/^AGO1:[A-Za-z0-9_-]+$/, CMAX=40000;   // CMAX = supabase/schema.sql trip_code 길이 상한
 const isJwt=k=>/^eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+$/.test(k);
 function role(k){ try{ let p=k.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"); while(p.length%4) p+="="; return JSON.parse(atob(p)).role||""; }catch(e){ return ""; } }
 const secret=/^sb_secret_/.test(KEY)||(isJwt(KEY)&&role(KEY)==="service_role");
@@ -18,7 +18,10 @@ if(!ON&&!secret) console.info("[어데GO DB] config.js 설정이 비어 있어 �
 let LANG="ko"; try{ const s=JSON.parse(localStorage.getItem("routeState")||"null"); if(s&&s.lang&&s.lang!=="ko") LANG="en"; }catch(e){}
 const L=(ko,en)=>LANG==="ko"?ko:en;
 function toast(m){ const t=document.getElementById("toast"); if(!t) return; t.textContent=m; t.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove("on"),3500); }
-/* supabase-js는 처음 쓸 때 한 번만 불러온다 */
+/* 네트워크가 멈춰도 10초 뒤 catch로 넘어가 안내 문구를 보인다(오래된 브라우저는 시간 제한 없이 그대로) */
+const TIMEOUT=10000, signal=()=>(window.AbortSignal&&AbortSignal.timeout?AbortSignal.timeout(TIMEOUT):undefined);
+const limit=q=>{ const s=signal(); return s?q.abortSignal(s):q; };
+/* supabase-js는 처음 쓸 때 한 번만 불러온다(10초 안에 못 받으면 실패로 본다) */
 const SDK={src:"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js",
   integrity:"sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"};
 let clientP=null;
@@ -26,9 +29,10 @@ function client(){
   if(!clientP) clientP=new Promise((ok,no)=>{
     const make=()=>ok(window.supabase.createClient(BASE,KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}));
     if(window.supabase&&window.supabase.createClient) return make();
+    const tm=setTimeout(()=>no(new Error("supabase-js 시간 초과")),TIMEOUT);
     const sc=document.createElement("script"); sc.src=SDK.src; sc.integrity=SDK.integrity; sc.crossOrigin="anonymous";
-    sc.onload=()=>window.supabase&&window.supabase.createClient?make():no(new Error("supabase-js 없음"));
-    sc.onerror=()=>no(new Error("supabase-js를 불러오지 못함"));
+    sc.onload=()=>{ clearTimeout(tm); window.supabase&&window.supabase.createClient?make():no(new Error("supabase-js 없음")); };
+    sc.onerror=()=>{ clearTimeout(tm); no(new Error("supabase-js를 불러오지 못함")); };
     document.head.appendChild(sc);
   }).catch(e=>{ clientP=null; throw e; });
   return clientP;
@@ -39,12 +43,12 @@ const TABLE="trip_posts";
 async function save(p){
   if(!ON) return false;
   const title=String(p.title||"").trim(), body=String(p.body||"").trim();
-  const trip_code=CODE.test(String(p.trip_code||""))?p.trip_code:null;
+  const code=String(p.trip_code||""), trip_code=code.length<=CMAX&&CODE.test(code)?code:null;   // 너무 길면 일정 없이 글만 올린다
   if(!title||title.length>TMAX) return false;
   if(!body){ setTimeout(()=>toast(L("본문 글자가 없어 '모두의 기록'에는 올리지 않았어요","No text, so it wasn't shared to Everyone's posts")),1200); return false; }
   if(body.length>MAX) return false;
   try{
-    const {error}=await (await client()).from(TABLE).insert({title,body,trip_code});
+    const {error}=await limit((await client()).from(TABLE).insert({title,body,trip_code}));
     if(error) throw error;
     setTimeout(()=>toast(L("'모두의 기록'에도 올렸어요","Also shared to Everyone's posts")),1200);
     return true;
@@ -65,7 +69,7 @@ async function list(hash){
   const note=el("p","note",L("불러오는 중…","Loading…"));
   sec.append(h,note); nav.after(sec);
   try{
-    const {data,error}=await (await client()).from(TABLE).select("id,created_at,title,body,trip_code").order("created_at",{ascending:false}).limit(10);
+    const {data,error}=await limit((await client()).from(TABLE).select("id,created_at,title,body,trip_code").order("created_at",{ascending:false}).limit(10));
     if(error) throw error;
     const rows=data||[]; if(!sec.isConnected) return;
     if(!rows.length){ note.textContent=L("아직 모두의 기록이 없어요. 첫 글을 올려 보세요!","No shared posts yet."); return; }
