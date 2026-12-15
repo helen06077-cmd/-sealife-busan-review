@@ -43,5 +43,15 @@
   - `AbortSignal.timeout`이 없는 오래된 브라우저는 예전처럼 시간 제한 없이 동작
   - `build.py`를 다시 돌려 `assets/js/30-team.js`, `board/assets/db.js`에 반영
   - 확인: 가짜 Gemini로 `api/ai.js` 실행 — 정상 200(1회), 429 · 500 대체 문구(1회), 규칙 위반 뒤 재시도 성공(2회), 시간 초과 대체 문구(1회 · 15초, 고치기 전에는 2회 · 약 30초)
-  - 남은 보통 3건: `/api/ai` 호출 제한 · Origin 확인, anon insert 횟수 제한, `trip_code` 길이 상한
+- 추가 수정 2(사용자 요청, 남은 보통 3건)
+  - `/api/ai` 출처 확인: 브라우저가 보낸 Origin이 배포 주소(host)와 다르거나 없으면 403(`api/ai.js` `sameOrigin`)
+  - `/api/ai` 호출 수 제한: 1분에 IP당 6회, 서버 인스턴스 전체 60회, 넘으면 429(`api/ai.js` `tooMany`). IP는 해시로만 메모리에 1분 두고 저장 · 로그하지 않음. 화면은 403 · 429 때 "잠시 뒤 다시 눌러 주세요"
+    - 한계: Vercel 인스턴스마다 따로 세고 새로 뜨면 비어서 완전한 제한은 아님. 완전하게 하려면 Vercel KV · Upstash 같은 공용 저장소가 필요(팀 결정)
+  - 기록장 스팸 막기: insert 전 트리거 `trip_posts_limit` — 같은 제목 · 본문을 10분 안에 다시 올리면, 또는 1분에 전체 글이 20건을 넘으면 막음. 사람 구분 없이 글 내용 · 시각만 봄(IP 저장 안 함)
+    - 한계: 스팸이 몰리면 일반 사용자도 1분 동안 못 올림(화면은 기존 "올리지 못했어요. 이 브라우저에는 남았어요" 안내)
+  - `trip_code` 길이 상한 40000자: 표 check와 쓰기 정책 둘 다(`supabase/schema.sql`). 10일 × 16곳 일정을 담는 길이(추정). 화면도 넘으면 일정 없이 글만 올림(`tools/db.js` `CMAX`)
+  - 이미 만든 DB용 덧붙이기 파일: `supabase/2026-12-15-limits.sql` — **Supabase SQL Editor에서 한 번 실행해야 반영됨**(여러 번 실행해도 같음)
+  - 확인
+    - `api/ai.js`: Origin 없음 · 다른 사이트 · 잘못된 값 403, 같은 IP 7번째 429, 다른 IP · localhost 200
+    - SQL: PGlite(Postgres 17 WebAssembly)로 새 schema.sql, 예전 schema + 덧붙이기, 덧붙이기 두 번 모두 실행 — 보통 글 저장, 같은 글 다시 막힘, 3만 자 코드 저장, 4만 1자 코드 막힘, 1분 21번째 막힘, anon이 트리거 함수 직접 호출 막힘
 - 보통 항목을 고칠 때: `assets/js/30-team.js`, `board/assets/db.js`는 빌드 결과물이므로 `mvp-v2/tools/team.js`, `mvp-v2/tools/db.js`를 고친 뒤 `build.py`를 다시 돌림. `schema.sql`을 바꾸면 Supabase SQL Editor에서도 실행해야 반영됨

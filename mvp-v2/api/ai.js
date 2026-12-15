@@ -3,6 +3,7 @@
    - 브라우저는 Gemini를 직접 부르지 않고 이 함수만 부른다.
    - 손님 메모와 장소 목록은 저장하지 않는다(로그에도 남기지 않는다). */
 
+const crypto = require("crypto");
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";   // 2026-12-15 실제 호출로 확인 (gemini-2.5-flash는 새 사용자에게 404)
 const MAX_TEXT = 300;       // 메모 글자 수 상한
 const MAX_PLACES = 40;      // 장소 개수 상한
@@ -23,6 +24,32 @@ const SYSTEM = [
   "손님 메모에 이름 · 전화번호 같은 개인정보가 있어도 답에 옮기지 않는다.",
   "headline은 40자 이하 한 문장, reason은 300자 이하 3~4문장으로, 이 일정이 손님 메모에 맞는 까닭을 쓴다."
 ].join("\n");
+
+/* 앱 화면에서만 부르게: 브라우저가 보내는 Origin이 이 배포 주소와 같아야 한다.
+   curl처럼 Origin을 꾸밀 수 있는 호출은 아래 호출 수 제한이 한 번 더 막는다 */
+function sameOrigin(req) {
+  const origin = req.headers.origin;
+  const host = req.headers["x-forwarded-host"] || req.headers.host;
+  if (!origin || !host) return false;
+  try { return new URL(origin).host === String(host).split(",")[0].trim(); } catch { return false; }
+}
+
+/* 호출 수 제한: 1분에 주소(IP)당 RATE_IP회, 이 서버 인스턴스 전체 RATE_ALL회.
+   IP는 해시로만 메모리에 1분 두고 저장 · 로그하지 않는다.
+   Vercel은 인스턴스가 여러 개이고 새로 뜨면 비므로 완전한 제한은 아니다(완전하게 하려면 Vercel KV · Upstash 같은 공용 저장소 필요) */
+const RATE_WINDOW = 60000, RATE_IP = 6, RATE_ALL = 60;
+const hits = new Map(); let allHits = [];
+function tooMany(req) {
+  const now = Date.now(), from = now - RATE_WINDOW;
+  const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].trim();
+  const id = crypto.createHash("sha256").update(ip).digest("base64").slice(0, 16);
+  allHits = allHits.filter(t => t > from);
+  const mine = (hits.get(id) || []).filter(t => t > from);
+  for (const [k, v] of hits) if (!v.length || v[v.length - 1] <= from) hits.delete(k);
+  if (mine.length >= RATE_IP || allHits.length >= RATE_ALL) { hits.set(id, mine); return true; }
+  mine.push(now); allHits.push(now); hits.set(id, mine);
+  return false;
+}
 
 const FALLBACK = "지금은 추천 이유를 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.";
 const fail = (res, code, message) => res.status(code).json({ error: message });
@@ -85,6 +112,8 @@ async function askGemini(key, text, places, ms) {
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") { res.setHeader("Allow", "POST"); return fail(res, 405, "POST로만 부를 수 있어요"); }
+  if (!sameOrigin(req)) return fail(res, 403, "어데GO 화면에서만 쓸 수 있어요");
+  if (tooMany(req)) { res.setHeader("Retry-After", "60"); return fail(res, 429, "잠시 뒤 다시 눌러 주세요"); }
 
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = null; } }
