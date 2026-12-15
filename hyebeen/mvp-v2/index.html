@@ -168,6 +168,8 @@ main{max-width:1080px;margin:0 auto;padding:18px 16px 60px}
 <main id="app" tabindex="-1"></main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>  <!-- supabase-js v2 CDN (못 불러오면 미리보기) -->
+<script src="./config.js"></script>      <!-- Supabase URL · Publishable 키 (GitHub에 안 올림 · 없으면 미리보기) -->
 <script src="./assets/test-posts.js"></script>
 <script>
 (function(){
@@ -306,13 +308,41 @@ function nearNote(){
 }
 const demoNote=()=>LIVE?"":`<p class="demo">🧪 ${esc(L("미리보기예요. 서버를 아직 연결하지 않아서 글·좋아요·댓글이 이 브라우저에만 저장돼요.","Preview: not connected to a server yet, so posts, likes and comments stay in this browser."))}</p>`;
 function tabs(cur){
-  const T=[["",L("🌏 전체 글","🌏 All posts")],["mine",L("✍️ 내 글","✍️ My posts")],["scrap",L("⭐ 스크랩","⭐ Scraps")],["trips",L("📒 내 여행","📒 My trips")]];
+  const T=[["",L("🌏 전체 글","🌏 All posts")],["cloud",L("☁️ 모두의 글","☁️ Shared")],["mine",L("✍️ 내 글","✍️ My posts")],["scrap",L("⭐ 스크랩","⭐ Scraps")],["trips",L("📒 내 여행","📒 My trips")]];
   return `<nav class="tabs" aria-label="${esc(L("기록장 메뉴","Board menu"))}">${T.map(([k,n])=>`<a href="#${k}"${k===cur?' aria-current="page"':""}>${esc(n)}</a>`).join("")}</nav>`;
 }
 function card(p){
   const r=dec(p.code), ex=textOf(p.body).slice(0,90), th=THEMES.find(t=>t[0]===p.theme)||THEMES[0];
   const chips=r?`<div class="chips">${tripChips(r).slice(0,3).map(c=>`<span class="chip">${esc(c)}</span>`).join("")}</div>`:"";
   return `<li class="card t-${esc(th[0])}"><a href="#post=${encodeURIComponent(p.id)}"><div class="cv"${p.cover?` style="background-image:url('${p.cover}')"`:""}>${p.cover?"":`<span aria-hidden="true">${th[1]}</span>`}</div><div class="cb">${chips}<h3>${esc(p.title)}</h3>${ex?`<p class="ex">${esc(ex)}</p>`:""}<div class="meta">${esc(p.nick||L("이름 없는 여행자","Anonymous traveller"))} · ${esc(day(p.at))} · ♥ ${p.likes||0} · 💬 ${(p.comments||[]).length}</div></div></a></li>`;
+}
+/* ---------- Supabase (모두의 글) · 설정은 config.js · 공개 키만 · 실패해도 이 브라우저 글은 그대로 ---------- */
+const DB=(()=>{ const c=window.ADEGO_DB||{}; const url=String(c.url||"").replace(/\/+$/,""), key=String(c.key||"");
+  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)||!key||/^sb_secret_/.test(key)) return null;   /* 빈 값 · 자리 표시 · 비밀 키면 연결 안 함 */
+  try{ const p=key.split(".")[1]; if(p&&JSON.parse(atob(p.replace(/-/g,"+").replace(/_/g,"/"))).role==="service_role"){ console.warn("[adego-db] service_role 키는 쓰지 않음"); return null; } }catch(e){}
+  if(!window.supabase||typeof window.supabase.createClient!=="function"){ console.warn("[adego-db] supabase-js CDN을 불러오지 못함"); return null; }
+  return window.supabase.createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}}); })();
+async function dbInsert(title,html,code){          /* 1건 저장: 글자만 3000자까지, 비면 null */
+  const t=textOf(html).slice(0,3000);
+  const {error}=await DB.from("trip_posts").insert({title:title.slice(0,80),body:t||null,route_code:code});
+  if(error) throw error;
+}
+async function dbLatest(){                         /* 최신 10건 */
+  const {data,error}=await DB.from("trip_posts").select("id,created_at,title,body,route_code").order("created_at",{ascending:false}).limit(10);
+  if(error) throw error; return data||[];
+}
+function cloudCard(p){
+  const r=dec(p.route_code), ex=String(p.body||"").replace(/\s+/g," ").trim().slice(0,90);
+  const chips=r?`<div class="chips">${tripChips(r).slice(0,3).map(c=>`<span class="chip">${esc(c)}</span>`).join("")}</div>`:"";
+  return `<li class="card t-sea"><div class="cv"><span aria-hidden="true">☁️</span></div><div class="cb">${chips}<h3>${esc(p.title)}</h3>${ex?`<p class="ex">${esc(ex)}</p>`:""}<div class="meta">${esc(L("이름 없는 여행자","Anonymous traveller"))} · ${esc(day(p.created_at))}</div></div></li>`;
+}
+function cloudView(){
+  const head=`${tabs("cloud")}<p class="note" style="margin-bottom:12px">${esc(L("여행 길을 붙여 올린 글 가운데 최신 10건이에요. 별명 · 사진 · 꾸밈은 올라가지 않아요.","Latest 10 posts with a route. Nicknames, photos and formatting are not uploaded."))}</p>`;
+  if(!DB) return head+`<p class="empty">${esc(L("아직 DB에 연결하지 않았어요. config.js에 Supabase 주소와 공개 키를 넣어 주세요.","Not connected to the database yet (config.js)."))}</p>`;
+  dbLatest().then(a=>{ if(location.hash!=="#cloud") return; const box=$("#cloud-list"); if(!box) return;
+    box.innerHTML=a.length?`<ul class="grid">${a.map(cloudCard).join("")}</ul>`:`<p class="empty">${esc(L("아직 올라온 글이 없어요.","No shared posts yet."))}</p>`; })
+  .catch(err=>{ console.warn("[adego-db] select",err); const box=$("#cloud-list"); if(box) box.innerHTML=`<p class="empty">${esc(L("글을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.","Couldn't load posts. Try again later."))}</p>`; });
+  return head+`<div id="cloud-list"><p class="empty">${esc(L("불러오는 중…","Loading…"))}</p></div>`;
 }
 function listView(kind){
   let a=loadPosts().concat(kind===""?testPosts():[]);
@@ -401,6 +431,7 @@ function route(){
   else if((m=h.match(/^write(?:=(.+))?$/))) html=editView("",m[1]);
   else if(h==="mine"||h==="scrap") html=listView(h);
   else if(h==="trips") html=tripsView();
+  else if(h==="cloud") html=cloudView();
   else html=listView("");
   $("#app").innerHTML=html; window.scrollTo(0,0);
   if(/^(write|edit)/.test(h)) try{ document.execCommand("styleWithCSS",false,true); }catch(e){}
@@ -476,6 +507,9 @@ document.addEventListener("submit",e=>{
     else { id=Date.now().toString(36)+Math.random().toString(36).slice(2,6); all.unshift({id,title,body,nick,theme:ED.theme,cover:ED.cover,code:ED.code,gus:r?r.d.map(d=>d.g):[],at:now,owner:DEV,likes:0,comments:[]}); }
     if(!savePosts(all)) return;
     put(K.nick,nick); if(!ED.id) try{ localStorage.removeItem(K.draft); }catch(err){}
+    if(!ED.id&&DB&&r&&/^AGO1:/.test(ED.code||"")) dbInsert(title,body,ED.code)   /* 새 글 + 여행 길 붙은 글만 DB에 1건 */
+      .then(()=>toast(L("모두의 글에도 올렸어요 ☁️","Also shared ☁️")))
+      .catch(err=>{ console.warn("[adego-db] insert",err); toast(L("모두의 글에는 못 올렸어요. 글은 이 브라우저에 남아 있어요.","Couldn't share; the post stays in this browser.")); });
     toast(ED.id?L("고쳤어요","Saved"):L("기록장에 올렸어요!","Published!")); ED=null; location.hash="#post="+encodeURIComponent(id);
   }
 });
