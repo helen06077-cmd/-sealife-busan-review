@@ -17,6 +17,17 @@ const sentences = t => (t.match(/[.!?。](?=\s|$)/g) || []).length;
 
 /* 22일차 브랜드 톤: .claude/skills/adego-writing/SKILL.md */
 const BANNED = ["최고", "1위", "꼭 가야 할", "인생 명소", "붐벼요", "붐비", "한산", "지금 가면", "다녀가요", "방문객", "계단 없는", "평지", "휠체어로 편한", "탄소"];
+/* 근거 없이 편하다고 하는 말. 우리 자료에는 걷는 길이 편한지, 누구에게 알맞은지가 없다 */
+const CLAIMS = [
+  /(걷|이동하|다니|찾아가)기(에|에도|도|가)?\s*(딱\s*)?(좋|편|쉬|쉽|수월|알맞|적당|적합)/,
+  /편하게|편안하|편한|편해|편합|편리|무리\s*(없|가 없)|부담\s*(없|이 없)|걷기가?\s*적/,
+  /(노약자|어르신|할머니|할아버지|부모님|휠체어|유모차)[^.!?]{0,20}(알맞|적합|적당|안심)/
+];
+/* 휠체어 · 계단을 묻는 메모: 확인한 자료가 없으므로 답은 서버가 정해진 문장으로 붙인다(AI에게 맡기지 않는다) */
+const ACCESS = /휠체어|유모차|계단|경사|오르막|평지|엘리베이터|승강기|거동|목발|지팡이|보행기|배리어\s*프리|무장애|무릎|다리가\s*(불편|아프|아파)|(걷기|걷는\s*(게|것이|걸))가?\s*(힘|어려|불편)|wheelchair|stroller|stairs|step-free/i;
+const ACCESS_NOTE = "계단과 경사가 있는지, 휠체어나 유모차로 다닐 수 있는지는 확인하지 못했어요.";
+const ACCESS_FIT = /알맞|맞춘|맞춤|맞는|맞게|적합|적당|안심|걱정|추천|좋은 곳|좋습니다|좋아요|(갈|다닐|이동할|둘러볼) 수 있|대중교통/;   // 이런 메모에는 '알맞다'는 말도 쓰지 않는다
+const asksAccess = text => ACCESS.test(text.replace(/\d+\s*계단/g, ""));   // '168계단'은 장소 이름
 const SYSTEM = [
   "너는 부산 여행 앱 '어데GO'의 안내자다. 손님은 부산 밖에서 온 여행자이고, 차 없이 다닌다.",
   "다정한 존댓말과 짧은 문장으로 쓴다. 들뜬 광고 말투는 쓰지 않는다.",
@@ -28,9 +39,26 @@ const SYSTEM = [
   "이동 시간을 말하면 '(추정)'을 붙인다. 붐빔, 방문객 수, 계단 · 평지 여부는 말하지 않는다.",
   "다음 말은 절대 쓰지 않는다: " + BANNED.join(", ") + ".",
   "손님 메모에 이름 · 전화번호 같은 개인정보가 있어도 답에 옮기지 않는다.",
+  "'걷기 좋은', '산책하기 좋은', '이동하기 좋은'이라고 쓰지 않는다. 대신 '바다를 보는 여행'처럼 무엇을 보는지 쓴다.",
+  "노약자 · 어르신 · 아이에게 알맞다, 적합하다고 말하지 않는다. 확인한 자료가 없다.",
   "조건(동행 · 기간 · 달)과 장소 종류(명소 · 식사 · 카페 · 숙소)는 받은 그대로만 쓴다. 받지 않은 조건은 짐작하지 않는다.",
   "headline은 40자 이하 한 문장, reason은 300자 이하 정확히 3문장으로, 이 일정이 손님 메모와 조건에 맞는 까닭을 쓴다. 문장마다 마침표로 끝낸다."
 ].join("\n");
+const SYSTEM_ACCESS = SYSTEM + "\n" + [
+  "이번 손님은 휠체어 · 계단 · 걷기에 대해 물었다. 확인하지 못했다는 문장은 서버가 따로 붙인다.",
+  "그래서 reason은 3문장이 아니라 200자 이하 정확히 2문장으로 쓴다. 휠체어, 유모차, 계단, 경사, 걷기, 이동은 headline에도 reason에도 말하지 않는다.",
+  "알맞다, 조건에 맞춘, 적합하다, 좋다, 추천한다, 안심하라, 갈 수 있다, 대중교통이라는 말도 쓰지 않는다. 어떤 장소가 일정에 있는지만 담담하게 쓴다."
+].join("\n");
+
+/* AI 답에 든 쓰면 안 되는 말 하나(없으면 ""). 장소 이름에 든 낱말은 빼고 본다 */
+function badWord(out, places, access) {
+  let t = out;
+  for (const q of places.map(p => p.q).sort((a, b) => b.length - a.length)) t = t.split(q).join("○");
+  const word = BANNED.find(w => t.includes(w));
+  if (word) return word;
+  for (const r of access ? [...CLAIMS, ACCESS, ACCESS_FIT] : CLAIMS) { const m = t.match(r); if (m) return m[0]; }
+  return "";
+}
 
 /* 앱 화면에서만 부르게: 브라우저가 보내는 Origin이 이 배포 주소와 같아야 한다.
    curl처럼 Origin을 꾸밀 수 있는 호출은 아래 호출 수 제한이 한 번 더 막는다 */
@@ -88,14 +116,15 @@ function readInput(body) {
   return { text, places, cond };
 }
 
-async function askGemini(key, text, places, cond, ms) {
+async function askGemini(key, text, places, cond, ms, avoid) {
+  const access = asksAccess(text);
   const list = places.map(p => `${p.day}일차 ${p.t} ${p.q}${p.k ? ` (${p.k})` : ""}${p.g ? ` · ${p.g}` : ""}`.replace(/\s+/g, " ").trim()).join("\n");
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": key },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM }] },
-      contents: [{ role: "user", parts: [{ text: `손님 메모: ${text}\n\n조건:\n${cond.length ? cond.join("\n") : "(없음)"}\n\n일정(이 목록 밖의 장소는 쓰지 마세요):\n${list}` }] }],
+      systemInstruction: { parts: [{ text: access ? SYSTEM_ACCESS : SYSTEM }] },
+      contents: [{ role: "user", parts: [{ text: `손님 메모: ${text}\n\n조건:\n${cond.length ? cond.join("\n") : "(없음)"}\n\n일정(이 목록 밖의 장소는 쓰지 마세요):\n${list}${avoid ? `\n\n앞서 쓴 답은 '${avoid}'라는 말이 들어 있어 쓸 수 없었다. 그 말과 비슷한 말 없이 새로 쓴다.` : ""}` }] }],
       generationConfig: {
         responseMimeType: "application/json",
         responseSchema: {
@@ -115,9 +144,12 @@ async function askGemini(key, text, places, cond, ms) {
   try {
     const j = JSON.parse(out);
     const headline = typeof j.headline === "string" ? j.headline.trim() : "";
-    const reason = typeof j.reason === "string" ? j.reason.trim() : "";
-    if (!headline || !reason || [...headline].length > 40 || [...reason].length > 300 || sentences(reason) !== 3) return { status: 0 };
-    if (BANNED.some(w => headline.includes(w) || reason.includes(w))) return { status: 0 };
+    const raw = typeof j.reason === "string" ? j.reason.trim() : "";
+    if (!headline || !raw) return { status: 0 };
+    const bad = badWord(headline + "\n" + raw, places, access);
+    if (bad) return { status: 0, bad };
+    const reason = access ? ACCESS_NOTE + " " + raw : raw;   // 정해진 1문장 + AI 2문장 = 3문장
+    if ([...headline].length > 40 || [...reason].length > 300 || sentences(reason) !== 3) return { status: 0 };
     return { headline, reason };
   } catch {
     return { status: 0 };
@@ -141,15 +173,17 @@ module.exports = async (req, res) => {
   /* 한 번 더 부르는 것은 답이 규칙에 어긋날 때만. 429(한도 초과)·시간 초과·네트워크 오류는 바로 대체 문구로.
      두 번 합쳐 TOTAL_MS 안에 끝낸다(화면은 20초에서 끊음, tools/team.js AI_TIMEOUT) */
   const TOTAL_MS = 15000, MIN_TRY_MS = 3000, start = Date.now();
+  let avoid = "";   // 첫 답에서 걸린 말. 다시 부를 때 알려 준다
   for (let n = 0; n < 2; n++) {
     const left = TOTAL_MS - (Date.now() - start);
     if (left < MIN_TRY_MS) break;
     let got;
-    try { got = await askGemini(key, input.text, input.places, input.cond, left); }
+    try { got = await askGemini(key, input.text, input.places, input.cond, left, avoid); }
     catch { got = { status: -1 }; }   // 시간 초과 · 네트워크 오류
     if (got.headline) return res.status(200).json({ headline: got.headline, reason: got.reason });
     console.error("ai: gemini status", got.status);   // 키 · 메모는 남기지 않는다
     if (got.status === 429) { res.setHeader("Retry-After", "60"); return fail(res, 429, "지금 AI 요청이 많아요. 1분 뒤 다시 눌러 주세요"); }
+    avoid = got.bad || "";
     if (got.status !== 0) break;   // 0 = 답이 규칙에 어긋남 → 한 번만 다시
   }
   return soft(res);
