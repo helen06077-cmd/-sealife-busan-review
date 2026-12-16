@@ -12,8 +12,8 @@ android {
         applicationId = "kr.adego.busan"
         minSdk = 26
         targetSdk = 37
-        versionCode = 108
-        versionName = "0.107.0"
+        versionCode = 110
+        versionName = "0.109.0"
     }
     signingConfigs {
         if (rel.isNotEmpty()) create("release") {

@@ -1,0 +1,501 @@
+/* 어데GO 게임 층(v109): 인트로(부산 바닷길) → 여행자의 방 → 캐릭터와 대화로 추천 경로 → 지도에서 캐릭터가 길 설명 → 문으로 나가기
+   - 계산 · 자료는 원래 앱 것을 그대로 쓴다. 여기서는 앱의 고르기 단추를 대신 누르고, 결과(resultModel)를 받아 보여 줄 뿐이다
+   - 앱과 잇는 손잡이: window.ADG_APP (tools/add_game.py가 app.js에 넣는다)
+   - 그림은 art.js, 걷기 그림은 sprites/*.png(한 칸 40×40, 10칸). window.ADG_SPR에 들어 있다 */
+(() => {
+"use strict";
+const A = window.ADG_ART, APP = window.ADG_APP, SPR = window.ADG_SPR, { R, cv } = A;
+const $ = id => document.getElementById(id), H = document.documentElement, B = document.body, N = window.AdeApp || null;
+const M = (ko, en, zh, ja) => state.lang === "zh" ? zh : state.lang === "ja" ? ja : state.lang === "en" ? en : ko, L4 = a => M(...a);
+const E = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; };
+const wait = ms => new Promise(r => setTimeout(r, ms)), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pick = a => a[Math.random() * a.length | 0];
+const CALM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const NAME = { butter: ["버터", "Butter", "黄油", "バター"], haeri: ["해리", "Haeri", "海莉", "ヘリ"], naru: ["나루", "Naru", "娜鲁", "ナル"] }, nm = w => L4(NAME[w]);
+const IDS = ["butter", "haeri", "naru"];
+let me = IDS.includes(ls("adgMe")) ? ls("adgMe") : "butter";
+const guideId = () => ["naru", "haeri"].find(x => x !== me), logId = () => ["haeri", "butter"].find(x => x !== me && x !== guideId());
+
+/* ================= 화면 틀 ================= */
+const root = document.createElement("div"); root.id = "g"; root.innerHTML = `<canvas id="g-cv"></canvas><div id="g-tags"></div><div id="g-hud"></div><div id="g-title"></div><button type="button" id="g-act" hidden></button><div id="g-joy" hidden><i></i></div>`;
+const dl = document.createElement("div"); dl.id = "g-dlg"; dl.hidden = true;
+dl.innerHTML = `<div class="gd-scroll" hidden></div><div class="gd-box" role="dialog" aria-modal="true"><div class="gd-main"><p class="gd-tx" aria-live="polite"></p><div class="gd-ch"></div><span class="gd-nx" aria-hidden="true"></span></div><div class="gd-face"><canvas width="40" height="40"></canvas><b></b></div></div>`;
+const iris = document.createElement("canvas"); iris.id = "g-iris"; iris.hidden = true;
+B.append(root, dl, iris); H.classList.add("g-on");
+const cvs = $("g-cv"), g = cvs.getContext("2d"), tags = $("g-tags"), hud = $("g-hud"), title = $("g-title"), act = $("g-act"), joy = $("g-joy");
+let W = 195, HH = 422, S = 2, scene = "", tk = A.when(), T = 0;
+const img = {}, lit = {}, sil = {}; IDS.forEach(k => { img[k] = new Image(); img[k].onload = () => { sil[k] = A.grade(img[k], "#000000"); dress(); }; img[k].src = SPR[k]; });
+/* 바깥에서는 캐릭터도 그 시간의 빛을 받는다 */
+function dress() { IDS.forEach(k => { if (img[k].width) lit[k] = A.grade(img[k], A.SKY[tk].tint); }); }
+/* ---------- 시간대: 휴대폰 시계를 따라 저절로 바뀐다. 시간 단추(인트로) · 시계(방) · 해를 누르면 다른 시간을 미리 본다 ---------- */
+const TN = { morning: ["아침", "Sunrise", "早晨", "朝"], am: ["오전", "Morning", "上午", "午前"], pm: ["오후", "Afternoon", "下午", "午後"], eve: ["저녁", "Evening", "傍晚", "夕方"], night: ["밤", "Night", "夜晚", "夜"] };
+const TM = { morning: ["아침 햇살이 바다 위로 번져요", "Morning light spreads over the sea", "晨光洒在海面上", "朝の光が海に広がります"], am: ["맑은 오전, 나서기 좋은 때예요", "A clear morning, good for heading out", "晴朗的上午，正适合出门", "さわやかな午前、出かけるのにぴったり"], pm: ["나른한 오후 햇살이 들어요", "Lazy afternoon sun pours in", "慵懒的午后阳光照进来", "のんびりした午後の日差しです"], eve: ["노을이 지고 불이 하나둘 켜져요", "The sun sets and the lights come on", "夕阳西下，灯光一盏盏亮起", "夕日が沈み、明かりがともります"], night: ["별이 뜬 부산의 밤이에요", "A starry night in Busan", "繁星点点的釜山之夜", "星が輝く釜山の夜です"] };
+const HI = { morning: ["좋은 아침!", "Good morning!", "早上好！", "おはよう！"], am: ["상쾌한 오전이야!", "What a fresh morning!", "清爽的上午！", "さわやかな午前だね！"], pm: ["나른한 오후네!", "Such a lazy afternoon!", "慵懒的下午呢！", "のどかな午後だね！"], eve: ["노을 예쁜 저녁이야!", "What a pretty sunset!", "傍晚的晚霞真美！", "夕焼けがきれいだね！"], night: ["별이 총총한 밤이야!", "Look at all those stars!", "满天繁星的夜晚！", "星がきれいな夜だね！"] };
+let pin = false, snap = null, snapA = 0, TIN = {}; const ban = document.createElement("div"); ban.id = "g-ban"; ban.hidden = true; root.appendChild(ban);
+function setTk(k) {
+  if (k === tk) return; if (!CALM && !root.hidden && cvs.width) { snap = cv(W, HH, q => q.drawImage(cvs, 0, 0)); snapA = 1; }   /* 앞 장면 위로 새 빛이 서서히 든다 */
+  tk = k; H.dataset.tk = k; dress(); if (scene === "intro" || IN) IN = A.intro(W, HH, tk); base(); paintTitle(); hud._h = ""; paintHud(); bars(); if (!root.hidden) banner(); }
+function nextTk() { const k = A.TIMES[(A.TIMES.indexOf(tk) + 1) % A.TIMES.length]; pin = k !== A.when(); setTk(k); sfx("ok"); }
+let banT = 0; function banner() { ban.innerHTML = `<img src="${A.iconURL[tk === "am" ? "sun" : tk === "night" ? "moon" : tk]}" alt=""><span><b>${L4(TN[tk])}</b><small>${L4(TM[tk])}</small></span>`; ban.hidden = false; ban.style.animation = "none"; void ban.offsetWidth; ban.style.animation = ""; clearTimeout(banT); banT = setTimeout(() => { ban.hidden = true; }, 3400); }
+const clockOn = () => { if (!pin) setTk(A.when()); }; setInterval(clockOn, 15000); document.addEventListener("visibilitychange", () => { if (!document.hidden) { pin = false; clockOn(); } });
+/* 상태 표시줄 글자색(안드로이드) */
+const bars = () => { if (N && N.bars) N.bars(scene === "room" ? false : scene === "intro" ? !A.SKY[tk].lamp : true); };
+/* 해를 등진 그림자: 그림을 뒤집어 눕힌다 */
+function castW(c, gx, gy, n, skew) { const [len, a] = A.SKY[tk].sh; if (!sil[c.who]) return; const L = scene === "room" ? len * .55 : len, f = c.flip ? -1 : 1; g.save(); g.globalAlpha = a; g.transform(f, 0, -skew * f * f, -L, gx - 20 * f + 38 * skew, gy + 38 * L); g.drawImage(sil[c.who], n * 40, 0, 40, 38, 0, 0, 40, 38); g.restore(); }
+function size() {
+  const r = root.getBoundingClientRect(), w = r.width || innerWidth, h = r.height || innerHeight, d = window.devicePixelRatio || 1, k = Math.max(1, Math.round(w * d / 195));
+  S = k / d; W = Math.ceil(w / S); HH = Math.ceil(h / S); cvs.width = W; cvs.height = HH; cvs.style.width = W * S + "px"; cvs.style.height = HH * S + "px"; g.imageSmoothingEnabled = false;
+  if (scene === "intro" || !IN) IN = A.intro(W, HH, tk);
+}
+let IN = null, BASE = null;
+
+/* ================= 소리: 화면이 바뀌면 그 화면의 곡으로 부드럽게 넘어간다(곡은 music.js). ♪ 단추 · 라디오로 끄고 켠다 ================= */
+const MU = window.ADG_MUSIC, MOOD = { morning: [0, .94], am: [0, 1], pm: [0, .96], eve: [-2, .92], night: [-4, .84] };   /* 방 · 인트로는 시간대에 따라 높이와 빠르기가 조금 다르다 */
+const snd = { on: ls("adgSnd") !== "0", c: null };
+function ac() { if (!snd.c) { try { snd.c = new (window.AudioContext || window.webkitAudioContext)(); MU.start(snd.c); MU.on(snd.on); } catch (e) { snd.on = false; } } if (snd.c && snd.c.state === "suspended" && !document.hidden) snd.c.resume(); return snd.c; }
+function tone(f, at, d, v, ty) { const c = snd.c, o = c.createOscillator(), a = c.createGain(); o.type = ty || "triangle"; o.frequency.value = f; a.gain.setValueAtTime(v, at); a.gain.exponentialRampToValueAtTime(.0001, at + d); o.connect(a).connect(c.destination); o.start(at); o.stop(at + d); }
+const sfx = k => { if (!snd.on || !ac()) return; const t = snd.c.currentTime; ({ tick: () => tone(560 + Math.random() * 60, t, .03, .018), ok: () => { tone(660, t, .08, .06); tone(990, t + .07, .12, .05); }, no: () => tone(240, t, .12, .06), door: () => { tone(330, t, .1, .07); tone(247, t + .1, .16, .07); }, win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * .1, .3, .05)) })[k](); };
+const seen = e => e && !e.hidden && e.offsetParent !== null;
+function song() {
+  if (scene === "bye") return ""; if ($("a-tgbig") && !$("a-tgbig").hidden) return "ride"; if (!root.hidden) return scene === "intro" ? "intro" : "room";
+  if (document.querySelector("dialog.tl-page[open]")) return "log"; const n = $("lg72"); if (n && !n.hidden) return n.querySelector(".lg-now.k-bus,.lg-now.k-subway,.lg-now.k-taxi") ? "move" : "walk";
+  return !$("map-view").hidden ? "map" : !$("hot-view").hidden ? "hot" : "route"; }
+setInterval(() => { const k = song(), r = k === "room" || k === "intro"; MU.mood(...(r ? MOOD[tk] : [0, 1])); MU.play(k); }, 400);
+document.addEventListener("visibilitychange", () => { if (snd.c) document.hidden ? snd.c.suspend() : snd.on && snd.c.resume(); });
+function sound(v) { snd.on = v; ls("adgSnd", v ? "1" : "0"); MU.on(v); if (v) { ac(); sfx("ok"); } else if (snd.c) snd.c.suspend(); paintHud(); paintTitle(); }
+addEventListener("pointerdown", () => { if (snd.on) ac(); }, true); addEventListener("keydown", () => { if (snd.on) ac(); }, true);
+
+/* ================= 캐릭터 ================= */
+const walker = (who, x, y, o) => Object.assign({ who, x, y, flip: false, back: false, go: false, t: Math.random() * 3, blink: 1 + Math.random() * 3, path: null, spd: 58, jump: 0, emo: "", emoT: 0, talk: false, happy: 0 }, o);
+const EMO = { "!": ["...aa...", "...aa...", "...aa...", "...aa...", "........", "...aa..."], "?": ["..aaa...", ".a...a..", "....a...", "...a....", "........", "...a...."], "v": [".rr.rr..", "rrrrrrr.", "rrrrrrr.", ".rrrrr..", "..rrr...", "...r...."], "n": ["...bbbb.", "...b..b.", "...b..b.", ".bbb.bb.", "bbbb.bb.", ".bb....."], "z": ["........", "........", "aa.aa.aa", "aa.aa.aa", "........", "........"] };
+function emote(c, k, sec) { c.emo = k; c.emoT = sec || 1.6; }
+function stepW(c, dt) {
+  c.t += dt; c.blink -= dt; if (c.blink < -.14) c.blink = 2 + Math.random() * 3; if (c.emoT > 0) c.emoT -= dt; if (c.jump > 0) c.jump = Math.max(0, c.jump - dt); if (c.happy > 0) c.happy -= dt;
+  if (c.path && c.path.length) {
+    const [tx, ty] = c.path[0], dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy), s = c.spd * dt;
+    if (d <= s) { c.x = tx; c.y = ty; c.path.shift(); if (!c.path.length) { c.go = false; c.path = null; const f = c.then; c.then = null; if (f) f(); } }
+    else { c.x += dx / d * s; c.y += dy / d * s; c.go = true; if (Math.abs(dx) > .6) c.flip = dx > 0; c.back = dy < -Math.abs(dx) * 1.2; }
+  }
+}
+function drawW(c, ox, oy, q) {
+  const G = q || g, f = c.go ? [0, 1, 2, 3][(c.t * 8 | 0) % 4] : 0; let n = c.back ? [6, 7, 6, 8][f] : f;
+  if (!c.go && !c.back) { if (c.happy > 0) n = 9; else if (c.talk && (c.t * 9 | 0) % 2) n = 5; else if (c.blink < 0) n = 4; }
+  const hop = c.jump > 0 ? Math.sin((1 - c.jump / .45) * Math.PI) * 9 : 0, breathe = !c.go && !c.jump && (c.t * 1.6 | 0) % 2 ? 1 : 0, x = Math.round(c.x - ox - 20), y = Math.round(c.y - oy - 38 - hop);
+  const sh = G === g && scene !== "bye" && sil[c.who], src = G === g && scene === "intro" && lit[c.who] || img[c.who]; if (sh) castW(c, Math.round(c.x - ox), Math.round(c.y - oy), n, scene === "intro" ? IN.skew(c.x) * A.SKY[tk].sh[0] : A.SKY[tk].beam[2] * .45);
+  G.fillStyle = `rgba(40,22,10,${sh ? .2 : .28})`; const w = 11 - hop / 2 | 0, sy = Math.round(c.y - oy); G.fillRect(x + 20 - w, sy - 1, w * 2, 3); G.fillRect(x + 22 - w, sy - 2, w * 2 - 4, 5);
+  G.save(); if (c.flip) { G.translate(x + 40, 0); G.scale(-1, 1); G.translate(-x, 0); }
+  if (breathe) { G.drawImage(src, n * 40, 0, 40, 30, x, y + 1, 40, 30); G.drawImage(src, n * 40, 31, 40, 9, x, y + 31, 40, 9); } else G.drawImage(src, n * 40, 0, 40, 40, x, y, 40, 40);
+  G.restore();
+  if (c.emoT > 0 && c.emo) { const bx = x + 25, by = y - 9 - (c.emoT > 1.45 ? 2 : 0); A.box(G, bx, by, 14, 12, "#fffdf6"); R(G, A.OL, bx + 3, by + 11, 4, 3); R(G, "#fffdf6", bx + 4, by + 10, 2, 3); A.map(G, bx + 3, by + 3, EMO[c.emo], { a: "#3a2113", r: "#e2475a", b: "#2f8f88" }); }
+}
+
+/* ================= 인트로 ================= */
+let fr = [], hero = null, camY = 0, drop = 0, boats = [], gulls = [], petals = [], jumpF = { t: 3, x: 80 }, hint = null, LOGO = null, introT = 0;
+const sunY = () => IN.t.sun[1] ? IN.HZ - IN.t.sun[1] : Math.min(IN.HZ - 56, Math.round(HH * .058) + 98), sunX = () => W * IN.t.sun[0] | 0;
+const laneY = () => [IN.PY + 22, IN.PY + 48];
+function introStart() {
+  scene = "intro"; introT = 0; bars(); size(); H.classList.add("g-cover"); root.hidden = false; root.dataset.s = "intro"; tags.innerHTML = ""; act.hidden = true; hud.innerHTML = ""; hint = null;
+  const [a, b] = laneY(); fr = IDS.map((w, i) => walker(w, W * [.5, .16, .84][i], a + (b - a) * [.75, .3, .5][i], { spd: [26, 20, 23][i], rest: .6 + i * 1.3 })); hero = fr.find(f => f.who === me); emote(hero, "v", 4);
+  boats = [0, 1, 2].map(i => ({ k: i, x: W * (.1 + i * .4), v: [5, -3.4, 4][i], y: [30, 52, 72][i] })); gulls = [0, 1, 2, 3].map(i => ({ x: Math.random() * W, y: 30 + i * 26, v: 12 + i * 4, p: Math.random() * 6 }));
+  petals = Array.from({ length: 12 }, () => ({ x: Math.random() * W, y: Math.random() * HH, v: 9 + Math.random() * 10, p: Math.random() * 6 }));
+  camY = CALM ? 0 : -IN.UP; title.classList.remove("on"); mkLogo(); paintTitle(); pg = [];
+}
+function mkLogo() { try { LOGO = A.logo(M("어데GO", "Ade GO", "去哪GO", "どこGO"), '"Cafe24 Ssurround","Pretendard","Noto Sans SC","Noto Sans JP",sans-serif', Math.min(178, W - 14, Math.round(HH * .41))); } catch (e) { LOGO = null; } }
+if (document.fonts) Promise.all([document.fonts.load('40px "Cafe24 Ssurround"', "어데GO"), document.fonts.load('12px "Galmuri11"', "가")]).catch(() => {}).then(() => scene === "intro" && mkLogo());
+function paintTitle() {
+  if (scene !== "intro") return;
+  title.innerHTML = `<button type="button" class="g-btn big" data-ti="start"><i class="cur"></i>${M("시작하기", "Start", "开始", "はじめる")}</button>
+   <div class="g-lang" role="group" aria-label="Language">${[["ko", "한국어"], ["en", "English"], ["zh", "中文"], ["ja", "日本語"]].map(([k, t]) => `<button type="button" data-ti="l:${k}" aria-pressed="${state.lang === k}" lang="${k}">${t}</button>`).join("")}</div>
+   <div class="g-row"><button type="button" class="g-btn sm" data-ti="time" aria-label="${M("시간대 바꿔 보기", "Preview another time of day", "预览其他时段", "ほかの時間帯を見る")}"><img src="${A.iconURL[tk === "am" ? "sun" : tk === "night" ? "moon" : tk]}" alt="">${L4(TN[tk])}</button><button type="button" class="g-btn sm" data-ti="snd" aria-label="${M("소리", "Sound", "声音", "音")}">♪ ${snd.on ? M("켜짐", "On", "开", "オン") : M("꺼짐", "Off", "关", "オフ")}</button><button type="button" class="g-btn sm" data-ti="exit">${M("나가기", "Exit", "退出", "おわる")}</button></div>`;
+}
+title.addEventListener("click", e => { const b = e.target.closest("[data-ti]"); if (!b) return; const a = b.dataset.ti; e.stopPropagation();
+  if (a === "start") enter(); else if (a === "snd") sound(!snd.on); else if (a === "exit") askExit(); else if (a === "time") nextTk(); else { APP.setLang(a.slice(2)); sfx("ok"); setTimeout(() => { mkLogo(); paintTitle(); hintHide(); }, 30); } });
+/* 친구를 누르면 여행지 귀띔(앱의 추천 코스 글을 그대로 쓴다) */
+let hintN = Math.random() * 5 | 0;
+function hintOf(c) { const x = APP.CC[hintN++ % APP.CC.length]; ls("adgHint", x.g); c.path = null; c.go = false; c.back = false; c.rest = 6; c.jump = .45; c.happy = 1.2; sfx("ok");
+  hint = { c, t: 6 }; tags.innerHTML = `<div class="g-hint"><b>${E(nm(c.who))}</b><span>${E(L4(x.t))}</span><small>${E(L4(x.w))}</small></div>`; }
+const hintHide = () => { hint = null; if (scene === "intro") tags.innerHTML = ""; };
+function introTick(dt) {
+  const I = IN, t = I.t; introT += dt; camY = introT > .7 ? camY * Math.pow(.18, dt) : camY; if (camY > -1.5) camY = 0; if (!title.classList.contains("on") && camY > -26) { title.classList.add("on"); drop = 0; } if (title.classList.contains("on")) drop = Math.min(1, drop + dt * 1.5);
+  const oy = Math.round(camY);
+  g.drawImage(I.sky, 0, -I.UP - oy);
+  /* 해 · 달 (누르면 낮 · 노을 · 밤이 바뀐다) */
+  const [, , sr, sh] = t.sun, sx = sunX(), sy = sunY() - oy; for (let i = sh; i > 0; i--) { g.globalAlpha = .13; const r = sr + i * (t.lamp || t.mist ? 7 : 4) + ((T * 2 | 0) % 2); A.disc(g, t.orb2, sx, sy, r, r * (t.sun[1] ? .8 : 1) | 0); } g.globalAlpha = 1; A.disc(g, t.orb2, sx, sy, sr, sr); A.disc(g, t.orb, sx - 1, sy - 1, sr - 2, sr - 2); if (tk === "night") { A.disc(g, "#e3d9aa", sx - 3, sy + 2, 2, 2); A.disc(g, "#e3d9aa", sx + 4, sy - 3, 1, 1); }
+  sky2(I, t, oy, dt);
+  I.clouds.forEach((c, i) => { const v = [3, 4.5, 2.2, 6][i], w = c.width, x = ((T * v + i * 71 + 30) % (W + w + 20)) - w - 10; g.drawImage(c, x | 0, [22, 72, -40, 100][i] - Math.round(oy * .8)); if (camY < 0) g.drawImage(c, ((x + 100) % (W + w)) - w | 0, -90 + i * 22 - Math.round(oy * .9)); });
+  g.drawImage(I.back, 0, -oy);
+  /* 광안대교 불빛 */
+  if (t.lamp) I.gw.pts.forEach(([x, y]) => { if (x % 4 === 0) R(g, ["#7df0ff", "#b7a0ff", "#ff9ad0", "#ffe08a"][(x / 4 + (T * 5 | 0)) & 3], x, y - oy, 1, 1); });
+  /* 해운대 창문이 하나둘 깜빡인다 */
+  if (t.lamp) for (let i = 0; i < 9; i++) { const p = I.tw[(i * 37 + (T * .5 + i * .31 | 0) * 11) % I.tw.length]; R(g, "#fff3b0", p[0], p[1] - oy, 2, 2); }
+  /* 감천마을 굴뚝 연기: 아침밥 · 저녁밥 짓는 때 */
+  if (tk === "morning" || tk === "eve") [[16, 52], [37, 34], [58, 22]].forEach(([x, h], k) => { for (let i = 0; i < 5; i++) { const p = (T * .22 + i / 5 + k * .3) % 1; g.globalAlpha = .5 * (1 - p); const r = 1 + p * 3 | 0; A.disc(g, "#fff6ea", x + Math.sin(p * 5 + k) * 3 + p * 7 | 0, I.HZ - h - p * 22 - oy | 0, r, r); } g.globalAlpha = 1; });
+  if (I.mist) { const m = I.mist; g.globalAlpha = .55; g.drawImage(m, -((T * 3) % W) | 0, I.HZ - 17 - oy); g.globalAlpha = .4; g.drawImage(m, ((T * 2) % W) - W | 0, I.HZ + 12 - oy); g.globalAlpha = 1; }
+  /* 물결 반짝임 */
+  for (let i = 0; i < 26; i++) { const p = (T * .9 + i * .37) % 2; if (p < .7) { const y = I.HZ + 8 + (i * 37) % (I.PY - I.HZ - 12); R(g, t.gl, (i * 53 + 9) % W, y - oy, p < .35 ? 3 : 5, 1); } }
+  /* 배: 부산대교보다 뒤 두 척, 앞 한 척 */
+  const bo = b => { b.x += b.v * dt; if (b.x > W + 30) b.x = -30; if (b.x < -32) b.x = W + 28; const y = I.HZ + b.y * (I.PY - I.HZ) / 92 - 20 + Math.round(Math.sin(T * 2 + b.k * 2)), s = A.boats[b.k]; g.save(); if (b.v < 0) { g.translate((b.x | 0) + 28, 0); g.scale(-1, 1); g.drawImage(s, 0, y - oy); } else g.drawImage(s, b.x | 0, y - oy); g.restore(); R(g, t.gl, b.x - b.v, y - oy + 20, 26, 1); const bk = b.v > 0 ? b.x - 4 : b.x + 28; for (let i = 0; i < 4; i++) R(g, t.gl, bk - Math.sign(b.v) * (i * 5 + (T * 6 | 0) % 3), y - oy + 20 + (i % 2), 3, 1); if (t.lamp) { g.globalAlpha = .9; R(g, "#ffe08a", b.x + 11, y - oy + 8, 2, 2); R(g, "#ffe08a", b.x + 16, y - oy + 8, 2, 2); g.globalAlpha = .5; R(g, "#ffd98a", b.x + 10, y - oy + 22, 9, 1); R(g, "#ffd98a", b.x + 12, y - oy + 24, 5, 1); g.globalAlpha = 1; } };
+  bo(boats[0]); bo(boats[1]); g.drawImage(I.bridge, 0, -oy);
+  /* 부산대교 위 자동차 */
+  for (let i = 0; i < 5; i++) { const dir = i % 2 ? 1 : -1, x = ((T * (13 + i * 3) + i * 61) % (W + 20)) - 10, X = dir > 0 ? x : W - x, y = I.bb.dk - oy - 4; R(g, A.OL, X - 1, y - 1, 8, 5); R(g, ["#e2503e", "#ffdf6b", "#58b4b0", "#fffaf0", "#4a7fd0"][i], X, y, 6, 3); R(g, "#bfe8f0", X + 1, y, 3, 1); if (t.lamp) R(g, "#fff3b0", dir > 0 ? X + 6 : X - 2, y + 1, 2, 1); }
+  bo(boats[2]);
+  /* 등대 불빛: 저녁부터 천천히 돈다 */
+  if (t.lamp) { const a = Math.cos(T * .8), lx = W - 16, ly = I.HZ + 6 - oy, n = Math.abs(a) * 110 | 0, d = a < 0 ? 1 : -1; for (let i = 4; i < n; i += 2) { g.globalAlpha = .26 * (1 - i / 115); const w = 2 + i * .2 | 0; R(g, "#fff0b0", lx + d * i, ly - w / 2, 2, w); } g.globalAlpha = 1; A.disc(g, "#fffbe0", lx, ly, 3, 3); }
+  /* 벽에 부딪는 물거품 */
+  for (let x = 0; x < W; x += 7) { const k = Math.sin(T * 2.2 + x * .4); if (k > -.2) R(g, t.gl, x, I.PY - 3 - (k > .6 ? 1 : 0) - oy, 4, 1); }
+  /* 물고기 점프 */
+  jumpF.t -= dt; if (jumpF.t < 0) { jumpF.t = 5 + Math.random() * 5; jumpF.x = 30 + Math.random() * (W - 70); } if (jumpF.t < 1) { const p = 1 - jumpF.t, y = I.PY - 18 - Math.sin(p * Math.PI) * 18; g.save(); g.translate(jumpF.x + p * 22 | 0, y - oy | 0); g.rotate((p - .5) * 1.6); g.drawImage(A.fish, -6, -4); g.restore(); if (p < .15 || p > .85) { R(g, "#fff", jumpF.x + p * 22 - 4, I.PY - 16 - oy, 2, 2); R(g, "#fff", jumpF.x + p * 22 + 4, I.PY - 17 - oy, 2, 2); } }
+  gulls.forEach((b, i) => { b.x += b.v * dt; if (b.x > W + 14) { b.x = -14; b.y = 24 + Math.random() * 90; } g.drawImage(A.gull[(T * 3 + i) % 2 | 0], b.x | 0, b.y + Math.sin(T * 1.4 + b.p) * 4 - oy * .9 | 0); });
+  g.drawImage(I.front, 0, -oy);
+  [[W * .1, 0], [W * .88, 1]].forEach(([x]) => { g.drawImage(A.lamp, x | 0, I.PY - 36 - oy); if (t.lamp) { g.globalAlpha = .2; A.disc(g, "#ffe9a0", (x | 0) + 7, I.PY - 30 - oy, 17, 17); A.disc(g, "#ffe9a0", (x | 0) + 7, I.PY - 30 - oy, 10, 10); g.globalAlpha = .1; A.disc(g, "#ffe9a0", (x | 0) + 7, I.PY + 16 - oy, 26, 9); g.globalAlpha = 1; } });
+  g.drawImage(A.bench, W * .56 | 0, I.PY - 2 - oy);
+  /* 벤치 위 동네 고양이: 밤에는 잔다 */
+  g.drawImage(A.cat[2], (W * .56 | 0) + 7, I.PY - 11 - oy); if (t.k > .3) { const p = (T * .5) % 1; g.globalAlpha = 1 - p; A.map(g, (W * .56 | 0) + 20 + p * 5 | 0, I.PY - 17 - p * 9 - oy | 0, ["aaa", ".a.", "aaa"], { a: "#fffaf0" }); g.globalAlpha = 1; } else if ((T % 3) < .3) R(g, "#f2a04a", (W * .56 | 0) + 21, I.PY - 5 - oy, 2, 1);
+  birds(dt, oy);
+  /* 세 친구: 걷다가 잠깐 멈춘다. 출발 · 쉬는 시간이 서로 다르다 */
+  const [a, b] = laneY(); fr.forEach(c => { if (!c.path && !keys.any) { c.rest -= dt; if (c.rest < 0) { c.rest = 1.2 + Math.random() * 3.6; if (Math.random() < .8) { c.path = [[20 + Math.random() * (W - 40), a + Math.random() * (b - a)]]; c.go = true; } else { c.jump = .45; emote(c, pick(["n", "v", "!"])); } } } if (c === hero && keys.any) { c.path = null; c.rest = 3; moveK(c, dt, 14, W - 14, a, b); } stepW(c, dt); });
+  fr.slice().sort((p, q) => p.y - q.y).forEach(c => drawW(c, 0, oy));
+  /* 반딧불(밤) · 꽃잎(낮) */
+  if (tk === "night") for (let i = 0; i < 14; i++) { const x = (i * 47 + Math.sin(T * .6 + i) * 14 + W) % W, y = I.PY + 62 + (i * 29) % Math.max(20, HH - I.PY - 70) + Math.cos(T * .8 + i * 2) * 6, a = .5 + .5 * Math.sin(T * 2.4 + i * 1.7); g.globalAlpha = a * .35; A.disc(g, "#d8ff8a", x | 0, y - oy | 0, 2, 2); g.globalAlpha = a; R(g, "#f4ffb8", x | 0, y - oy | 0, 1, 1); g.globalAlpha = 1; }
+  else petals.forEach(p => { p.y += p.v * dt; p.x += Math.sin(T + p.p) * 8 * dt + 5 * dt; if (p.y > HH) { p.y = -4; p.x = Math.random() * W; } R(g, "#e2475a", p.x, p.y, 2, 1); R(g, "#ff9aa6", p.x + (Math.sin(T * 3 + p.p) > 0 ? 1 : 0), p.y + 1, 1, 1); });
+  if (LOGO && title.classList.contains("on")) { const e = 1 - Math.pow(1 - drop, 3), bob = drop >= 1 ? Math.round(Math.sin(T * 1.5)) : 0, x = (W - LOGO.width) / 2 | 0, y = -LOGO.height + (LOGO.height + Math.max(22, HH * .058)) * e + (drop < 1 ? Math.sin(drop * 9) * 4 * (1 - drop) : 0) + bob | 0; R(g, "#4a2612", x + 22, 0, 2, y + 8); R(g, "#c98248", x + 22, 0, 1, y + 8); R(g, "#4a2612", x + LOGO.width - 24, 0, 2, y + 8); R(g, "#c98248", x + LOGO.width - 24, 0, 1, y + 8); g.drawImage(LOGO, x, y); }
+  if (hint) { hint.t -= dt; const el = tags.firstChild; if (hint.t < 0 || !el) hintHide(); else { const w = el.offsetWidth, x = clamp(hint.c.x * S - w / 2, 8, W * S - w - 8); el.style.transform = `translate(${x | 0}px,${(hint.c.y - 46) * S - el.offsetHeight | 0}px)`; el.style.setProperty("--ax", clamp(hint.c.x * S - x, 18, w - 18) + "px"); } }
+}
+/* 하늘에 떠다니는 것: 비행기(낮) · 별똥별과 불꽃(밤) */
+let fw = null, fwT = 2; const FC = ["#ff7a8a", "#ffdf6b", "#7df0ff", "#c9a0ff", "#9ff0a0"];
+function sky2(I, t, oy, dt) {
+  if (tk === "am" || tk === "pm") { const x = (T * 11) % (W * 2.2) - 30, y = I.HZ - 74 - x * .06 - oy | 0; if (x < W + 60) { for (let i = 0; i < 34; i += 2) { g.globalAlpha = .7 * (1 - i / 34); R(g, "#fff", x - 4 - i, y + 1 + i * .06, 2, 1); } g.globalAlpha = 1; R(g, "#6b7f92", x - 1, y, 8, 3); R(g, "#fff", x - 1, y, 7, 2); R(g, "#6b7f92", x - 2, y - 2, 2, 3); R(g, "#dfe9ef", x + 1, y + 2, 3, 2); } }
+  if (tk === "night") {
+    for (let i = 0; i < 16; i++) if (Math.sin(T * 2 + i * 2.3) > .5) { const x = (i * 61 + 13) % W, y = 70 + (i * 37) % Math.max(20, I.HZ - 100) - oy; R(g, "#fff", x, y - 1, 1, 3); R(g, "#fff", x - 1, y, 3, 1); }
+    const p = (T % 9) / .7; if (p < 1) for (let i = 0; i < 16; i++) { g.globalAlpha = (1 - i / 16) * (1 - p * .5); R(g, "#fff", W * .2 + p * 80 - i, I.HZ - 84 + p * 26 - i * .33 - oy, 1, 1); } g.globalAlpha = 1;
+    fwT -= dt; if (fwT < 0) { fwT = 4 + Math.random() * 4; fw = { x: W * (.34 + Math.random() * .32), y: I.HZ - 46 - Math.random() * 14, t: 0, c: pick(FC) }; }
+    if (fw) { fw.t += dt; if (fw.t < .7) { const q = fw.t / .7; R(g, "#ffe9b0", fw.x, I.HZ - 8 - (I.HZ - 8 - fw.y) * q - oy, 1, 4); } else { const q = (fw.t - .7) / 1.5, r = 24 * (1 - Math.pow(1 - q, 3)); if (q >= 1) fw = null; else { g.globalAlpha = Math.min(1, (1 - q) * 1.6); for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283, k = i % 2 ? 1 : .62; R(g, i % 2 ? fw.c : "#fff6d0", fw.x + Math.cos(a) * r * k, fw.y + Math.sin(a) * r * k + q * q * 9 - oy, 1 + (q < .5 ? 1 : 0), 1 + (q < .5 ? 1 : 0)); } if (q < .5) { g.globalAlpha = .4; for (let i = 0; i < 8; i++) R(g, fw.c, fw.x - 12 + (i * 31) % 26, I.HZ + 10 + i * 4 - oy, 4, 1); } g.globalAlpha = 1; } } }
+  }
+}
+/* 바닷길 비둘기: 쪼아 먹다가 캐릭터가 다가오면 날아간다. 밤에는 없다 */
+let pg = [];
+function birds(dt, oy) {
+  if (tk === "night") return; if (!pg.length) pg = [0, 1, 2].map(i => ({ x: W * .28 + i * 13, y: IN.PY + 17 + i * 5, t: i, f: i % 2, fly: 0 }));
+  pg.forEach((b, i) => { b.t += dt; if (b.fly) { b.x += 46 * dt; b.y -= 52 * dt; g.drawImage(A.gull[(b.t * 9 | 0) % 2], b.x | 0, b.y - oy | 0); if (b.y < 40) { b.fly = 0; b.x = W * (.2 + Math.random() * .5); b.y = IN.PY + 16 + i * 6; b.t = -2 - Math.random() * 3; } return; } if (b.t < 0) return;
+    if (fr.some(c => c.go && Math.hypot(c.x - b.x - 5, c.y - b.y - 7) < 17)) { b.fly = 1; return; } if (Math.random() < dt * .4) b.f ^= 1; if ((b.t % 4) < .6) b.x += (b.f ? -7 : 7) * dt; const s = A.pigeon[(b.t * 2.2 + i | 0) % 3 === 0 ? 1 : 0]; R(g, "rgba(40,22,10,.25)", b.x + 1, b.y + 7 - oy, 7, 2); g.save(); if (b.f) { g.translate((b.x | 0) + 10, 0); g.scale(-1, 1); g.drawImage(s, 0, b.y - oy | 0); } else g.drawImage(s, b.x | 0, b.y - oy | 0); g.restore(); });
+}
+function introTap(x, y) {
+  if (!title.classList.contains("on")) { camY = -1; introT = 9; return; }
+  if (Math.hypot(x - sunX(), y - sunY()) < 20) return nextTk();
+  const c = fr.slice().sort((p, q) => q.y - p.y).find(f => Math.abs(x - f.x) < 17 && y < f.y + 5 && y > f.y - 38); if (c) return hintOf(c);
+  hintHide(); if (y > IN.PY - 4 && y < IN.PY + 60) { const [a, b] = laneY(); hero.path = [[clamp(x, 14, W - 14), clamp(y, a, b)]]; hero.rest = 4; emote(hero, "!", .7); }
+}
+async function enter() { sfx("door"); await irisTo(0, hero.x * S, (hero.y - 16) * S); title.classList.remove("on"); title.innerHTML = ""; if (!$("intro").hidden) $("intro-start").click(); roomStart(true); await irisTo(1, sx_(P.x), sy_(P.y - 16)); }
+
+/* 동그랗게 닫히고 열리는 화면 전환 */
+async function irisTo(open, cx, cy) {
+  const w = innerWidth, h = innerHeight, q = iris.getContext("2d"), r = root.getBoundingClientRect(), D = 6; iris.width = w / D | 0; iris.height = h / D | 0; iris.hidden = false; cx = (r.left + cx) / D; cy = (r.top + cy) / D; const max = Math.hypot(w, h) / D, n = CALM ? 1 : 16;
+  for (let i = 1; i <= n; i++) { const k = open ? i / n : 1 - i / n; q.globalCompositeOperation = "source-over"; q.fillStyle = "#1c0f08"; q.fillRect(0, 0, iris.width, iris.height); if (k > 0) { q.globalCompositeOperation = "destination-out"; A.disc(q, "#000", cx | 0, cy | 0, max * k * k | 0, max * k * k | 0); } await wait(26); }
+  if (open) iris.hidden = true;
+}
+
+/* ================= 방 ================= */
+let P = null, NPC = {}, CAT = null, OBJ = [], camX = 0, camR = 0, near = null, busy = false, wins = [], dust = [];
+const sx_ = x => (x - camX) * S, sy_ = y => (y - camR) * S;
+const SOLID = [[118, 90, 20, 12], [76, 92, 14, 14], [8, 142, 66, 34], [138, 132, 62, 28], [70, 218, 56, 28], [8, 226, 30, 16], [162, 238, 40, 14], [8, 284, 66, 30], [154, 300, 46, 20], [166, 360, 36, 14], [8, 366, 32, 12], [44, 362, 37, 16], [128, 368, 34, 12]];
+const free = (x, y) => x >= 15 && x <= A.RW - 15 && y >= 97 && y <= 377 && !SOLID.some(([a, b, w, h]) => x + 9 > a && x - 9 < a + w && y + 2 > b && y - 4 < b + h);
+function buildRoom() {
+  const a = A.O, I = (id, x, y, im, spot, label, go, up) => ({ id, x, y, im, w: im.width, h: im.height, base: y + im.height, spot, label, go, up });
+  OBJ = [I("map", 65, 9, a.map(), [104, 100], () => M("지도", "Map", "地图", "地図"), talkMap, 1), I("hot", 8, 98, a.cart(), [86, 172], () => M("뜨는 곳", "Trending", "热门", "人気"), talkHot), I("log", 138, 96, a.desk(), [146, 186], () => "", talkLog, 1), I("route", 70, 206, a.table(), [142, 262], () => "", talkRoute),
+    I("me", 8, 186, a.mirror(), [52, 246], () => M("거울", "Mirror", "镜子", "かがみ"), talkMirror), I("ride", 162, 192, a.stop(), [178, 264], () => M("타는 법", "Transit", "乘车", "乗り方"), talkRide), I("rest", 8, 270, a.sofa(), [86, 312], () => "", talkSofa), I("snd", 154, 274, a.radio(), [142, 318], () => M("라디오", "Radio", "收音机", "ラジオ"), talkRadio),
+    I("lang", 166, 328, a.globe(), [154, 358], () => M("언어", "Language", "语言", "言語"), talkLang), I("", 119, 84, a.crate()), I("", 77, 80, a.umb()), I("", 6, 326, a.plant()), I("", 44, 338, a.bags()), I("", 128, 350, a.tube()), { id: "exit", x: 84, y: 364, w: 40, h: 36, base: 0, spot: [104, 374], label: () => M("나가기", "Exit", "出口", "出口"), go: talkExit, door: 1 }];
+  const gi = guideId(), lo = logId(); NPC = { route: walker(gi, 142, 244, { home: [142, 244], rest: 3 }), log: walker(lo, 166, 178, { home: [166, 178], rest: 5, flip: false }) }; CAT = { x: 100, y: 330, t: 0, dir: 1, st: 2, rest: 4, path: null };
+}
+function base() { if (!BASE || BASE.tk !== tk) { BASE = { tk, c: A.roomBase(tk), l: A.lightMap(tk) }; wins = [[12, A.windowArt(tk, 46, 46)], [150, A.windowArt(tk, 46, 46)]]; } }
+function roomStart(fresh) {
+  scene = "room"; bars(); root.hidden = false; root.dataset.s = "room"; H.classList.add("g-cover"); base();
+  size(); if (!OBJ.length || fresh) buildRoom(); if (!P || fresh) P = walker(me, 104, 372, { spd: 74 }); P.who = me; P.path = null; P.go = false;
+  if (fresh) { P.back = true; P.path = [[104, 336]]; P.then = () => { P.back = false; if (!ls("adgMet")) setTimeout(() => emote(NPC.route, "!", 4), 200); }; busy = false; }
+  paintTags(); paintHud(); camSet(1);
+}
+function paintTags() {
+  if (scene !== "room") return;
+  tags.innerHTML = OBJ.filter(o => o.label && o.label()).map(o => `<span class="g-tag${o.door ? " door" : ""}" data-o="${o.id}">${E(o.label())}</span>`).join("") + `<span class="g-tag npc" data-n="route"><em>${M("추천 경로", "Routes", "推荐路线", "おすすめルート")}</em>${E(nm(NPC.route.who))}</span><span class="g-tag npc" data-n="log"><em>${M("여행 기록", "Trip log", "旅行记录", "旅の記録")}</em>${E(nm(NPC.log.who))}</span><span class="g-tag me">${E(nm(me))}</span>`;
+  tagEl = [...tags.children];
+}
+let tagEl = [], LM = null;
+function paintHud() {
+  if (scene !== "room") return; const d = new Date(), wd = d.getDay(), hh = d.getHours(), mm = String(d.getMinutes()).padStart(2, "0"), has = !!ls("made72");
+  const h = `<div class="g-sign"><b>${M("여행자의 방", "Traveler’s Room", "旅人的房间", "旅人の部屋")}</b><small>${has ? M("할 일: 지도에서 일정 따라가기", "Quest: follow your plan on the map", "任务：在地图上跟着行程走", "クエスト：地図で予定をたどる") : M(`할 일: ${nm(guideId())}에게 추천 경로 받기`, `Quest: ask ${nm(guideId())} for a route`, `任务：向${nm(guideId())}要推荐路线`, `クエスト：${nm(guideId())}にルートを聞く`)}</small></div>
+   <button type="button" class="g-clock" data-h="time" aria-label="${M("시간대 바꿔 보기", "Preview another time of day", "预览其他时段", "ほかの時間帯を見る")}"><img src="${A.iconURL[tk === "am" ? "sun" : tk === "night" ? "moon" : tk]}" alt=""><span><b>${d.getMonth() + 1}/${d.getDate()} ${M("일월화수목금토"[wd], ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][wd], "日一二三四五六"[wd], "日月火水木金土"[wd])} ${pin ? "" : `${hh}:${mm}`}</b><small>${L4(TN[tk])}${pin ? ` · ${M("미리 보기", "preview", "预览", "プレビュー")}` : ""}</small><u class="dial" style="--p:${(((pin ? { morning: 7, am: 10.5, pm: 14.5, eve: 18.5, night: 0.5 }[tk] : hh + d.getMinutes() / 60) + 19) % 24 / 24 * 100).toFixed(1)}%"><i></i></u></span></button>
+   <div class="g-icons"><button type="button" data-h="snd" aria-pressed="${snd.on}" aria-label="${M("소리", "Sound", "声音", "音")}"><img src="${A.iconURL.note}" alt=""></button><button type="button" data-h="bag" aria-label="${M("바로 가기", "Shortcuts", "快捷方式", "ショートカット")}"><img src="${A.iconURL.bag}" alt=""></button></div>`;
+  if (hud._h !== h) { hud._h = h; hud.innerHTML = h; }
+  hudB = hud.offsetTop + hud.offsetHeight + 4;
+}
+let hudB = 0;
+setInterval(() => { if (scene === "room") paintHud(); }, 15000);
+hud.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b || busy) return; b.dataset.h === "snd" ? sound(!snd.on) : b.dataset.h === "time" ? nextTk() : talkBag(); });
+function camSet(k) { const tx = W >= A.RW ? (A.RW - W) / 2 : clamp(P.x - W / 2, 0, A.RW - W), top = Math.ceil((hudB || 82) / S), lo = A.RH - HH + 10, ty = HH >= A.RH + top ? (A.RH - HH - top) / 2 : HH > A.RH - 30 ? (P.y > 346 ? lo : -top) : clamp(P.y - HH * .52, -top, lo); camX += (tx - camX) * k; camR += (ty - camR) * k; }
+/* 길 찾기: 6도트 칸으로 넓게 찾고, 막히지 않으면 곧게 편다 */
+function route(x0, y0, x1, y1) {
+  const C = 6, nx = Math.ceil(A.RW / C), ny = Math.ceil(A.RH / C), id = (i, j) => j * nx + i, cx = i => i * C + 3; let bi = -1, bd = 1e9, st = -1, sd = 1e9;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (free(cx(i), cx(j))) { const d = Math.hypot(cx(i) - x1, cx(j) - y1), s = Math.hypot(cx(i) - x0, cx(j) - y0); if (d < bd) { bd = d; bi = id(i, j); } if (s < sd) { sd = s; st = id(i, j); } }
+  const pv = new Int32Array(nx * ny).fill(-2), q = [st]; pv[st] = -1; for (let k = 0; k < q.length && pv[bi] === -2; k++) { const c = q[k], i = c % nx, j = c / nx | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const u = i + a, v = j + b; if (u < 0 || v < 0 || u >= nx || v >= ny) continue; const n = id(u, v); if (pv[n] !== -2 || !free(cx(u), cx(v)) || (a && b && (!free(cx(u), cx(j)) || !free(cx(i), cx(v))))) continue; pv[n] = c; q.push(n); } }
+  if (pv[bi] === -2) return null; const pts = []; for (let c = bi; c >= 0; c = pv[c]) pts.unshift([cx(c % nx), cx(c / nx | 0)]); if (free(x1, y1)) pts.push([x1, y1]);
+  const clear = (a, b) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3); for (let i = 1; i <= n; i++) if (!free(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n)) return false; return true; };
+  const out = []; let cur = [x0, y0], i = 0; while (i < pts.length) { let j = pts.length - 1; while (j > i && !clear(cur, pts[j])) j--; out.push(pts[j]); cur = pts[j]; i = j + 1; } return out;
+}
+function goTo(x, y, then) { const r = route(P.x, P.y, x, y); if (!r) return; P.path = r; P.then = then || null; }
+const npcOf = id => NPC[id];
+const spotOf = o => npcOf(o.id) ? [clamp(NPC[o.id].x, 15, 190), NPC[o.id].y + 17] : o.spot;
+function use(o) { if (!o || busy || !o.go) return; P.path = null; P.go = false; const n = npcOf(o.id); if (n) { P.back = true; n.path = null; n.go = false; n.back = false; n.flip = P.x > n.x; } else P.back = !!o.up || o.id === "hot" || o.id === "ride"; busy = true; act.hidden = true; sfx("ok"); Promise.resolve(o.go()).catch(e => console.error("talk", e)).finally(() => { busy = false; if (P) P.back = false; hideDlg(); }); }
+function roomTap(px, py) {
+  if (busy) return; const x = px + camX, y = py + camR;
+  if (CAT && Math.abs(x - CAT.x) < 13 && y < CAT.y + 5 && y > CAT.y - 14) { busy = true; CAT.path = null; CAT.st = 2; CAT.rest = 6; talkCat().finally(() => { busy = false; hideDlg(); }); return; }
+  const n = Object.keys(NPC).find(k => Math.abs(x - NPC[k].x) < 17 && y < NPC[k].y + 4 && y > NPC[k].y - 38), o = n ? OBJ.find(q => q.id === n) : OBJ.filter(q => q.go && x >= q.x - 2 && x <= q.x + q.w + 2 && y >= q.y - 2 && y <= q.y + q.h + 2).sort((a, b) => b.base - a.base)[0];
+  if (o) { const s = spotOf(o); if (Math.hypot(P.x - s[0], P.y - s[1]) < 12) use(o); else goTo(s[0], s[1], () => use(o)); } else goTo(x, y);
+  dust.push({ x, y: Math.max(y, 92), t: .5, r: 1 });
+}
+function roomTick(dt) {
+  if (!busy && keys.any) { P.path = null; P.then = null; const ox = P.x, oy = P.y; moveK(P, dt, 15, A.RW - 15, 97, 377); if (!free(P.x, P.y)) { if (free(P.x, oy)) P.y = oy; else if (free(ox, P.y)) P.x = ox; else { P.x = ox; P.y = oy; } } }
+  const was = P.t; stepW(P, dt); if (P.go && (was * 4 | 0) !== (P.t * 4 | 0)) dust.push({ x: P.x + (P.flip ? -7 : 7), y: P.y, t: .35 });
+  for (const k in NPC) { const n = NPC[k]; if (!busy && !n.path) { n.rest -= dt; if (n.rest < 0) { n.rest = 2.5 + Math.random() * 4; const r = Math.random(); if (r < .45) { n.path = [[n.home[0] + (Math.random() * 16 - 6), n.home[1] + Math.random() * 8 - 2]]; n.spd = 18; } else if (r < .7) { n.jump = .45; } else { emote(n, pick(k === "log" ? ["n", "v", "z"] : ["?", "v", "n"])); if (k === "log") n.flash = .25; } } } if (Math.hypot(P.x - n.x, P.y - n.y) < 34 && !n.path && !busy) n.flip = P.x > n.x; stepW(n, dt); if (n.flash > 0) n.flash -= dt; }
+  const C = CAT; C.t += dt; if (C.path) { const [tx, ty] = C.path[0], dx = tx - C.x, dy = ty - C.y, d = Math.hypot(dx, dy); C.st = 0; if (d < 1) { C.path.shift(); if (!C.path.length) { C.path = null; C.st = 2; } } else { C.x += dx / d * 24 * dt; C.y += dy / d * 24 * dt; if (Math.abs(dx) > .5) C.dir = dx > 0 ? 1 : -1; } } else { C.rest -= dt; const zz = tk === "night" || tk === "pm", at = Math.hypot(C.x - 104, C.y - 153) < 4; if (zz && at) { C.rest = 2; C.z = 1; } else C.z = 0; if (C.rest < 0 && zz && !at) { C.rest = 2; C.path = route(C.x, C.y, 104, 153); } else if (C.rest < 0) { C.rest = 4 + Math.random() * 6; C.path = route(C.x, C.y, 24 + Math.random() * 160, 180 + Math.random() * 190); } }
+  camSet(Math.min(1, dt * 6)); const ox = Math.round(camX), oy = Math.round(camR);
+  g.fillStyle = "#23130a"; g.fillRect(0, 0, W, HH); g.drawImage(BASE.c, -ox, -oy); wins.forEach(([x, c], i) => { g.drawImage(c, x - ox, 12 - oy); view(x - ox, 12 - oy, i); });
+  /* 문 앞 · 고를 수 있는 자리 빛 */
+  const pul = (T * 2.4 | 0) % 2; g.globalAlpha = .55; A.disc(g, "#ffe98a", 104 - ox, 374 - oy, 15 + pul, 4 + pul); g.globalAlpha = 1; A.disc(g, "#2f8f88", 104 - ox, 374 - oy, 12, 2);
+  const L = OBJ.filter(o => o.im).map(o => [o.id === "map" ? 0 : o.base - 3, () => { g.drawImage(o.im, o.x - ox, o.y - oy); live(o, ox, oy); }]);
+  L.push([P.y, () => drawW(P, ox, oy)], [CAT.y, () => { const s = A.cat[C.st === 2 ? 2 : (C.t * 6 | 0) % 2], x = C.x - ox - 11 | 0; R(g, "rgba(40,22,10,.25)", x + 3, C.y - oy - 1, 16, 2); g.save(); if (C.dir < 0) { g.translate(x + 22, 0); g.scale(-1, 1); g.drawImage(s, 0, C.y - oy - 10 | 0); } else g.drawImage(s, x, C.y - oy - 10 | 0); g.restore(); if (CAT.z) { const p = (T * .5) % 1; g.globalAlpha = 1 - p; A.map(g, x + 14 + p * 5 | 0, C.y - oy - 14 - p * 10 | 0, ["aaa", ".a.", "aaa"], { a: "#fffaf0" }); g.globalAlpha = 1; } }]);
+  for (const k in NPC) L.push([NPC[k].y, () => { const n = NPC[k]; drawW(n, ox, oy); if (n.flash > 0) { g.globalAlpha = .7; A.disc(g, "#ffffff", n.x - ox + (n.flip ? -4 : 4) | 0, n.y - oy - 12 | 0, 7, 7); g.globalAlpha = 1; } }]);
+  dust = dust.filter(d => (d.t -= dt) > 0); dust.forEach(d => { if (d.r) { g.globalAlpha = d.t * 1.6; const r = 9 - d.t * 12 | 0; R(g, "#fffaf0", d.x - ox - r, d.y - oy, 2, 1); R(g, "#fffaf0", d.x - ox + r, d.y - oy, 2, 1); R(g, "#fffaf0", d.x - ox, d.y - oy - r / 2, 1, 1); R(g, "#fffaf0", d.x - ox, d.y - oy + r / 2, 1, 1); g.globalAlpha = 1; } else { g.globalAlpha = d.t; R(g, "#f7dcb4", d.x - ox - 1, d.y - oy - (.35 - d.t) * 9, 3, 2); g.globalAlpha = 1; } });
+  L.sort((a, b) => a[0] - b[0]).forEach(l => l[1]());
+  /* 빛: 어두운 시간은 등불 둘레만 환하고, 창가에는 먼지가 햇살에 떠다닌다 */
+  const t = A.SKY[tk]; if (BASE.l) { let m = BASE.l, x = -ox, y = -oy;
+    if (t.lamp) { /* 사람 둘레는 조금 더 밝게 */ if (!LM || LM.width !== W || LM.height !== HH) LM = cv(W, HH); const q = LM.getContext("2d"); q.globalAlpha = 1; R(q, t.room, 0, 0, W, HH); q.drawImage(BASE.l, -ox, -oy); [P, NPC.route, NPC.log].forEach(c => [26, 19, 12].forEach(r => { q.globalAlpha = .26; A.disc(q, "#fff0d4", c.x - ox | 0, c.y - 16 - oy | 0, r, r); })); m = LM; x = y = 0; }
+    g.globalCompositeOperation = "multiply"; g.drawImage(m, x, y); g.globalCompositeOperation = "source-over"; }
+  if (t.lamp) bulbs(ox, oy); mood(ox, oy); if (tk !== "night") { const [c, , sl, len] = t.beam; for (let i = 0; i < 22; i++) { const p = (T * .05 + i * .137) % 1, yy = p * len * .9, x = (i % 2 ? 158 : 20) + (i * 13) % 34 + yy * sl + Math.sin(T * .7 + i) * 3; if (x < 7 || x > A.RW - 7) continue; g.globalAlpha = (.35 + .35 * Math.sin(T * 1.6 + i * 2)) * (1 - p); R(g, c, x - ox, 80 + yy - oy, 1, 1); } g.globalAlpha = 1; }
+  /* 가까운 것 */
+  near = null; if (!busy) { let bd = 24; OBJ.forEach(o => { if (!o.go) return; const s = spotOf(o), d = Math.hypot(P.x - s[0], P.y - s[1]); if (d < bd) { bd = d; near = o; } }); }
+  if (!!near !== !act.hidden || (near && act._o !== near.id + state.lang)) { act.hidden = !near; if (near) { act._o = near.id + state.lang; const n = npcOf(near.id); act.innerHTML = `<i></i>${n ? M(`${nm(n.who)}에게 말 걸기`, `Talk to ${nm(n.who)}`, `和${nm(n.who)}说话`, `${nm(n.who)}と話す`) : E(near.label() || M("쉬어 가기", "Take a rest", "休息一下", "ひと休み"))}`; } }
+  tagEl.forEach(el => { let x, y; if (el.dataset.n) { const n = NPC[el.dataset.n]; x = n.x; y = n.y - 42; } else if (el.classList.contains("me")) { x = P.x; y = P.y - 41; } else { const o = OBJ.find(q => q.id === el.dataset.o); x = o.x + o.w / 2; y = o.door ? 356 : o.y - 1; if (o.id === "map") y = o.y + 8; } el.style.transform = `translate(${sx_(x) | 0}px,${sy_(y) | 0}px) translate(-50%,-100%)`; });
+}
+/* 창밖: 지나가는 배와 갈매기 */
+function view(x, y, i) {
+  const e = { am: 9, pm: 10, morning: 12, eve: 11, night: 14 }[tk], a = x + e, b = x + 46 - e, put = (c, X, Y, w, h) => { for (let k = 0; k < w; k++) { const u = X + k | 0; if (u >= a && u < b && u !== x + 22 && u !== x + 23) R(g, c, u, Y, 1, h); } };
+  const bx = a - 8 + (T * 1.6 + i * 14) % 38, gx = a - 6 + (T * 5 + i * 9) % 44; put("#3a2113", bx, y + 31, 7, 1); put(i ? "#e2503e" : "#fffaf0", bx + 1, y + 30, 5, 1); put("#fffaf0", bx + 2, y + 28, 2, 2); if (tk !== "night") { const u = (T * 4 | 0) % 2; put("#fffaf0", gx, y + 12 + u, 2, 1); put("#fffaf0", gx + 3, y + 12 + u, 2, 1); put("#5a5a6c", gx + 2, y + 13, 1, 1); } else if ((T + i) % 2 < 1) put("#ffe08a", bx + 3, y + 29, 1, 1);
+}
+/* 시간대 분위기: 아침 = 물안개 낀 햇살, 오후 = 바닥에 어른거리는 나뭇잎 그림자, 저녁 = 노을빛과 촛불, 밤 = 벽과 천장에 도는 별빛 */
+function mood(ox, oy) {
+  if (tk === "morning") { for (let i = 0; i < 3; i++) { g.globalAlpha = .09; A.disc(g, "#fff4dc", 60 + i * 46 + Math.sin(T * .3 + i * 2) * 10 - ox | 0, 112 + i * 9 - oy, 44, 9); } g.globalAlpha = 1; }
+  else if (tk === "pm") { g.fillStyle = "#5a3a12"; const sw = Math.sin(T * .8) * 2; [[30, 118], [44, 132], [22, 148], [166, 112], [150, 126], [172, 140], [138, 156], [40, 164]].forEach(([x, y], i) => { g.globalAlpha = .13; const a = x - ox + sw * (1 + i % 3 * .4) | 0, b = y - oy; A.disc(g, "#5a3a12", a, b, 6, 2); A.disc(g, "#5a3a12", a + 5, b + 4, 5, 2); A.disc(g, "#5a3a12", a - 4, b + 5, 4, 1); }); g.globalAlpha = 1; }
+  else if (tk === "eve") { [[30, 44], [176, 44]].forEach(([x, y]) => { g.globalAlpha = .12; A.disc(g, "#ff8a4a", x - ox, y - oy, 34, 30); }); g.globalAlpha = 1; }
+  else if (tk === "night") { for (let i = 0; i < 26; i++) { const x = 8 + (i * 53 + T * 1.6) % 192, y = 12 + (i * 29) % 52, a = .35 + .45 * Math.sin(T * 1.1 + i * 1.9); if (a < .05 || (x > 10 && x < 60 && y > 10) || (x > 148 && x < 198 && y > 10)) continue; g.globalAlpha = a; R(g, i % 4 ? "#cfe0ff" : "#ffe9a8", x - ox, y - oy, i % 5 ? 1 : 2, i % 5 ? 1 : 2); } g.globalAlpha = 1; }
+}
+/* 저녁부터 벽 줄전구와 탁자 등잔에 불이 든다 */
+function bulbs(ox, oy) {
+  for (let i = 0; i < 14; i++) { const x = 8 + i * 14.6 - ox | 0, y = 11 + Math.round(Math.abs(Math.sin(i * 1.57)) * 3) - oy, c = ["#ffdf6b", "#ff9a7a", "#9fe8dc", "#ffc0d8"][i % 4], on = Math.sin(T * 1.8 + i * 1.3) > -.75; if (on) { g.globalAlpha = .28; A.disc(g, c, x + 1, y + 1, 4, 4); g.globalAlpha = 1; } R(g, A.OL, x, y - 2, 2, 1); R(g, on ? c : "#8f6a3c", x, y - 1, 2, 3); R(g, on ? "#fffbe0" : "#b08850", x, y - 1, 1, 1); }
+  const f = (T * 7 | 0) % 3; [[114, 204], [187, 112]].forEach(([x, y], i) => { g.globalAlpha = .2; A.disc(g, "#ffd98a", x - ox, y - oy, 9 + (f === 1 ? 1 : 0), 8); g.globalAlpha = 1; if (!i) { R(g, "#ffb54a", x - 1 - ox, y - 2 - oy - (f ? 1 : 0), 3, 4); R(g, "#fff6c8", x - ox, y - oy, 1, 2); } });
+}
+/* 움직이는 물건: 김 나는 어묵 · 반짝이는 핀 · 라디오 음표 */
+function live(o, ox, oy) {
+  const x = o.x - ox, y = o.y - oy;
+  if (o.id === "hot") for (let i = 0; i < 3; i++) { const p = (T * .7 + i * .33) % 1; g.globalAlpha = .6 * (1 - p); R(g, "#ffffff", x + 12 + i * 6 + Math.sin(T * 3 + i) * 2, y + 36 - p * 12, 2, 3); g.globalAlpha = 1; }
+  else if (o.id === "route") { const m = A.meal[tk]; g.drawImage(m, x + 1, y + 8 - m.height + 4); if (tk !== "pm" && tk !== "am") for (let i = 0; i < 2; i++) { const p = (T * .5 + i * .5) % 1; g.globalAlpha = .55 * (1 - p); R(g, "#fff", x + 4 + i * 2 + Math.sin(T * 2.6 + i * 2) * 1.5, y - p * 10, 1, 3); } g.globalAlpha = 1; R(g, A.OL, x + 42, y - 1, 5, 9); R(g, "#ffdf6b", x + 43, y, 3, 2); R(g, "#c98248", x + 43, y + 5, 3, 2); R(g, "#fff6dc", x + 43, y + 2, 3, 3); }
+  else if (o.id === "me" && P && P.x < 84 && P.y > 226 && P.y < 284) { /* 거울에 비친 나 */ g.save(); g.beginPath(); for (let j = -15; j <= 15; j++) { const w = Math.round(8 * Math.sqrt(1 - j * j / 240)); g.rect(x + 15 - w, y + 23 + j, w * 2 + 1, 1); } g.clip(); g.globalAlpha = .82; const mx = x + 15 - 20 + (P.x - 46) * .22 | 0, my = y + 4 + (P.y - 246) * .12 | 0; g.drawImage(img[me], (P.happy > 0 ? 9 : P.go ? [0, 1, 2, 3][(P.t * 8 | 0) % 4] : P.blink < 0 ? 4 : 0) * 40, 0, 40, 40, mx, my, 40, 40); g.globalAlpha = .3; for (let i = 0; i < 10; i++) R(g, "#fff", x + 8 + i, y + 30 - i * 1.5, 2, 1); g.restore(); }
+  else if (o.id === "map") { const k = (T * 1.2 | 0) % 5, p = [[22, 10], [46, 17], [57, 11], [30, 26], [33, 41]][k]; g.globalAlpha = .6; R(g, "#fff", x + p[0] - 4, y + p[1] - 2, 1, 1); R(g, "#fff", x + p[0] + 4, y + p[1] - 2, 1, 1); R(g, "#fff", x + p[0], y + p[1] - 7, 1, 2); g.globalAlpha = 1; }
+  else if (o.id === "snd" && snd.on) for (let i = 0; i < 2; i++) { const p = (T * .6 + i * .5) % 1; g.globalAlpha = 1 - p; A.map(g, x + 12 + i * 14 + Math.sin(T * 3 + i * 2) * 3 | 0, y - p * 18 | 0, ["..aa", "..a.", "..a.", "aaa.", "aaa."], { a: i ? "#2f8f88" : "#e2475a" }); g.globalAlpha = 1; }
+  else if (o.id === "ride") { /* 장난감 버스가 가끔 선반 위를 살짝 오간다 */ const p = T % 12, d = p < 2 ? p / 2 : p < 6 ? 1 : p < 8 ? (8 - p) / 2 : 0; g.drawImage(A.toy, x + 5 + Math.round(d * 13), y + 24); }
+}
+
+/* ================= 조작: 바닥 탭 · 끌기(조이스틱) · 방향키 ================= */
+const keys = { x: 0, y: 0, any: false, d: {} };
+function moveK(c, dt, x0, x1, y0, y1) { const l = Math.hypot(keys.x, keys.y) || 1, s = c.spd * (c === hero && scene === "intro" ? 2.2 : 1) * dt, k = Math.min(1, l); c.x = clamp(c.x + keys.x / l * k * s, x0, x1); c.y = clamp(c.y + keys.y / l * k * s, y0, y1); c.go = true; if (Math.abs(keys.x) > .2) c.flip = keys.x > 0; c.back = keys.y < -Math.abs(keys.x) * 1.2; }
+function setK(x, y) { const was = keys.any; keys.x = x; keys.y = y; keys.any = Math.hypot(x, y) > .25; if (was && !keys.any) { const c = scene === "room" ? P : hero; if (c && !c.path) { c.go = false; c.back = false; } } }
+const KM = { ArrowLeft: "l", a: "l", ArrowRight: "r", d: "r", ArrowUp: "u", w: "u", ArrowDown: "d", s: "d" };
+function keyMove() { const d = keys.d; setK((d.r ? 1 : 0) - (d.l ? 1 : 0), (d.d ? 1 : 0) - (d.u ? 1 : 0)); }
+addEventListener("keydown", e => {
+  if (!dl.hidden) { dlgKey(e); return; } if (root.hidden || !bye.hidden) return; const k = KM[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+  if (k) { e.preventDefault(); keys.d[k] = 1; keyMove(); } else if ((e.key === " " || e.key === "Enter") && scene === "room" && near && !busy) { e.preventDefault(); use(near); } else if (e.key === "Enter" && scene === "intro" && !busy && title.classList.contains("on") && !(document.activeElement && title.contains(document.activeElement))) enter();
+});
+addEventListener("keyup", e => { const k = KM[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (k) { keys.d[k] = 0; keyMove(); } });
+addEventListener("blur", () => { keys.d = {}; setK(0, 0); });
+let pt = null;
+root.addEventListener("pointerdown", e => { if (e.target !== cvs) return; const r = root.getBoundingClientRect(); pt = { id: e.pointerId, x: e.clientX - r.left, y: e.clientY - r.top, j: false }; try { cvs.setPointerCapture(e.pointerId); } catch (x) {} });
+root.addEventListener("pointermove", e => { if (!pt || e.pointerId !== pt.id || busy) return; const r = root.getBoundingClientRect(), dx = e.clientX - r.left - pt.x, dy = e.clientY - r.top - pt.y, l = Math.hypot(dx, dy); if (!pt.j && l < 14) return; pt.j = true; joy.hidden = false; joy.style.transform = `translate(${pt.x}px,${pt.y}px)`; const m = Math.min(1, 34 / l); joy.firstChild.style.transform = `translate(${dx * m}px,${dy * m}px)`; setK(clamp(dx / 34, -1, 1), clamp(dy / 34, -1, 1)); });
+const up = e => { if (!pt || e.pointerId !== pt.id) return; const p = pt; pt = null; joy.hidden = true; if (p.j) { setK(0, 0); return; } if (e.type === "pointerup") (scene === "intro" ? introTap : roomTap)(p.x / S, p.y / S); };
+root.addEventListener("pointerup", up); root.addEventListener("pointercancel", up);
+act.addEventListener("click", () => use(near));
+
+/* ================= 대화 상자 ================= */
+const dt_ = dl.querySelector(".gd-tx"), dch = dl.querySelector(".gd-ch"), dfc = dl.querySelector(".gd-face canvas"), dnm = dl.querySelector(".gd-face b"), dsc = dl.querySelector(".gd-scroll"), dbx = dl.querySelector(".gd-box");
+const D = { typing: 0, full: "", res: null, opt: null, who: null, i: 0 };
+function face(t) { if (dl.hidden || !D.who) return; const q = dfc.getContext("2d"); q.clearRect(0, 0, 40, 40); if (D.who === "cat") { q.imageSmoothingEnabled = false; q.drawImage(A.cat[2], 2, 0, 12, 10, 2, 6, 36, 30); return; } q.drawImage(img[D.who], (D.typing && (t * 9 | 0) % 2 ? 5 : D.opt && D.opt.happy ? 9 : (t % 3) < .14 ? 4 : 0) * 40, 0, 40, 40, 0, 0, 40, 40); }
+function hideDlg() { clearInterval(D.typing); D.typing = 0; dl.hidden = true; dsc.hidden = true; dsc.innerHTML = ""; D.res = null; D.who = null; Object.values(NPC).forEach(n => n.talk = false); if (P) P.talk = false; }
+function done() { clearInterval(D.typing); D.typing = 0; dt_.textContent = D.full; dl.classList.add("ready"); Object.values(NPC).forEach(n => n.talk = false); }
+/* 말하기. 고를 것이 없으면 누를 때 넘어가고, 있으면 고른 값을 돌려준다 */
+function say(who, text, o) {
+  o = o || {}; clearInterval(D.typing); D.opt = o; D.who = who; D.full = text; dl.hidden = false; dl.classList.remove("ready"); dl.classList.toggle("ask", !!(o.choices || o.html)); dl.classList.toggle("on-map", scene === "app");
+  dnm.textContent = who === "cat" ? M("고양이", "Cat", "猫", "ねこ") : nm(who); dt_.textContent = ""; dch.className = "gd-ch" + (o.grid ? " grid" : ""); dch.innerHTML = o.html || (o.choices || []).map((c, i) => `<button type="button" data-i="${i}" class="${c.c || ""}"><i></i><span>${E(c.t)}${c.s ? `<small>${E(c.s)}</small>` : ""}</span></button>`).join(""); dch.scrollTop = 0;
+  const np = Object.values(NPC).find(n => n.who === who); Object.values(NPC).forEach(n => n.talk = n === np && scene === "room"); if (P && who === P.who && scene === "room") P.talk = true;
+  const chars = [...text]; D.i = 0; if (CALM) done(); else D.typing = setInterval(() => { D.i += 1; dt_.textContent = chars.slice(0, D.i).join(""); if (D.i % 3 === 0) sfx("tick"); if (D.i >= chars.length) { done(); if (P) P.talk = false; } }, 26);
+  return new Promise(r => { D.res = v => { D.res = null; r(v); }; if (o.mount) o.mount(dch, v => { sfx("ok"); D.res && D.res(v); }); });
+}
+dl.addEventListener("click", e => { if (e.target.closest(".gd-scroll")) return; const b = e.target.closest(".gd-ch button[data-i]"); if (b) { sfx("ok"); const c = D.opt.choices[+b.dataset.i]; D.res && D.res(c.v); return; } if (e.target.closest(".gd-ch") && D.opt.html) return; if (D.typing) { done(); return; } if (!D.opt || !(D.opt.choices || D.opt.html)) { sfx("tick"); D.res && D.res(true); } });
+function dlgKey(e) {
+  const bs = [...dch.querySelectorAll("button")], i = bs.indexOf(document.activeElement), ch = !!(D.opt && D.opt.choices);
+  if (e.key === "Escape") { e.preventDefault(); dlgBack(); } else if (/^Arrow/.test(e.key) && ch) { e.preventDefault(); const n = bs[(i + (/Down|Right/.test(e.key) ? 1 : -1) + bs.length) % bs.length]; n && n.focus(); } else if ((e.key === "Enter" || e.key === " ") && i < 0) { e.preventDefault(); if (D.typing) done(); else if (!ch && !(D.opt && D.opt.html)) D.res && D.res(true); else bs[0] && bs[0].focus(); }
+}
+function dlgBack() { if (dl.hidden) return false; if (D.typing) { done(); return true; } sfx("no"); if (D.res) D.res(D.opt && "cancel" in D.opt ? D.opt.cancel : D.opt && D.opt.choices ? D.opt.choices[D.opt.choices.length - 1].v : true); return true; }
+const YES = () => M("응, 좋아!", "Yes, please!", "好啊！", "うん、行く！"), NO = () => M("아니, 나중에", "Not now", "以后再说", "あとで");
+
+/* ================= 방 안 대화 ================= */
+/* 방 → 앱 화면 */
+async function leave(tab, before) {
+  hideDlg(); await irisTo(0, sx_(P.x), sy_(P.y - 16)); scene = "app"; bars(); root.hidden = true; H.classList.remove("g-cover"); if (before) await before(); else APP.go(tab); await wait(60); await irisTo(1, innerWidth / 2, innerHeight / 2);
+}
+async function home() { if (scene === "room" || scene === "going") return; scene = "going"; hideDlg(); await irisTo(0, innerWidth / 2, innerHeight * .6); roomStart(!P); busy = false; await irisTo(1, sx_(P.x), sy_(P.y - 16)); }
+async function talkMap() { if (await say(me, M("커다란 부산 지도다! 지도로 넘어갈까?", "A big map of Busan! Shall we open it?", "好大的釜山地图！要打开地图吗？", "大きな釜山の地図だ！地図を開く？"), { choices: [{ t: YES(), v: 1 }, { t: NO(), v: 0 }] })) await leave("map"); }
+async function talkHot() { if (await say(me, M("킁킁… 어묵이랑 씨앗호떡 냄새! 요즘 부산에서 뜨는 곳을 구경할까?", "Sniff… fish cakes and seed hotteok! See what’s trending in Busan?", "闻到鱼糕和坚果糖饼的香味！看看釜山最近的热门地点？", "くんくん…おでんとシアホットク！いま釜山で人気の場所を見る？"), { choices: [{ t: YES(), v: 1 }, { t: NO(), v: 0 }] })) await leave("hot"); }
+async function talkLog() {
+  const w = NPC.log.who; emote(NPC.log, "v"); const v = await say(w, M("찰칵! 여행은 남기는 만큼 오래 남아. 여행 기록장을 펼쳐 볼래?", "Click! A trip lasts longer when you write it down. Open the trip log?", "咔嚓！记录下来的旅行才会长久。要翻开旅行记录吗？", "パシャ！旅は残すほど長く残るよ。旅の記録を開く？"), { choices: [{ t: M("기록장 펼치기", "Open the log", "打开记录", "記録を開く"), v: 1 }, { t: M("다음에 쓸게", "Maybe later", "下次再写", "また今度"), v: 0 }] });
+  if (v) await leave("log"); }
+async function talkSofa() { const c = pick(APP.CC); P.jump = .45; await say(me, M("푹신푹신… 잠깐 쉬어 가자.", "So soft… let’s rest a bit.", "软软的…… 休息一下吧。", "ふかふか…ひと休みしよう。")); await say(me, `${L4(c.t)}… ${L4(c.w)}`); }
+async function talkCat() { const c = pick(APP.CC); sfx("ok"); const a = await say("cat", M("야옹. (뭔가 알고 있는 눈빛이다)", "Meow. (It looks like it knows something.)", "喵。（它好像知道些什么）", "ニャー。（何か知っていそうな目だ）"), { choices: [{ t: M("귀띔해 줘", "Give me a tip", "给点提示", "ヒントちょうだい"), v: 1 }, { t: M("쓰다듬기", "Pet the cat", "摸摸它", "なでる"), v: 2 }] }); if (a === 1) { ls("adgHint", c.g); await say("cat", `${M("야옹!", "Meow!", "喵！", "ニャ！")} ${L4(c.t)}. ${L4(c.w)}`); } else { emote(P, "v"); await say("cat", M("골골골…", "Purrrr…", "呼噜呼噜……", "ゴロゴロ…")); } }
+async function talkRadio() { sound(!snd.on); await say(me, snd.on ? M("♪ 라디오에서 노래가 나온다!", "♪ The radio starts to play!", "♪ 收音机响起来了！", "♪ ラジオから曲が流れてきた！") : M("라디오를 껐다. 조용하네.", "Radio off. Nice and quiet.", "关掉了收音机，好安静。", "ラジオを消した。静かだね。")); }
+async function talkLang() { const v = await say(me, "Language · 언어 · 语言 · 言語", { grid: 1, choices: [["ko", "한국어"], ["en", "English"], ["zh", "中文"], ["ja", "日本語"]].map(([v, t]) => ({ v, t, c: state.lang === v ? "on" : "" })), cancel: 0 }); if (v) { APP.setLang(v); await wait(40); paintTags(); hud._h = ""; paintHud(); act._o = ""; } }
+async function talkMirror() {
+  const v = await say(me, M("거울이다! 누구로 돌아다닐까?", "A mirror! Who shall I be?", "是镜子！要扮成谁呢？", "かがみだ！だれで歩こう？"), { choices: [...IDS.map(k => ({ v: k, t: nm(k), s: L4({ butter: ["식빵을 쓴 새", "The bird in bread", "戴着吐司的小鸟", "食パンをかぶった鳥"], haeri: ["카메라를 멘 갈매기", "The seagull with a camera", "背相机的海鸥", "カメラを持ったカモメ"], naru: ["지도를 든 물고기", "The fish with a map", "拿地图的小鱼", "地図を持った魚"] }[k]), c: k === me ? "on" : "" })), { v: "", t: M("그대로 할래", "Stay as I am", "保持原样", "このままで") }] });
+  if (v && v !== me) { me = v; ls("adgMe", me); meVar(); const x = P.x, y = P.y; buildRoom(); P.who = me; P.x = x; P.y = y; P.jump = .45; P.happy = 1.6; P.back = false; emote(P, "v"); paintTags(); hud._h = ""; paintHud(); sfx("win"); await say(me, M(`오늘은 ${nm(me)}다!`, `I’m ${nm(me)} today!`, `今天我是${nm(me)}！`, `今日は${nm(me)}！`), { happy: 1 }); } }
+async function talkRide() { if (await say(me, M("장난감 버스랑 지하철이 놓인 선반이다. 타고 갈아타는 법을 볼까?", "A shelf with a toy bus and a toy train. See how to ride and transfer?", "架子上摆着玩具公交和地铁。看看怎么坐车、换乘？", "おもちゃのバスと地下鉄が並ぶ棚だ。乗り方・乗り換え方を見る？"), { choices: [{ t: YES(), v: 1 }, { t: NO(), v: 0 }] })) APP.ride(); }
+async function talkBag() {
+  if (busy) return; busy = true; try { const v = await say(me, M("어디로 갈까? (걸어가지 않고 바로 가기)", "Where to? (Skip the walk)", "去哪儿？（不用走，直接前往）", "どこへ行く？（歩かずにすぐ移動）"), { grid: 1, cancel: "", choices: [["route", M("추천 경로", "Routes", "推荐路线", "おすすめルート")], ["plan", M("일정 화면", "My plan", "行程页面", "予定の画面")], ["map", M("지도", "Map", "地图", "地図")], ["hot", M("뜨는 곳", "Trending", "热门", "人気")], ["log", M("여행 기록", "Trip log", "旅行记录", "旅の記録")], ["ride", M("타는 법", "Transit", "乘车", "乗り方")], ["exit", M("나가기", "Exit", "退出", "終了")], ["", M("닫기", "Close", "关闭", "閉じる")]].map(([v, t]) => ({ v, t })) });
+    if (v === "route") await talkRoute(); else if (v === "plan") await leave("route"); else if (v === "ride") APP.ride(); else if (v === "exit") await talkExit(); else if (v) await leave(v); } finally { busy = false; hideDlg(); } }
+
+/* ---------- 추천 경로: 캐릭터가 묻고, 고르면 앱이 계산한다 ---------- */
+const P64 = $("plan64"), q64 = s => [...P64.querySelectorAll(s)], iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const day0 = n => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
+const BACK = () => ({ v: "back", t: M("← 이전 질문", "← Back", "← 上一题", "← 前の質問"), c: "sub" });
+function setRange(d, len) { const e = new Date(d); e.setDate(e.getDate() + len - 1); state.start = iso(d); state.end = iso(e); state.dur = len; state.month = d.getMonth() + 1; state.days = padDays(state.days, len); render(); if (typeof calSync === "function") calSync(); }
+/* 계절 달력에서 도착하는 날 고르기 */
+function calHTML(y, m, len) {
+  const f = new Date(y, m, 1), n = new Date(y, m + 1, 0).getDate(), t0 = day0(0), wd = M("일월화수목금토", "SMTWTFS", "日一二三四五六", "日月火水木金土"); let c = ""; for (let i = 0; i < f.getDay(); i++) c += "<s></s>";
+  for (let i = 1; i <= n; i++) { const d = new Date(y, m, i); c += `<button type="button" data-d="${iso(d)}"${d < t0 ? " disabled" : ""} class="${[0, 6].includes(d.getDay()) ? "we" : ""}${+d === +t0 ? " td" : ""}">${i}</button>`; }
+  return `<div class="g-cal"><header><button type="button" data-m="-1"${y === t0.getFullYear() && m === t0.getMonth() ? " disabled" : ""}>◀</button><b>${M(`${y}년 ${m + 1}월`, `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m]} ${y}`, `${y}年${m + 1}月`, `${y}年${m + 1}月`)}</b><button type="button" data-m="1">▶</button></header><div class="wd">${[...wd].map(x => `<span>${x}</span>`).join("")}</div><div class="dd">${c}</div></div><button type="button" data-d="back" class="sub"><i></i><span>${E(BACK().t)}</span></button>`; }
+function askDay(w, len) { const t = day0(0); let y = t.getFullYear(), m = t.getMonth(); return say(w, M("달력에서 도착하는 날을 눌러 줘!", "Tap your arrival day on the calendar!", "在日历上点一下到达的日子！", "カレンダーで到着する日を押してね！"), { html: calHTML(y, m, len), cancel: "back", mount: (el, ok) => { el.onclick = e => { const b = e.target.closest("button"); if (!b || b.disabled) return; if (b.dataset.m) { m += +b.dataset.m; y += Math.floor(m / 12); m = (m + 12) % 12; el.innerHTML = calHTML(y, m, len); } else if (b.dataset.d) { el.onclick = null; ok(b.dataset.d); } }; } }); }
+const A_ = { who: null, len: 0, date: null, gu: [] };
+async function talkRoute() {
+  const w = NPC.route.who, has = !!ls("made72") && !!APP.resultModel(); if (!ls("adgMet")) { ls("adgMet", "1"); await say(w, M(`안녕! 나는 ${nm(w)}. 부산 길이라면 내가 좀 알아.`, `Hi! I’m ${nm(w)}. I know my way around Busan.`, `你好！我是${nm(w)}，釜山的路我很熟。`, `やあ！ぼくは${nm(w)}。釜山の道ならまかせて。`), { happy: 1 }); }
+  for (;;) {
+    const v = await say(w, L4(HI[tk]) + " " + (has ? M("또 왔네! 오늘은 뭘 도와줄까?", "You’re back! What can I do for you?", "你又来啦！今天要帮什么忙？", "また来たね！今日はどうする？") : M("네 입맛에 딱 맞는 여행 길을 짜 줄게. 몇 가지만 물어봐도 돼?", "I’ll plan a route just for you. Can I ask a few things?", "我来给你安排合口味的路线，可以问几个问题吗？", "きみ好みの旅ルートを組むよ。いくつか聞いてもいい？")), { choices: [{ v: 1, t: has ? M("새 추천 경로 받기", "Get a new route", "重新推荐路线", "新しいルートをもらう") : M("좋아, 물어봐!", "Sure, ask away!", "好，问吧！", "いいよ、聞いて！") }, ...(has ? [{ v: 2, t: M("지난번 일정 보여 줘", "Show my last plan", "看看上次的行程", "前の予定を見せて") }] : []), { v: 3, t: M("여행지 귀띔만 듣기", "Just give me a tip", "只听听推荐景点", "おすすめだけ聞く") }, { v: 0, t: M("다음에 올게", "See you later", "下次再来", "また来るね") }] });
+    if (!v) return; if (v === 3) { const c = pick(APP.CC); ls("adgHint", c.g); await say(w, `${L4(c.t)}! ${L4(c.w)}`, { happy: 1 }); continue; }
+    if (v === 2) return showPlan(w); if (await quiz(w)) return showPlan(w, true);
+  }
+}
+async function quiz(w) {
+  let i = 0, day = 0; A_.gu = []; const btnTx = b => [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").trim();
+  const steps = [
+    () => say(w, M("첫 번째! 누구랑 여행해?", "First! Who’s coming with you?", "第一题！和谁一起旅行？", "ひとつ目！だれと旅する？"), { grid: 1, cancel: "back", choices: [...q64(".p64-who [data-w]").map(b => ({ v: b.dataset.w, t: btnTx(b), s: b.querySelector("small")?.textContent })), BACK()] }).then(v => v === "back" ? v : (A_.who = v)),
+    () => say(w, M("부산에 며칠 있어?", "How long are you staying?", "在釜山待几天？", "釜山には何日いる？"), { grid: 1, cancel: "back", choices: [...[1, 2, 3, 4].map(n => ({ v: n, t: n === 1 ? M("당일치기", "Day trip", "一日游", "日帰り") : M(`${n - 1}박 ${n}일`, `${n} days`, `${n - 1}晚${n}天`, `${n - 1}泊${n}日`) })), BACK()] }).then(v => v === "back" ? v : (A_.len = v)),
+    async () => { for (;;) { const t = new Date().getDay(), sat = (6 - t + 7) % 7; const v = await say(w, M("언제 부산에 도착해?", "When do you arrive?", "什么时候到釜山？", "いつ釜山に着く？"), { grid: 1, cancel: "back", choices: [{ v: 0, t: M("오늘", "Today", "今天", "今日") }, { v: 1, t: M("내일", "Tomorrow", "明天", "明日") }, { v: sat || 7, t: sat ? M("이번 주 토요일", "This Saturday", "这周六", "今週の土曜") : M("다음 주 토요일", "Next Saturday", "下周六", "来週の土曜") }, { v: "cal", t: M("달력에서 고르기", "Pick on a calendar", "从日历选择", "カレンダーで選ぶ") }, BACK()] }); if (v === "back") return v; if (v !== "cal") { A_.date = day0(v); return 1; } const d = await askDay(w, A_.len); if (d !== "back") { A_.date = new Date(d + "T00:00:00"); return 1; } } },
+    async () => { for (;;) { const v = await askGu(w, day); if (v === "back") { if (day > 0) { day--; A_.gu.length = day; continue; } return v; } if (v === "auto") { const own = A_.gu.filter(Boolean), rest = guOrder(own[0]).map(x => x.g).filter(x => !own.includes(x)); while (A_.gu.length < A_.len) A_.gu.push(rest.shift() || own[0]); return 1; } A_.gu[day] = v; if (++day >= A_.len) return 1; } }
+  ];
+  while (i < steps.length) { if (i === 3) { day = 0; A_.gu = []; } const r = await steps[i](); if (r === "back") { if (!i) return false; i--; } else i++; }
+  const chars = { s: ["혼자만의 부산이라… 멋진데!", "Busan all to yourself… nice!", "一个人的釜山…… 真酷！", "ひとりの釜山…いいね！"], f: ["친구랑이면 먹방이지!", "With friends? Food time!", "和朋友一起，当然要吃！", "友だちとなら食べ歩きだね！"], fa: ["가족 여행, 편한 길로 골라 볼게!", "A family trip! I’ll keep it easy.", "家庭旅行，我来选轻松的路！", "家族旅行、歩きやすい道にするね！"], c: ["노을이 예쁜 곳도 넣어 볼까?", "Shall I add a pretty sunset?", "要不要加上看日落的地方？", "夕日のきれいな場所も入れようか？"] }[A_.who] || ["좋아!", "Great!", "好！", "よし！"];
+  await say(w, L4(chars)); emote(NPC.route, "z", 3); NPC.route.jump = .45;
+  const typing = say(w, M("음… 지도를 펴고… 버스 시간을 보고… 잠깐만!", "Hmm… open the map… check the buses… one sec!", "嗯…… 打开地图…… 看看公交…… 等一下！", "うーん…地図を広げて…バスを調べて…ちょっと待って！")); await apply(); await Promise.race([typing, wait(2600)]); return true;
+}
+/* 취향: 추천 코스 5개 + '다른 동네'(16개 구). 방금 귀띔으로 들은 코스는 맨 위로 */
+const STAYS = ["부산진구", "해운대구", "수영구", "중구", "동구"];   /* 숙소가 많이 모인 곳. 고른 동네가 1일차가 되고, 앱은 날마다 그 동네에서 나서고 돌아오는 시간을 잰다 */
+async function askGu(w, day) {
+  if (!day) A_.stay = 0;
+  const multi = A_.len > 1, d = M(`${day + 1}일차`, `Day ${day + 1}`, `第${day + 1}天`, `${day + 1}日目`), hintG = ls("adgHint"), cc = APP.CC.slice().sort((a, b) => (b.g === hintG) - (a.g === hintG)).filter(c => !A_.gu.slice(0, day).includes(c.g));
+  for (;;) {
+    const v = await say(w, (multi ? d + "! " : "") + M("어떤 부산이 끌려?", "Which Busan calls you?", "哪种釜山最吸引你？", "どんな釜山に惹かれる？"), { cancel: "back", choices: [...(multi && !day ? [{ v: "stay", t: M("숙소를 이미 잡았어", "I’ve already booked a place", "住宿已经订好了", "宿はもう予約したよ"), s: M("숙소가 있는 동네부터 시작할게", "We’ll start from that area", "从住宿附近开始安排", "宿のあるエリアから始めるね") }] : []), ...(day ? [{ v: "auto", t: M("나머지는 네가 골라 줘", "You pick the rest", "剩下的你来选", "残りはおまかせ"), s: A_.stay ? M("숙소에서 가까운 동네로", "Areas close to your stay", "选离住宿较近的区域", "宿に近いエリアで") : M("앞에서 고른 곳과 가까운 동네로", "Areas close to your earlier pick", "选离前面较近的区域", "先に選んだ場所に近いエリアで") }] : []), ...cc.map(c => ({ v: c.g, t: L4(c.t), s: `${c.g === hintG ? M("귀띔 들은 곳 · ", "From your tip · ", "刚才提到的 · ", "さっきのヒント · ") : ""}${GN(c.g)} · ${L4(APP.WALK[c.wl])}` })), { v: "more", t: M("다른 동네도 볼래", "Show other districts", "看看其他区", "ほかのエリアも見る") }, BACK()] });
+    if (v === "stay") { const u = await say(w, M("좋아! 숙소가 어느 동네야?", "Great! Which area is it in?", "好！住宿在哪一带？", "いいね！宿はどのあたり？"), { grid: 1, cancel: "back", choices: [...STAYS.map(k => ({ v: k, t: ST(k), s: GN(k) })), { v: "more", t: M("다른 동네", "Another area", "其他区域", "ほかのエリア") }, BACK()] }); if (u === "back") continue; if (u !== "more") { A_.stay = 1; return u; } A_.stay = 1; }
+    else if (v !== "more") return v;
+    const u = await say(w, M("부산 구 · 군을 다 보여 줄게!", "Here are all of Busan’s districts!", "釜山所有的区都在这里！", "釜山のエリアを全部見せるね！"), { grid: 1, cancel: "back", choices: [...q64(".p64-gu [data-g]").map(b => ({ v: b.dataset.g, t: b.querySelector(".nm")?.textContent || b.dataset.g, s: [...b.querySelectorAll(".gh93 em")].map(x => x.textContent).join(" ") })), BACK()] }); if (u !== "back") return u; if (!day) A_.stay = 0;
+  }
+}
+async function apply() {
+  const b = q64(`.p64-who [data-w="${A_.who}"]`)[0]; if (b) b.click(); setRange(A_.date, A_.len); await wait(20);
+  for (let i = 0; i < A_.len; i++) { const s = q64(`[data-slot72="${i}"]`)[0]; if (s && i) s.click(); else if (s) s.click(); q64(`.p64-gu [data-g="${A_.gu[i]}"]`)[0]?.click(); await wait(10); }
+  const go = P64.querySelector(".p64-go"); go.disabled = false; go.click(); await wait(60); APP.wzGo(4); await wait(350); APP.wzPaint();
+}
+const ICM = { bus: "🚌", subway: "🚇", walk: "🚶", mix: "🚌", stx: "🚇", taxi: "🚕" }, MV = { bus: ["버스", "Bus", "公交", "バス"], subway: ["지하철", "Subway", "地铁", "地下鉄"], walk: ["도보", "Walk", "步行", "徒歩"], mix: ["버스+지하철", "Bus + subway", "公交+地铁", "バス+地下鉄"], stx: ["대중교통+택시", "Transit + taxi", "公共交通+出租车", "公共交通+タクシー"], taxi: ["택시", "Taxi", "出租车", "タクシー"] }, legTx = l => `${MV[l.mode] ? L4(MV[l.mode]) : L4(ICON_NAME[l.mode]) || ""} ${fmtMin(l.min)}`;
+function scrollHTML(m) {
+  return `<div class="gs-paper"><h3>${E(m.title)}</h3><p>${E(m.dateText)}${m.who ? ` · ${E(m.who)}` : ""}</p>${m.days.map(d => { let h = d.arrive ? `<li class="ar"><b>${d.arrive.icon} ${E(d.arrive.name)}</b></li>${d.arrive.leg ? `<li class="mv">${ICM[d.arrive.leg.mode] || ""} ${E(legTx(d.arrive.leg))}</li>` : ""}` : "", n = 0;
+    d.stops.forEach((s, k) => { if (d.back && d.back.replace && k === d.stops.length - 1) { if (d.back.leg) h += `<li class="mv">${ICM[d.back.leg.mode] || ""} ${E(legTx(d.back.leg))}</li>`; h += `<li class="ar"><em>${E(s.t)}</em><b>${E(d.back.name)}</b></li>`; return; } h += `<li class="${s.kind}"><em>${E(s.t)}</em><b>${s.kind === "stay" ? `<i class="st">${M("숙소", "Stay", "住宿", "宿")}</i>` : `<u>${++n}</u>`}${E(s.name)}</b></li>`; const l = d.legs.find(x => x.fromIdx === k); if (l) h += `<li class="mv">${ICM[l.mode] || ""} ${E(legTx(l))}</li>`; });
+    if (d.back && !d.back.replace) h += `${d.back.leg ? `<li class="mv">${ICM[d.back.leg.mode] || ""} ${E(legTx(d.back.leg))}</li>` : ""}<li class="ar"><b>${d.back.icon} ${E(d.back.name)}</b></li>`;
+    return `<section><h4>${M(`${d.no}일차`, `Day ${d.no}`, `第${d.no}天`, `${d.no}日目`)} <span>${E(d.gu)} · ${E(d.dateText)}</span></h4><ol>${h}</ol></section>`; }).join("")}<p class="nt">${M("이동 시간은 추정이에요", "Travel times are estimates", "移动时间为估算", "移動時間は目安です")}</p></div>`; }
+async function showPlan(w, fresh) {
+  const m = APP.resultModel(); if (!m) { await say(w, M("어라, 일정을 못 불러왔어. 다시 골라 줄래?", "Oops, I couldn’t load the plan. Shall we try again?", "哎呀，行程没能加载。再选一次好吗？", "あれ、予定を読み込めなかった。もう一度選んでくれる？")); return; }
+  if (fresh) { sfx("win"); emote(NPC.route, "v", 2); NPC.route.jump = .45; hud._h = ""; paintHud(); }
+  dsc.innerHTML = scrollHTML(m); dsc.hidden = false; dsc.scrollTop = 0;
+  const v = await say(w, fresh ? M("짜잔! 네 취향대로 짜 봤어. 바로 지도로 넘어갈래?", "Ta-da! A route to your taste. Jump to the map now?", "当当！按你的口味安排好了。现在就去地图吗？", "じゃーん！好みに合わせて組んだよ。このまま地図へ行く？") : M("지난번에 짠 일정이야. 지도로 넘어갈래?", "Here’s your last plan. Go to the map?", "这是上次的行程。要去地图吗？", "前に組んだ予定だよ。地図へ行く？"), { happy: 1, grid: 1, cancel: 0, choices: [{ v: 1, t: M("지도로 가자!", "To the map!", "去地图！", "地図へ！") }, { v: 2, t: M("일정 자세히 보기", "See details", "查看详情", "くわしく見る") }, { v: 3, t: M("다시 고를래", "Choose again", "重新选择", "選び直す") }, { v: 0, t: M("방에 더 있을래", "Stay here", "留在房间", "部屋にいる") }] });
+  dsc.hidden = true; dsc.innerHTML = "";
+  if (v === 1) { await leave("map", openMap); await mapTalk(w, m); } else if (v === 2) await leave("route", async () => { APP.go("route"); APP.wzGo(4); }); else if (v === 3) { if (await quiz(w)) return showPlan(w, true); }
+}
+
+/* ================= 지도에서: 캐릭터가 하루 길을 설명하고, 실시간 안내 동안 말해 준다 ================= */
+async function openMap() { APP.go("route"); APP.wzGo(4); for (let i = 0; i < 25; i++) { const b = document.querySelector("#route-view .tk67-go"); if (b) { b.click(); break; } await wait(80); } await wait(120); if ($("map-view").hidden) { APP.go("map"); document.querySelector('#map-mode [data-mode="route"]')?.click(); } }
+async function mapTalk(w, m) {
+  busy = true; try {
+    const v = await say(w, M("도착! 여기가 네 여행 지도야. 어떻게 할까?", "Here we are! This is your travel map. What now?", "到了！这就是你的旅行地图。接下来呢？", "着いた！ここがきみの旅の地図だよ。どうする？"), { choices: [{ v: 1, t: M("오늘 갈 길, 설명해 줘", "Walk me through the day", "给我讲讲今天的路线", "今日の道を説明して") }, { v: 2, t: M("바로 경로 안내 시작!", "Start guiding me now!", "马上开始导航！", "すぐに案内スタート！") }, { v: 0, t: M("지도만 둘러볼래", "I’ll just look around", "我只想看看地图", "地図だけ見る") }] });
+    if (v === 1) { await brief(w, m.days[0]); const n = await say(w, M("여기까지야. 이제 출발할까? 길마다 내가 옆에서 말해 줄게!", "That’s the day! Ready to go? I’ll talk you through every step.", "就是这些！出发吗？每一步我都会在旁边提醒你！", "ここまで！出発する？道ごとにとなりで教えるよ！"), { choices: [{ v: 1, t: M("출발!", "Let’s go!", "出发！", "しゅっぱつ！") }, { v: 0, t: M("조금 더 볼래", "Not yet", "再看看", "もう少し見る") }] }); if (n) startNav(); } else if (v === 2) startNav();
+  } finally { busy = false; hideDlg(); } }
+const startNav = () => { hideDlg(); $("nav-quick")?.click(); };
+/* 하루 길 설명: 장소마다 지도를 옮기며 한마디씩. 시각 · 이동 시간은 일정표(resultModel) 값 */
+async function brief(w, d) {
+  const map = window.ADG_LOC && ADG_LOC.map(), st = d.stops.filter(s => s.kind !== "stay" || s.q), where = { spot: ["구경할 곳", "Sight", "景点", "見どころ"], meal: ["밥 먹을 곳", "Meal", "用餐", "食事"], cafe: ["쉬어 갈 카페", "Café break", "咖啡馆休息", "カフェ休憩"] };
+  const show = (c, z) => { if (map && c) try { const p = map.project(c, z); p.y += innerHeight * .17; map.setView(map.unproject(p, z), z, { animate: !CALM }); } catch (e) {} };
+  let n = 0; for (const s of st) { if (s.kind === "stay") continue; n++; const c = s.q && typeof COORDS !== "undefined" && COORDS[s.q]; show(c, 15); const l = d.legs.find(x => x.toIdx === s.idx), k = where[s.kind];
+    const r = await say(w, `${n}. ${s.t} ${s.name}. ` + (k ? L4(k) + (state.lang === "ko" ? (s.kind === "cafe" ? "야. " : "이야. ") : ". ") : "") + (l ? M(`앞 장소에서 ${legTx(l)}(추정) 걸려.`, `${legTx(l)} (est.) from the last stop.`, `从上一站${legTx(l)}（估算）。`, `前の場所から${legTx(l)}（目安）。`) : "")); if (r === "stop") break; } }
+/* 실시간 안내: 안내 카드(.lg-card) 한 장 안에서 캐릭터가 말한다. 글 · 화살표는 앱 것 그대로이고, 얼굴(CSS)과 '오늘의 탐험 2/6' 한 줄만 더한다. 깜빡이는 효과는 없다 */
+let sayK = "";
+const trip = () => { try { const m = APP.resultModel(), p = JSON.parse(ls("busanRouteProgress") || "{}"), all = m.days.flatMap(d => d.stops.filter(s => s.q).map(s => ({ d: d.no, s }))), at = Math.min(p.sig && p.sig.split("|").length === all.length ? p.done || 0 : 0, all.length - 1), day = all[at].d, L = all.map((x, i) => ({ ...x, i })).filter(x => x.d === day && x.s.kind !== "stay"); return { n: L.filter(x => x.i < at).length, of: L.length, last: L.some(x => x.i === at) }; } catch (e) { return null; } };
+function navSay() {
+  const h = $("lg72"); if (!h || h.hidden) return; const now = h.querySelector(".lg-card .lg-now"); if (!now) return;
+  const w = guideId(), k = now.className, done = / done/.test(k), tr = trip(), big = now.querySelector(".lg-big")?.textContent || ""; H.style.setProperty("--gd", `url(${SPR[w]})`); H.classList.toggle("g-walk", /k-walk/.test(k));
+  const x = nm(w) + (tr && tr.of ? " · " + (done ? M(`오늘 ${tr.n + 1}번째 발견!`, `Discovery no. ${tr.n + 1} today!`, `今天的第${tr.n + 1}个发现！`, `今日${tr.n + 1}つ目の発見！`) : M(`오늘의 탐험 ${tr.n}/${tr.of}`, `Today’s trail ${tr.n}/${tr.of}`, `今日探索 ${tr.n}/${tr.of}`, `今日の探検 ${tr.n}/${tr.of}`)) : "");
+  const ht = `<span>${E(x)}</span><i>${tr && tr.of ? Array.from({ length: tr.of }, (_, i) => `<s class="${i < tr.n + (done ? 1 : 0) ? "ok" : i === tr.n ? "now" : ""}"></s>`).join("") : ""}</i>`;
+  let t = now.querySelector(".g-trail"); if (!t) { t = document.createElement("span"); t.className = "g-trail"; now.querySelector("div").prepend(t); } if (t._h !== ht) { t._h = ht; t.innerHTML = ht; }
+  const key = k + big.replace(/[\d.,]+/g, "#"); if (done && sayK !== key) sfx("win"); sayK = key; }
+let so = null; const hookNav = () => { const h = $("lg72"); if (h && !so) { so = new MutationObserver(navSay); so.observe(h.querySelector(".lg-card"), { childList: true, subtree: true, characterData: true }); navSay(); } }; new MutationObserver(hookNav).observe(document.querySelector(".map-canvas-wrap"), { childList: true });
+
+/* 지도 위 내 위치: 파란 점(정확한 자리) 위에 내가 고른 캐릭터가 선다. 걷는 구간에서만 걷는다 */
+const meVar = () => H.style.setProperty("--me", `url(${SPR[me]})`); meVar();
+
+/* ================= 미니홈피: 사진 · 그림 캐릭터를 같은 도트 세계로 ================= */
+const AVF = { "komi-wave": ["butter", 9, "#8ed3e6"], "komi-cheer": ["butter", 5, "#ffd9a0"], "komi-front": ["butter", 0, "#c5e59a"], "komi-walk": ["butter", 1, "#f6cfc4"], "morae-wave": ["haeri", 9, "#8ed3e6"], "morae-cheer": ["haeri", 5, "#ffd9a0"], "morae-map": ["haeri", 2, "#c5e59a"], "pado-hum": ["naru", 9, "#ffd9a0"], "pado-phone": ["naru", 5, "#f6cfc4"], "pado-map": ["naru", 2, "#c5e59a"] }, AVU = {};
+const avURL = k => { const a = AVF[k]; if (!a || !img[a[0]].width) return ""; return AVU[k] || (AVU[k] = cv(40, 40, q => { R(q, a[2], 0, 0, 40, 29); R(q, "#7dbf6a", 0, 29, 40, 11); R(q, "#a5d98c", 0, 29, 40, 1); q.drawImage(img[a[0]], a[1] * 40, 0, 40, 40, 0, 0, 40, 40); }).toDataURL()); };
+/* 기록 화면에 영어로 남아 있던 짧은 글(중 · 일). 'Board'는 앱이 '타다'로 잘못 옮기던 것 */
+const LT = { "← Back to planner": ["← 返回行程", "← 予定に戻る"], "📒 Ade-GO Trip Board": ["📒 去哪GO 旅行记录", "📒 どこGO 旅の記録帳"], "Board": ["记录板", "みんなの記録"], "乗る": ["", "みんなの記録"], "上车": ["记录板", ""], "Ade-GO Trip Minihompy": ["去哪GO 旅行小窝", "どこGO 旅のミニホムピィ"], "Edit profile": ["编辑资料", "プロフィール編集"], "Share": ["分享", "共有"], "Scraps": ["收藏", "スクラップ"], "my room by the Busan sea": ["釜山海边的小屋", "釜山の海辺のわたしの部屋"], "Off to see the Busan sea~": ["去釜山看海啦～", "釜山の海を見に行こう～"], "Every route I walked lives here ♪": ["走过的路都收藏在这里 ♪", "歩いた道をここに残すよ ♪"], "Wave-hop districts ~♪": ["逛逛各区 ~♪", "エリアめぐり ~♪"] };
+function logTx() { const i = { zh: 0, ja: 1 }[state.lang]; if (i == null || !logDlg) return; const w = document.createTreeWalker(logDlg, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) { const t = n.nodeValue.trim(), k = t.replace(/^[✎📤]\s*/u, ""), v = LT[k]; if (v && v[i] && n.parentElement.tagName !== "TEXTAREA") n.nodeValue = n.nodeValue.replace(k, v[i]); } }
+const logDlg = document.querySelector("dialog.tl37") || document.querySelector("dialog"); let mini = null, miniT = 0;
+function dotLog() {
+  logTx();
+  const sc = document.querySelector(".cy53 .cy53-scene"); if (sc && !sc.querySelector(".g-mini")) { const c = document.createElement("canvas"); c.className = "g-mini"; c.width = 184; c.height = 112; sc.appendChild(c); mini = null; miniDraw(); }
+  document.querySelectorAll(".cy53 .cy53-avo img, .cy53 img.cy53-av").forEach(i => { const s = i.getAttribute("src"); if (!s || i._dot === s) return; const k = i.closest(".cy53-avo")?.querySelector("input")?.value || (typeof CHAR !== "undefined" && Object.keys(AVF).find(k => CHAR[k] === s)), u = k && avURL(k); if (u) { i._dot = u; i.src = u; } }); }
+function miniDraw() {
+  const c = document.querySelector(".cy53 .g-mini"); if (!c || !c.offsetParent) return; const q = c.getContext("2d"), w = c.width, h = c.height, Y = 24; if (!mini || mini.tk !== tk) { const I = A.intro(w, 250, tk); mini = { tk, I, b: cv(w, h, m => { const [, up, sr] = I.t.sun, sy = (up ? I.HZ - up : 34) - Y; m.drawImage(I.sky, 0, -I.UP - Y); m.globalAlpha = .3; A.disc(m, I.t.orb2, w * I.t.sun[0] | 0, sy, sr + 5, sr + 5); m.globalAlpha = 1; A.disc(m, I.t.orb, w * I.t.sun[0] | 0, sy, sr - 1, sr - 1); m.drawImage(I.back, 0, -Y); m.drawImage(I.bridge, 0, -Y); m.drawImage(I.front, 0, -Y); }) }; }
+  const t = miniT++; q.drawImage(mini.b, 0, 0); IDS.forEach((k, i) => { const x = [40, 92, 144][i], y = [104, 107, 104][i], n = (t + i * 5) % 22 < 1 ? 4 : (t + i * 7) % 34 < 4 ? 9 : 0; R(q, "rgba(40,22,10,.25)", x - 11, y - 2, 22, 3); q.drawImage(lit[k] || img[k], n * 40, 0, 40, 40, x - 20, y - 38, 40, 40); }); }
+if (logDlg) new MutationObserver(dotLog).observe(logDlg, { childList: true, subtree: true }); setInterval(() => { if (logDlg && logDlg.open && !document.hidden) miniDraw(); }, 260);
+
+/* ================= 나가기 ================= */
+const bye = document.createElement("div"); bye.id = "g-bye"; bye.hidden = true; B.appendChild(bye);
+async function askExit() { if (busy && scene === "intro") return; busy = true; try { if (await say(me, M("정말 나갈까?", "Leave the game?", "真的要退出吗？", "本当に終わる？"), { choices: [{ v: 1, t: M("응, 나갈래", "Yes, exit", "是，退出", "うん、終わる") }, { v: 0, t: M("아니, 더 놀래", "No, stay", "不，再玩会儿", "ううん、まだ遊ぶ") }] })) { hideDlg(); await irisTo(0, W * S / 2, HH * S * .7); quit(); } } finally { busy = false; hideDlg(); } }
+async function talkExit() {
+  P.back = false; if (!await say(me, M("문으로 나가시겠어요?", "Leave through the door?", "要从这扇门出去吗？", "ドアから外に出ますか？"), { choices: [{ v: 1, t: M("응, 나갈래", "Yes, head out", "好，出去", "うん、出る") }, { v: 0, t: M("아니, 더 있을래", "No, stay", "不，再待会儿", "ううん、まだいる") }] })) { P.path = [[104, 346]]; return; }
+  hideDlg(); emote(NPC.route, "v", 3); NPC.route.jump = .45; NPC.log.jump = .45; sfx("door"); await new Promise(r => { P.path = [[104, 374], [104, 398]]; P.then = r; }); await irisTo(0, sx_(104), sy_(384)); quit(); }
+function quit() { if (N && N.exit) { N.exit(); setTimeout(() => { iris.hidden = true; P = null; introStart(); }, 900); return; }
+  /* 브라우저 · 시연 파일은 스스로 닫을 수 없어 '꺼진 화면'을 보여 준다 */
+  scene = "bye"; bye.innerHTML = `<div><canvas width="120" height="44"></canvas><p>${M("다음 부산에서 또 만나요!", "See you next time in Busan!", "下次釜山再见！", "また釜山で会おうね！")}</p><small>${M("어데GO를 종료했어요", "Ade GO is closed", "去哪GO已退出", "どこGOを終了しました")}</small><button type="button" class="g-btn">${M("다시 들어가기", "Come back in", "重新进入", "もう一度入る")}</button></div>`; bye.hidden = false; iris.hidden = true; const q = bye.querySelector("canvas").getContext("2d"); IDS.forEach((k, i) => q.drawImage(img[k], 360, 0, 40, 40, i * 40, 2, 40, 40));
+  bye.querySelector("button").onclick = () => { bye.hidden = true; P = null; introStart(); }; }
+
+/* ================= 돌리기 · 뒤로 가기 ================= */
+let last = 0; function loop(t) {
+  requestAnimationFrame(loop); const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; T += dt; face(T); if (document.hidden || root.hidden) return; if (scene === "intro") introTick(dt); else if (scene === "room") roomTick(dt); if (snap) { snapA -= dt / 1.1; if (snapA <= 0 || snap.width !== W || snap.height !== HH) snap = null; else { g.globalAlpha = snapA; g.drawImage(snap, 0, 0); g.globalAlpha = 1; } } }
+let rz = 0; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { size(); if (scene === "intro") { mkLogo(); const [a, b] = laneY(); fr.forEach(c => { c.x = clamp(c.x, 14, W - 14); c.y = clamp(c.y, a, b); c.path = null; }); } }, 120); });
+const oldBack = window.appBack;
+window.appBack = () => { if (dlgBack()) return true; if (!bye.hidden || scene === "going") return true; if (APP.rideClose()) return true; if (scene === "intro") { askExit(); return true; } if (scene === "room") { if (!busy) { busy = true; talkExit().finally(() => { busy = false; hideDlg(); }); } return true; } if (oldBack()) return true; home(); return true; };
+/* 옛 '처음으로' 단추는 방으로 */
+document.addEventListener("click", e => { if (e.target.closest("#go-intro")) { e.preventDefault(); e.stopImmediatePropagation(); home(); } }, true);
+window.ADG_GAME = { home, get scene() { return scene; }, get me() { return P; }, use: id => use(OBJ.find(o => o.id === id)), say, time: k => { pin = k !== A.when(); setTk(k); } };
+H.dataset.tk = tk; size(); introStart(); APP.repaint(); requestAnimationFrame(loop);
+})();
