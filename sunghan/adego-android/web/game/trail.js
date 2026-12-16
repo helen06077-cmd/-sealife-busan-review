@@ -1,9 +1,9 @@
 /* 여행 중 갈림길 + 나만의 엔딩 (2026-12-16). game.js가 ADG_TRAIL(도구)로 부른다.
-   갈림길: 한 곳을 떠날 때 하루 한 번, 다음 구경할 곳을 분위기가 다른 두 곳 중에서 고른다. 고른 곳은 실제 일정(state.lego)에 들어가 시각 · 길 안내가 함께 바뀐다.
+   갈림길: 한 곳을 떠날 때 다음 구경할 곳(분위기가 다른 2~3곳)이나 식사(종류가 다른 2~3곳)를 각각 하루 한 번 고른다. 고른 곳은 실제 일정(state.lego)에 들어가 시각 · 길 안내가 함께 바뀐다.
    엔딩: 마지막 장소를 마치면 고른 길과 다녀온 곳으로 칭호와 그림 한 장을 만든다. 저장은 이 휴대폰 안(adgTrail · adgEnd)에만 한다 */
 window.ADG_TRAIL = x => {
 "use strict";
-const { A, M, L4, E, ls, say, sfx, img, guide, me, sheet, APP, N, wait } = x, { R, cv } = A;
+const { A, M, L4, E, ls, say, sfx, img, guide, pal, me, sheet, APP, N, wait } = x, { R, cv } = A;
 /* ---------- 장소의 분위기. 여기 없는 곳은 갈림길에 나오지 않는다 ---------- */
 const V = {}, put = (v, s) => s.split("|").forEach(q => { V[q] = v; });
 put("sea", "부산북항마리나|송도해수욕장|암남공원|북항친수공원|태종대|이기대수변공원|오륙도스카이워크|송정해수욕장|해운대해수욕장|부산요트경기장|다대포해수욕장|광안리해수욕장|민락수변공원|감천항동방파제|피아크|송도구름산책로|동백섬|청사포|청사포 다릿돌전망대|해운대 영화의거리|장림포구|죽성드림세트장|오랑대공원|오시리아 해안산책로|일광해수욕장|임랑해수욕장|신선대|APEC나루공원");
@@ -37,8 +37,8 @@ function other(cur, nx, after) {
   const v0 = V[nx.q], m0 = META[nx.q]; if (!v0 || !m0) return null;
   const a0 = leg(cur.q, nx.q), b0 = after ? leg(nx.q, after.q) : null; if (!a0) return null;
   const inTrip = new Set(CUR_TRIP.flatMap(d => d.items.map(i => i.q).filter(Boolean))), late = hour(nx.t) >= 17, mon = new Date().getDay() === 1, hr = q => /^황령산/.test(q);
-  const had = new Set(mem().picks.flatMap(p => [V[p.q], V[p.x]]));   /* 이 여행에서 이미 나온 분위기는 뒤로 미룬다 */
-  let best = null;
+  const had = new Set(mem().picks.flatMap(p => [p.q, p.x, ...(p.o || [])].map(q => V[q])));   /* 이 여행에서 이미 나온 분위기는 뒤로 미룬다 */
+  const best = {};
   for (const q in V) {
     const m = META[q], a = ATTR[q]; if (!m || !a || !COORDS[q] || V[q] === v0 || NO.has(q) || inTrip.has(q) || m.rainOnly) continue;
     if (hr(q) && [...inTrip].some(hr)) continue;
@@ -48,32 +48,52 @@ function other(cur, nx, after) {
     if (Math.abs((m.h || 1) - (m0.h || 1)) > 1) continue;
     const l = leg(cur.q, q); if (!fine(l)) continue; const n = after ? leg(q, after.q) : null; if (after && !fine(n)) continue;
     const more = l.t + (n ? n.t : 0) - a0.t - (b0 ? b0.t : 0); if (more > 15) continue;   /* 원래 일정보다 이동이 15분 넘게 늘면 뺀다 */
-    const sc = l.t + (n ? n.t : 0) - m.fit[state.type] * 5 + (had.has(V[q]) ? 15 : 0) + (V[q] === "alley" ? 4 : 0); if (!best || sc < best.sc) best = { q, l, sc };
+    const sc = l.t + (n ? n.t : 0) - m.fit[state.type] * 5 + (had.has(V[q]) ? 15 : 0) + (V[q] === "alley" ? 4 : 0); if (!best[V[q]] || sc < best[V[q]].sc) best[V[q]] = { q, l, sc };
   }
-  return best && { q: best.q, l: best.l, l0: a0 };
+  const os = Object.values(best).sort((a, b) => a.sc - b.sc).slice(0, 2); return os.length ? { l0: a0, os } : null;   /* 분위기마다 한 곳씩, 두 곳까지 */
 }
-/* 지금 있는 곳을 떠나려 할 때: 다음이 구경할 곳이고 오늘 아직 안 물었으면 갈림길 */
+/* ---------- 식사 고르기: 종류가 다른 가까운 식당. 앱 추천과 같은 기준(평가 50건 이상 · 위치 확실)에서 '확인 필요' 표시가 있는 곳은 뺀다 ---------- */
+const F = {}, G = {
+  soup: ["뜨끈한 국물이 당겨", "Something hot and soupy", "想喝热乎乎的汤", "あったかいスープが食べたい"], noodle: ["후루룩, 면 요리!", "Slurp! Noodles", "吸溜～来碗面", "つるっと麺料理！"], sea: ["바다 도시니까 해산물!", "Seafood, we’re by the sea!", "海边城市当然吃海鲜！", "海の街だから海鮮！"],
+  meat: ["지글지글 고기!", "Sizzling meat!", "滋滋作响的烤肉！", "ジュージューお肉！"], rice: ["든든한 한식이 좋아", "A hearty Korean meal", "想吃丰盛的韩餐", "しっかり韓国料理"], jp: ["일식으로 할래", "Japanese food", "想吃日料", "和食にする"], cn: ["오늘은 중식!", "Chinese today!", "今天吃中餐！", "今日は中華！"], west: ["양식 먹을래", "Western food", "想吃西餐", "洋食にする"], asia: ["베트남 음식 어때?", "How about Vietnamese?", "越南菜怎么样？", "ベトナム料理はどう？"] };
+[["soup", "국밥|해장국|곰탕|순대|추어|죽|샤브샤브"], ["noodle", "국수|칼국수|냉면"], ["sea", "회|해물,생선|게,대게|참치회|장어|조개|해산물뷔페|매운탕,해물탕"], ["meat", "육류,고기|갈비|곱창,막창|삼겹살|불고기,두루치기|스테이크,립"], ["rice", "한식|기사식당|한식뷔페|쌈밥|퓨전한식|분식"], ["jp", "돈까스,우동|초밥,롤|일식|일식집|일본식라면"], ["cn", "중국요리|중식"], ["west", "양식|이탈리안|피자|패밀리레스토랑"], ["asia", "베트남음식"]].forEach(([g, c]) => c.split("|").forEach(k => { F[k] = g; }));
+const FNM = q => { try { return FN(q); } catch (e) { return q; } };
+function dishes(cur, nx, after) {
+  let now = null; for (const g in FOOD) now = now || (FOOD[g].food || []).find(r => r.name === nx.q); const g0 = now && F[now.cat], a0 = leg(cur.q, nx.q), b0 = after ? leg(nx.q, after.q) : null; if (!g0 || !a0) return null;
+  const inTrip = new Set(CUR_TRIP.flatMap(d => d.items.map(i => i.q).filter(Boolean))), ctx = ctxNow(), pref = hour(nx.t) >= 16 ? "dinner" : "lunch", best = {};
+  for (const g in FOOD) for (const r of FOOD[g].food || []) {
+    const k = F[r.cat]; if (!k || k === g0 || !COORDS[r.name] || inTrip.has(r.name) || r.reviews < 50 || r.warn || APPROX_LOC.has(r.name)) continue;
+    const l = leg(cur.q, r.name); if (!fine(l) || l.t > 25) continue; const n = after ? leg(r.name, after.q) : null; if (after && !fine(n)) continue;
+    const more = l.t + (n ? n.t : 0) - a0.t - (b0 ? b0.t : 0); if (more > 10) continue;
+    const sc = l.t + (n ? n.t : 0) - foodScore(r, "food", ctx, pref) * 8; if (!best[k] || sc < best[k].sc) best[k] = { q: r.name, g, c: k, l, sc };
+  }
+  const os = Object.values(best).sort((a, b) => a.sc - b.sc).slice(0, 2); return os.length ? { l0: a0, c0: g0, os } : null;
+}
+/* 지금 있는 곳을 떠나려 할 때: 다음이 구경할 곳이면 갈림길, 식당이면 식사 고르기. 각각 하루 한 번만 묻는다 */
 function fork() {
-  const P = window.ADG_LOC; if (!P || !P.stops) return null; const st = P.stops(), i = P.done(), cur = st[i], nx = st[i + 1]; if (!cur || !nx || nx.day !== cur.day || nx.kind !== "spot") return null;
-  const t = mem(); if (t.asked[cur.day]) return null; const af = st[i + 2], o = other(cur, nx, af && af.day === cur.day ? af : null); return o && { i, cur, nx, o };
+  const P = window.ADG_LOC; if (!P || !P.stops) return null; const st = P.stops(), i = P.done(), cur = st[i], nx = st[i + 1]; if (!cur || !nx || nx.day !== cur.day) return null;
+  const meal = nx.kind === "meal", key = (meal ? "m" : "") + cur.day; if (!meal && nx.kind !== "spot" || mem().asked[key]) return null;
+  const a = st[i + 2], af = a && a.day === cur.day ? a : null, o = (meal ? dishes : other)(cur, nx, af); return o && { i, cur, nx, key, meal, ...o };
 }
-function swap(f) {
-  const di = f.cur.day, d = CUR_TRIP[di], was = f.nx.q, to = f.o.q;
-  legoMark(di, M(`갈림길에서 ‘${SNM(to)}’ 골랐어요`, `You picked ${SNM(to)} at the fork`, `在岔路口选择了“${SNM(to)}”`, `分かれ道で「${SNM(to)}」を選びました`));
+function swap(f, o) {
+  const di = f.cur.day, d = CUR_TRIP[di], was = f.nx.q, to = o.q, n = f.meal ? FNM(to) : SNM(to);
+  legoMark(di, M(`여행 중에 ‘${n}’ 골랐어요`, `You picked ${n} on the way`, `旅途中选择了“${n}”`, `旅の途中で「${n}」を選びました`));
   const list = legoList(di), j = list.findIndex(p => p.q === was); if (j < 0) { state.legoNote = null; return false; }
-  list[j] = { ...list[j], k: "spot", q: to, g: ATTR[to].gu, orig: 0 }; window.ADG_KEEP = f.i;
+  list[j] = { ...list[j], k: f.meal ? "meal" : "spot", q: to, g: f.meal ? o.g : ATTR[to].gu, orig: 0 }; window.ADG_KEEP = f.i;
   try { render(); } finally { window.ADG_KEEP = null; }
   /* 이미 남긴 여행 기록이 있으면 같은 기록에서 그 장소만 바꾼다(기록이 둘로 늘지 않게) */
   try { const a = JSON.parse(localStorage.getItem("busanTripLog") || "[]"), r = a[0] && a[0].rec, day = r && r.d && r.d[di], now = CUR_TRIP[di].items.filter(i => i.q), k = day ? day.i.findIndex(i => i[2] === was) : -1;
-    if (k >= 0 && day.g === d.gu && day.i.length === now.length) { day.i = now.map((n, i) => [String(n.t || ""), String(n.kind || ""), String(n.q), i === k ? META[to].en[0] : day.i[i][3]]); r.s.lego = state.lego; localStorage.setItem("busanTripLog", JSON.stringify(a)); } } catch (e) {}
+    if (k >= 0 && day.g === d.gu && day.i.length === now.length) { day.i = now.map((n, i) => [String(n.t || ""), String(n.kind || ""), String(n.q), i === k ? f.meal ? FOOD_EN[to] || to : META[to].en[0] : day.i[i][3]]); r.s.lego = state.lego; localStorage.setItem("busanTripLog", JSON.stringify(a)); } } catch (e) {}
   return true;
 }
 async function ask(f) {
-  const w = guide(), t = mem(), tx = l => `${IC[l.m] || "🚕"} ${fmtMin(l.t)}`, opt = (q, l, v, s) => ({ v, t: L4(T[V[q]].go), s: `${SNM(q)} · ${tx(l)}${s}` });
-  const v = await say(w, M("잠깐, 갈림길이야! 다음은 어디로 갈까?", "Wait, a fork in the road! Where to next?", "等等，是岔路口！接下来去哪儿？", "待って、分かれ道だよ！次はどっちへ行く？"), { cancel: 0, choices: [opt(f.nx.q, f.o.l0, 1, M(" · 원래 일정", " · as planned", " · 原行程", " · もとの予定")), opt(f.o.q, f.o.l, 2, "")] });
+  const w = f.meal ? pal() : guide(), t = mem(), tx = l => `${IC[l.m] || "🚕"} ${fmtMin(l.t)}`, plan = M(" · 원래 일정", " · as planned", " · 原行程", " · もとの予定"), opt = (q, c, l, v, s) => ({ v, t: L4(f.meal ? G[c] : T[V[q]].go), s: `${f.meal ? FNM(q) : SNM(q)} · ${tx(l)}${s}` });
+  const v = await say(w, f.meal ? M("꼬르륵… 배고프다! 뭐 먹을까?", "My tummy’s rumbling! What shall we eat?", "咕噜咕噜……肚子饿了！吃什么好呢？", "ぐぅ…おなかすいた！何を食べる？") : M("잠깐, 갈림길이야! 다음은 어디로 갈까?", "Wait, a fork in the road! Where to next?", "等等，是岔路口！接下来去哪儿？", "待って、分かれ道だよ！次はどっちへ行く？"),
+    { cancel: 0, choices: [opt(f.nx.q, f.c0, f.l0, 1, plan), ...f.os.map((o, i) => opt(o.q, o.c, o.l, i + 2, ""))] });
   if (!v) return;   /* 뒤로 가기: 원래 일정대로 가고, 다음에 떠날 때 다시 묻는다 */
-  let q = f.nx.q; if (v === 2) { if (swap(f)) q = f.o.q; else return; }
-  t.asked[f.cur.day] = 1; t.picks.push({ d: f.cur.day + 1, q, x: v === 2 ? f.nx.q : f.o.q }); keep(t); await say(w, L4(T[V[q]].yes), { happy: 1 });
+  let q = f.nx.q; if (v > 1) { const o = f.os[v - 2]; if (swap(f, o)) q = o.q; else return; }
+  t.asked[f.key] = 1; if (f.meal) (t.meals = t.meals || []).push(q); else t.picks.push({ d: f.cur.day + 1, q, x: v > 1 ? f.nx.q : f.os[0].q, o: f.os.map(o => o.q) }); keep(t);
+  await say(w, f.meal ? M("맛있겠다! 얼른 가자!", "Yum! Let’s hurry!", "看起来好好吃！快走吧！", "おいしそう！早く行こう！") : L4(T[V[q]].yes), { happy: 1 });
 }
 
 /* ---------- 엔딩 ---------- */
@@ -124,10 +144,10 @@ async function show(r, first, by) {
 const last = () => { try { const r = JSON.parse(ls("adgEnd") || "null"); return r && T[r.v] && Array.isArray(r.picks) && r.at && ["butter", "haeri", "naru"].includes(r.me) ? r : null; } catch (e) { return null; } };
 return {
   fork, ask, last, show,
-  start() { const t = mem(); if (t.picks.length || Object.keys(t.asked).length) { t.asked = {}; t.picks = []; keep(t); } },
-  picked: q => mem().picks.some(p => p.q === q),
+  start() { const t = mem(); if (t.picks.length || Object.keys(t.asked).length) { t.asked = {}; t.picks = []; t.meals = []; keep(t); } },
+  picked: q => { const t = mem(); return t.picks.some(p => p.q === q) || (t.meals || []).includes(q); },
   atEnd: () => { const P = window.ADG_LOC, s = P && P.stops && P.stops(); return !!(s && s.length && P.done() === s.length - 1); },
   async end() { const r = result(); if (!r) return; ls("adgEnd", JSON.stringify(r)); await show(r, true); },
-  _: { V, T, other, card, result }
+  _: { V, T, F, other, dishes, card, result }
 };
 };

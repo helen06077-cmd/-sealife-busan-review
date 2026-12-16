@@ -27,6 +27,8 @@ HOOKS = [
     # 마지막 날 '귀가' 문구 (세 곳 이름을 늘어놓던 것을 쉬운 말로, 2026-12-16). 중 · 일은 영어 글을 열쇠로 찾는다
     ('L("부산역·김해공항·사상터미널 방향으로 이동","Head to Busan Station, Gimhae Airport or Sasang Terminal")', 'L("여행 끝! 기차·비행기 시간에 맞춰 출발하세요","Trip complete! Leave in time for your train or flight")'),
     ('"Head to Busan Station, Gimhae Airport or Sasang Terminal": ["前往釜山站·金海机场·沙上客运站", "釜山駅・金海空港・沙上ターミナル方面へ移動"]', '"Trip complete! Leave in time for your train or flight": ["旅行结束！请按火车·飞机时间出发", "旅はおしまい！列車・飛行機の時間に合わせて出発しましょう"]'),
+    # 외국어 화면에서만 경로 밑에 붙던 교통 · 환승 안내 칸('First time on Busan transit?')을 뺀다(2026-12-16). 한국어 화면과 같아진다
+    ('const foreign=state.lang!=="ko", tab=', 'const foreign=false, tab='),
     # 갈림길(trail.js): 장소 하나를 바꿔도 다녀온 순서를 잃지 않게 하고, 지금 몇 번째인지 알려 준다
     ("if(s&&s.sig===sig&&Number.isInteger(s.done)) routeDone=Math.min(Math.max(s.done,0),routeStops.length);}catch{}", "if(s&&s.sig===sig&&Number.isInteger(s.done)) routeDone=Math.min(Math.max(s.done,0),routeStops.length);}catch{}\n      if(window.ADG_KEEP!=null){ routeDone=Math.min(window.ADG_KEEP,routeStops.length); window.ADG_KEEP=null; saveRoute(); }"),
     ("window.ADG_LOC={navOn:", "window.ADG_LOC={stops:()=>routeStops,done:()=>routeDone,navOn:"),

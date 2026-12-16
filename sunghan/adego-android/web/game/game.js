@@ -452,14 +452,14 @@ const trip = () => { try { const m = APP.resultModel(), p = JSON.parse(ls("busan
 function navSay() {
   const h = $("lg72"); if (!h || h.hidden) return; const now = h.querySelector(".lg-card .lg-now"); if (!now) return;
   const w = guideId(), k = now.className, done = / done/.test(k), tr = trip(), big = now.querySelector(".lg-big")?.textContent || ""; H.style.setProperty("--gd", `url(${SPR[w]})`); H.classList.toggle("g-walk", /k-walk/.test(k));
-  const x = nm(w) + (tr && tr.of ? " · " + (done && tr.q && TR.picked(tr.q) ? M("네가 고른 길, 도착!", "The path you chose!", "你选择的路，到了！", "きみが選んだ道、到着！") : done ? M(`오늘 ${tr.n + 1}번째 발견!`, `Discovery no. ${tr.n + 1} today!`, `今天的第${tr.n + 1}个发现！`, `今日${tr.n + 1}つ目の発見！`) : M(`오늘의 탐험 ${tr.n}/${tr.of}`, `Today’s trail ${tr.n}/${tr.of}`, `今日探索 ${tr.n}/${tr.of}`, `今日の探検 ${tr.n}/${tr.of}`)) : "");
+  const x = nm(w) + (tr && tr.of ? " · " + (done && tr.q && TR.picked(tr.q) ? M("네가 고른 곳, 도착!", "The place you chose!", "你选的地方，到了！", "きみが選んだ場所、到着！") : done ? M(`오늘 ${tr.n + 1}번째 발견!`, `Discovery no. ${tr.n + 1} today!`, `今天的第${tr.n + 1}个发现！`, `今日${tr.n + 1}つ目の発見！`) : M(`오늘의 탐험 ${tr.n}/${tr.of}`, `Today’s trail ${tr.n}/${tr.of}`, `今日探索 ${tr.n}/${tr.of}`, `今日の探検 ${tr.n}/${tr.of}`)) : "");
   const ht = `<span>${E(x)}</span><i>${tr && tr.of ? Array.from({ length: tr.of }, (_, i) => `<s class="${i < tr.n + (done ? 1 : 0) ? "ok" : i === tr.n ? "now" : ""}"></s>`).join("") : ""}</i>`;
   let t = now.querySelector(".g-trail"); if (!t) { t = document.createElement("span"); t.className = "g-trail"; now.querySelector("div").prepend(t); } if (t._h !== ht) { t._h = ht; t.innerHTML = ht; }
   const key = k + big.replace(/[\d.,]+/g, "#"); if (done && sayK !== key) sfx("win"); sayK = key; }
 let so = null; const hookNav = () => { const h = $("lg72"); if (h && !so) { so = new MutationObserver(navSay); so.observe(h.querySelector(".lg-card"), { childList: true, subtree: true, characterData: true }); navSay(); } }; new MutationObserver(hookNav).observe(document.querySelector(".map-canvas-wrap"), { childList: true });
 
 /* 갈림길 · 엔딩(trail.js): 안내 카드의 단추(둘러보고 이따 · 바로 다음 곳으로 · 안내 끝내기 · 도착했어요)를 누른 그때만 끼어든다. 새 단추는 없다 */
-const TR = window.ADG_TRAIL({ A, M, L4, E, ls, say, sfx, img, guide: guideId, me: () => me, APP, N, wait, sheet: h => { dsc.innerHTML = h; dsc.hidden = !h; dsc.scrollTop = 0; } });
+const TR = window.ADG_TRAIL({ A, M, L4, E, ls, say, sfx, img, guide: guideId, pal: logId, me: () => me, APP, N, wait, sheet: h => { dsc.innerHTML = h; dsc.hidden = !h; dsc.scrollTop = 0; } });
 let pass = false; addEventListener("click", e => {
   const b = e.target.closest && e.target.closest('[data-lg="go"],[data-lg="leave"],[data-rg="done"]'); if (!b || pass) return; if (busy || !window.ADG_LOC || !ADG_LOC.stops) return;
   if (!ADG_LOC.done()) TR.start(); let f = null; try { f = TR.fork(); } catch (x) { console.error("fork", x); } const end = !f && TR.atEnd(); if (!f && !end) return;
