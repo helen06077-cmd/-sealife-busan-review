@@ -7,6 +7,7 @@
 import base64, json, re, sys
 from pathlib import Path
 from map_hooks import patch
+from no_source import strip_sources
 
 ROOT = Path(__file__).resolve().parent.parent
 GAME = ROOT / "web/game"
@@ -83,7 +84,7 @@ def add(s):
     tail = f'{MARK}\n<style id="game-style">\n{font}{(GAME / "game.css").read_text(encoding="utf8")}</style>\n<script id="game">window.ADG_SPR={spr};\n{js("art.js")}</script>\n<script id="game-map">\n{js("track.js")}{js("map.js")}Object.assign(BUS_ARS,{ars});</script>\n<script id="game-music">\n{js("music.js")}</script>\n<script id="game-js">\n{js("game.js")}</script>\n'
     i = s.rindex("</body>")
     s = s[:i] + tail + s[i:]
-    return s
+    return strip_sources(s)   # 화면 속 출처를 지운다(no_source.py)
 
 
 def main():
