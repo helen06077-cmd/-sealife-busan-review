@@ -377,5 +377,5 @@ const icons = {
 };
 const iconURL = {}; for (const k in icons) iconURL[k] = cv(12, 12, g => map(g, 0, 0, icons[k], IC)).toDataURL();
 
-return { OL, cv, R, box, disc, map, rnd, mix, SKY, TIMES, when, grade, lightMap, pigeon, intro, lamp, bench, boats: [boat("#3f7fd0", "#e2503e"), boat("#e2503e", "#fffaf0"), boat("#58b4b0", "#ffb52e")], gull, fish, logo, RW, RH, windowArt, roomBase, O, cat, toy, meal, iconURL };
+return { OL, cv, R, box, disc, map, rnd, line, mix, SKY, TIMES, when, grade, lightMap, pigeon, intro, lamp, bench, boats: [boat("#3f7fd0", "#e2503e"), boat("#e2503e", "#fffaf0"), boat("#58b4b0", "#ffb52e")], gull, fish, logo, RW, RH, windowArt, roomBase, O, cat, toy, meal, iconURL };
 })();

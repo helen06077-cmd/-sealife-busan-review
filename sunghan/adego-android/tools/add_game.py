@@ -7,6 +7,7 @@
 import base64, json, re, sys
 from pathlib import Path
 from map_hooks import patch
+from no_source import strip_sources
 
 ROOT = Path(__file__).resolve().parent.parent
 GAME = ROOT / "web/game"
@@ -21,6 +22,14 @@ HOOKS = [
     # '어디로 도착해요?'(김해공항 · 부산역)는 묻지도 보여 주지도 않는다. 예전에 고른 값도 무시한다
     ('const arrNow=()=>{ const v=ls("adgArr"); return ARR[v]?v:""; };', 'const arrNow=()=>"";'),
     ('function paintArrPick(){\n', 'function paintArrPick(){ return;\n'),
+    # 켤 때 옛 인트로가 잠깐 보이던 것: '준비 끝' 신호를 게임 첫 그림 뒤로 미룬다(BOOT의 ADG_BOOT)
+    ('setTimeout(()=>N&&N.ready(),0);', ''),
+    # 마지막 날 '귀가' 문구 (세 곳 이름을 늘어놓던 것을 쉬운 말로, 2026-12-16). 중 · 일은 영어 글을 열쇠로 찾는다
+    ('L("부산역·김해공항·사상터미널 방향으로 이동","Head to Busan Station, Gimhae Airport or Sasang Terminal")', 'L("여행 끝! 기차·비행기 시간에 맞춰 출발하세요","Trip complete! Leave in time for your train or flight")'),
+    ('"Head to Busan Station, Gimhae Airport or Sasang Terminal": ["前往釜山站·金海机场·沙上客运站", "釜山駅・金海空港・沙上ターミナル方面へ移動"]', '"Trip complete! Leave in time for your train or flight": ["旅行结束！请按火车·飞机时间出发", "旅はおしまい！列車・飛行機の時間に合わせて出発しましょう"]'),
+    # 갈림길(trail.js): 장소 하나를 바꿔도 다녀온 순서를 잃지 않게 하고, 지금 몇 번째인지 알려 준다
+    ("if(s&&s.sig===sig&&Number.isInteger(s.done)) routeDone=Math.min(Math.max(s.done,0),routeStops.length);}catch{}", "if(s&&s.sig===sig&&Number.isInteger(s.done)) routeDone=Math.min(Math.max(s.done,0),routeStops.length);}catch{}\n      if(window.ADG_KEEP!=null){ routeDone=Math.min(window.ADG_KEEP,routeStops.length); window.ADG_KEEP=null; saveRoute(); }"),
+    ("window.ADG_LOC={navOn:", "window.ADG_LOC={stops:()=>routeStops,done:()=>routeDone,navOn:"),
     # 게임 층이 쓰는 손잡이
     ('window.appBack=()=>{\n', '''window.ADG_APP={go,wzGo,wzPaint,resultModel,ARR,CC,WALK,setLang,
   ride(){ let o=$("a-tgbig"); if(!o){ o=document.createElement("div"); o.id="a-tgbig"; o.setAttribute("role","dialog"); o.setAttribute("aria-modal","true"); B.appendChild(o); o.addEventListener("click",e=>{ if(e.target.closest("[data-tg=close]")) tgClose(); }); }
@@ -30,6 +39,12 @@ HOOKS = [
 window.appBack=()=>{
 '''),
 ]
+
+
+# 새 인트로의 첫 그림이 나올 때까지 화면을 하늘색으로 덮는다. 게임 층이 못 뜨면 다 읽은 8초 뒤에 저절로 걷는다
+BOOT = """<style id="game-boot">html[data-gboot]::after{content:"";position:fixed;inset:0;z-index:2147483647;background:#bfe6f0}</style>
+<script>(function(h){h.setAttribute("data-gboot","");var d=0;window.ADG_BOOT=function(){if(d)return;d=1;h.removeAttribute("data-gboot");try{window.AdeApp&&AdeApp.ready()}catch(e){}};addEventListener("load",function(){setTimeout(ADG_BOOT,8000)})})(document.documentElement)</script>
+"""
 
 
 def b64(p):
@@ -80,10 +95,13 @@ def add(s):
     ars = json.dumps(json.loads((ROOT / "web/numbers.json").read_text(encoding="utf8"))["ars"])   # 정류장 번호(기준 파일보다 새것)
     js = lambda f: (GAME / f).read_text(encoding="utf8").replace("</script", "<\\/script")
     # 도트 글꼴: Galmuri 2.40.3 (SIL OFL 1.1, web/game/Galmuri-LICENSE.txt)
-    tail = f'{MARK}\n<style id="game-style">\n{font}{(GAME / "game.css").read_text(encoding="utf8")}</style>\n<script id="game">window.ADG_SPR={spr};\n{js("art.js")}</script>\n<script id="game-map">\n{js("track.js")}{js("map.js")}Object.assign(BUS_ARS,{ars});</script>\n<script id="game-music">\n{js("music.js")}</script>\n<script id="game-js">\n{js("game.js")}</script>\n'
+    tail = f'{MARK}\n<style id="game-style">\n{font}{(GAME / "game.css").read_text(encoding="utf8")}</style>\n<script id="game">window.ADG_SPR={spr};\n{js("art.js")}</script>\n<script id="game-map">\n{js("track.js")}{js("map.js")}Object.assign(BUS_ARS,{ars});</script>\n<script id="game-music">\n{js("music.js")}</script>\n<script id="game-trail">\n{js("trail.js")}</script>\n<script id="game-js">\n{js("game.js")}</script>\n'
     i = s.rindex("</body>")
     s = s[:i] + tail + s[i:]
-    return s
+    if s[:300].count("<head>") != 1:
+        sys.exit("[멈춤] 시작 덮개를 넣을 <head>를 찾지 못했다")
+    s = s.replace("<head>", "<head>" + BOOT, 1)
+    return strip_sources(s)   # 화면 속 출처를 지운다(no_source.py)
 
 
 def main():

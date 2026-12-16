@@ -353,8 +353,8 @@ async function home() { if (scene === "room" || scene === "going") return; scene
 async function talkMap() { if (await say(me, M("커다란 부산 지도다! 지도로 넘어갈까?", "A big map of Busan! Shall we open it?", "好大的釜山地图！要打开地图吗？", "大きな釜山の地図だ！地図を開く？"), { choices: [{ t: YES(), v: 1 }, { t: NO(), v: 0 }] })) await leave("map"); }
 async function talkHot() { if (await say(me, M("킁킁… 어묵이랑 씨앗호떡 냄새! 요즘 부산에서 뜨는 곳을 구경할까?", "Sniff… fish cakes and seed hotteok! See what’s trending in Busan?", "闻到鱼糕和坚果糖饼的香味！看看釜山最近的热门地点？", "くんくん…おでんとシアホットク！いま釜山で人気の場所を見る？"), { choices: [{ t: YES(), v: 1 }, { t: NO(), v: 0 }] })) await leave("hot"); }
 async function talkLog() {
-  const w = NPC.log.who; emote(NPC.log, "v"); const v = await say(w, M("찰칵! 여행은 남기는 만큼 오래 남아. 여행 기록장을 펼쳐 볼래?", "Click! A trip lasts longer when you write it down. Open the trip log?", "咔嚓！记录下来的旅行才会长久。要翻开旅行记录吗？", "パシャ！旅は残すほど長く残るよ。旅の記録を開く？"), { choices: [{ t: M("기록장 펼치기", "Open the log", "打开记录", "記録を開く"), v: 1 }, { t: M("다음에 쓸게", "Maybe later", "下次再写", "また今度"), v: 0 }] });
-  if (v) await leave("log"); }
+  const w = NPC.log.who; emote(NPC.log, "v"); const v = await say(w, M("찰칵! 여행은 남기는 만큼 오래 남아. 여행 기록장을 펼쳐 볼래?", "Click! A trip lasts longer when you write it down. Open the trip log?", "咔嚓！记录下来的旅行才会长久。要翻开旅行记录吗？", "パシャ！旅は残すほど長く残るよ。旅の記録を開く？"), { choices: [{ t: M("기록장 펼치기", "Open the log", "打开记录", "記録を開く"), v: 1 }, ...(TR.last() ? [{ t: M("지난 여행 엔딩 보기", "See my last trip’s ending", "看上次旅行的结局", "前の旅のエンディングを見る"), v: 2 }] : []), { t: M("다음에 쓸게", "Maybe later", "下次再写", "また今度"), v: 0 }] });
+  if (v === 2) await TR.show(TR.last(), false, w); else if (v) await leave("log"); }
 async function talkSofa() { const c = pick(APP.CC); P.jump = .45; await say(me, M("푹신푹신… 잠깐 쉬어 가자.", "So soft… let’s rest a bit.", "软软的…… 休息一下吧。", "ふかふか…ひと休みしよう。")); await say(me, `${L4(c.t)}… ${L4(c.w)}`); }
 async function talkCat() { const c = pick(APP.CC); sfx("ok"); const a = await say("cat", M("야옹. (뭔가 알고 있는 눈빛이다)", "Meow. (It looks like it knows something.)", "喵。（它好像知道些什么）", "ニャー。（何か知っていそうな目だ）"), { choices: [{ t: M("귀띔해 줘", "Give me a tip", "给点提示", "ヒントちょうだい"), v: 1 }, { t: M("쓰다듬기", "Pet the cat", "摸摸它", "なでる"), v: 2 }] }); if (a === 1) { ls("adgHint", c.g); await say("cat", `${M("야옹!", "Meow!", "喵！", "ニャ！")} ${L4(c.t)}. ${L4(c.w)}`); } else { emote(P, "v"); await say("cat", M("골골골…", "Purrrr…", "呼噜呼噜……", "ゴロゴロ…")); } }
 async function talkRadio() { sound(!snd.on); await say(me, snd.on ? M("♪ 라디오에서 노래가 나온다!", "♪ The radio starts to play!", "♪ 收音机响起来了！", "♪ ラジオから曲が流れてきた！") : M("라디오를 껐다. 조용하네.", "Radio off. Nice and quiet.", "关掉了收音机，好安静。", "ラジオを消した。静かだね。")); }
@@ -420,7 +420,7 @@ async function apply() {
 const ICM = { bus: "🚌", subway: "🚇", walk: "🚶", mix: "🚌", stx: "🚇", taxi: "🚕" }, MV = { bus: ["버스", "Bus", "公交", "バス"], subway: ["지하철", "Subway", "地铁", "地下鉄"], walk: ["도보", "Walk", "步行", "徒歩"], mix: ["버스+지하철", "Bus + subway", "公交+地铁", "バス+地下鉄"], stx: ["대중교통+택시", "Transit + taxi", "公共交通+出租车", "公共交通+タクシー"], taxi: ["택시", "Taxi", "出租车", "タクシー"] }, legTx = l => `${MV[l.mode] ? L4(MV[l.mode]) : L4(ICON_NAME[l.mode]) || ""} ${fmtMin(l.min)}`;
 function scrollHTML(m) {
   return `<div class="gs-paper"><h3>${E(m.title)}</h3><p>${E(m.dateText)}${m.who ? ` · ${E(m.who)}` : ""}</p>${m.days.map(d => { let h = d.arrive ? `<li class="ar"><b>${d.arrive.icon} ${E(d.arrive.name)}</b></li>${d.arrive.leg ? `<li class="mv">${ICM[d.arrive.leg.mode] || ""} ${E(legTx(d.arrive.leg))}</li>` : ""}` : "", n = 0;
-    d.stops.forEach((s, k) => { if (d.back && d.back.replace && k === d.stops.length - 1) { if (d.back.leg) h += `<li class="mv">${ICM[d.back.leg.mode] || ""} ${E(legTx(d.back.leg))}</li>`; h += `<li class="ar"><em>${E(s.t)}</em><b>${E(d.back.name)}</b></li>`; return; } h += `<li class="${s.kind}"><em>${E(s.t)}</em><b>${s.kind === "stay" ? `<i class="st">${M("숙소", "Stay", "住宿", "宿")}</i>` : `<u>${++n}</u>`}${E(s.name)}</b></li>`; const l = d.legs.find(x => x.fromIdx === k); if (l) h += `<li class="mv">${ICM[l.mode] || ""} ${E(legTx(l))}</li>`; });
+    d.stops.forEach((s, k) => { if (d.back && d.back.replace && k === d.stops.length - 1) { if (d.back.leg) h += `<li class="mv">${ICM[d.back.leg.mode] || ""} ${E(legTx(d.back.leg))}</li>`; h += `<li class="ar"><em>${E(s.t)}</em><b>${E(d.back.name)}</b></li>`; return; } h += `<li class="${s.kind}"><em>${E(s.t)}</em><b>${s.kind === "stay" ? `<i class="st">${s.label === L("귀가", "Return") ? M("귀가", "Home", "返程", "帰路") : M("숙소", "Stay", "住宿", "宿")}</i>` : `<u>${++n}</u>`}${E(s.name)}</b></li>`; const l = d.legs.find(x => x.fromIdx === k); if (l) h += `<li class="mv">${ICM[l.mode] || ""} ${E(legTx(l))}</li>`; });
     if (d.back && !d.back.replace) h += `${d.back.leg ? `<li class="mv">${ICM[d.back.leg.mode] || ""} ${E(legTx(d.back.leg))}</li>` : ""}<li class="ar"><b>${d.back.icon} ${E(d.back.name)}</b></li>`;
     return `<section><h4>${M(`${d.no}일차`, `Day ${d.no}`, `第${d.no}天`, `${d.no}日目`)} <span>${E(d.gu)} · ${E(d.dateText)}</span></h4><ol>${h}</ol></section>`; }).join("")}<p class="nt">${M("이동 시간은 추정이에요", "Travel times are estimates", "移动时间为估算", "移動時間は目安です")}</p></div>`; }
 async function showPlan(w, fresh) {
@@ -448,15 +448,24 @@ async function brief(w, d) {
     const r = await say(w, `${n}. ${s.t} ${s.name}. ` + (k ? L4(k) + (state.lang === "ko" ? (s.kind === "cafe" ? "야. " : "이야. ") : ". ") : "") + (l ? M(`앞 장소에서 ${legTx(l)}(추정) 걸려.`, `${legTx(l)} (est.) from the last stop.`, `从上一站${legTx(l)}（估算）。`, `前の場所から${legTx(l)}（目安）。`) : "")); if (r === "stop") break; } }
 /* 실시간 안내: 안내 카드(.lg-card) 한 장 안에서 캐릭터가 말한다. 글 · 화살표는 앱 것 그대로이고, 얼굴(CSS)과 '오늘의 탐험 2/6' 한 줄만 더한다. 깜빡이는 효과는 없다 */
 let sayK = "";
-const trip = () => { try { const m = APP.resultModel(), p = JSON.parse(ls("busanRouteProgress") || "{}"), all = m.days.flatMap(d => d.stops.filter(s => s.q).map(s => ({ d: d.no, s }))), at = Math.min(p.sig && p.sig.split("|").length === all.length ? p.done || 0 : 0, all.length - 1), day = all[at].d, L = all.map((x, i) => ({ ...x, i })).filter(x => x.d === day && x.s.kind !== "stay"); return { n: L.filter(x => x.i < at).length, of: L.length, last: L.some(x => x.i === at) }; } catch (e) { return null; } };
+const trip = () => { try { const m = APP.resultModel(), p = JSON.parse(ls("busanRouteProgress") || "{}"), all = m.days.flatMap(d => d.stops.filter(s => s.q).map(s => ({ d: d.no, s }))), at = Math.min(p.sig && p.sig.split("|").length === all.length ? p.done || 0 : 0, all.length - 1), day = all[at].d, L = all.map((x, i) => ({ ...x, i })).filter(x => x.d === day && x.s.kind !== "stay"); return { n: L.filter(x => x.i < at).length, of: L.length, last: L.some(x => x.i === at), q: all[at].s.q }; } catch (e) { return null; } };
 function navSay() {
   const h = $("lg72"); if (!h || h.hidden) return; const now = h.querySelector(".lg-card .lg-now"); if (!now) return;
   const w = guideId(), k = now.className, done = / done/.test(k), tr = trip(), big = now.querySelector(".lg-big")?.textContent || ""; H.style.setProperty("--gd", `url(${SPR[w]})`); H.classList.toggle("g-walk", /k-walk/.test(k));
-  const x = nm(w) + (tr && tr.of ? " · " + (done ? M(`오늘 ${tr.n + 1}번째 발견!`, `Discovery no. ${tr.n + 1} today!`, `今天的第${tr.n + 1}个发现！`, `今日${tr.n + 1}つ目の発見！`) : M(`오늘의 탐험 ${tr.n}/${tr.of}`, `Today’s trail ${tr.n}/${tr.of}`, `今日探索 ${tr.n}/${tr.of}`, `今日の探検 ${tr.n}/${tr.of}`)) : "");
+  const x = nm(w) + (tr && tr.of ? " · " + (done && tr.q && TR.picked(tr.q) ? M("네가 고른 길, 도착!", "The path you chose!", "你选择的路，到了！", "きみが選んだ道、到着！") : done ? M(`오늘 ${tr.n + 1}번째 발견!`, `Discovery no. ${tr.n + 1} today!`, `今天的第${tr.n + 1}个发现！`, `今日${tr.n + 1}つ目の発見！`) : M(`오늘의 탐험 ${tr.n}/${tr.of}`, `Today’s trail ${tr.n}/${tr.of}`, `今日探索 ${tr.n}/${tr.of}`, `今日の探検 ${tr.n}/${tr.of}`)) : "");
   const ht = `<span>${E(x)}</span><i>${tr && tr.of ? Array.from({ length: tr.of }, (_, i) => `<s class="${i < tr.n + (done ? 1 : 0) ? "ok" : i === tr.n ? "now" : ""}"></s>`).join("") : ""}</i>`;
   let t = now.querySelector(".g-trail"); if (!t) { t = document.createElement("span"); t.className = "g-trail"; now.querySelector("div").prepend(t); } if (t._h !== ht) { t._h = ht; t.innerHTML = ht; }
   const key = k + big.replace(/[\d.,]+/g, "#"); if (done && sayK !== key) sfx("win"); sayK = key; }
 let so = null; const hookNav = () => { const h = $("lg72"); if (h && !so) { so = new MutationObserver(navSay); so.observe(h.querySelector(".lg-card"), { childList: true, subtree: true, characterData: true }); navSay(); } }; new MutationObserver(hookNav).observe(document.querySelector(".map-canvas-wrap"), { childList: true });
+
+/* 갈림길 · 엔딩(trail.js): 안내 카드의 단추(둘러보고 이따 · 바로 다음 곳으로 · 안내 끝내기 · 도착했어요)를 누른 그때만 끼어든다. 새 단추는 없다 */
+const TR = window.ADG_TRAIL({ A, M, L4, E, ls, say, sfx, img, guide: guideId, me: () => me, APP, N, wait, sheet: h => { dsc.innerHTML = h; dsc.hidden = !h; dsc.scrollTop = 0; } });
+let pass = false; addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest('[data-lg="go"],[data-lg="leave"],[data-rg="done"]'); if (!b || pass) return; if (busy || !window.ADG_LOC || !ADG_LOC.stops) return;
+  if (!ADG_LOC.done()) TR.start(); let f = null; try { f = TR.fork(); } catch (x) { console.error("fork", x); } const end = !f && TR.atEnd(); if (!f && !end) return;
+  e.preventDefault(); e.stopImmediatePropagation(); busy = true; const sel = b.dataset.lg ? `[data-lg="${b.dataset.lg}"]` : '[data-rg="done"]';
+  const on = () => { const n = b.isConnected ? b : document.querySelector(sel); if (!n) return; pass = true; try { n.click(); } finally { pass = false; } };
+  (async () => { try { if (f) { await TR.ask(f); hideDlg(); on(); } else { await wait(0); on(); await TR.end(); } } catch (x) { console.error("trail", x); } finally { busy = false; hideDlg(); } })(); }, true);
 
 /* 지도 위 내 위치: 파란 점(정확한 자리) 위에 내가 고른 캐릭터가 선다. 걷는 구간에서만 걷는다 */
 const meVar = () => H.style.setProperty("--me", `url(${SPR[me]})`); meVar();
@@ -498,4 +507,6 @@ window.appBack = () => { if (dlgBack()) return true; if (!bye.hidden || scene ==
 document.addEventListener("click", e => { if (e.target.closest("#go-intro")) { e.preventDefault(); e.stopImmediatePropagation(); home(); } }, true);
 window.ADG_GAME = { home, get scene() { return scene; }, get me() { return P; }, use: id => use(OBJ.find(o => o.id === id)), say, time: k => { pin = k !== A.when(); setTk(k); } };
 H.dataset.tk = tk; size(); introStart(); APP.repaint(); requestAnimationFrame(loop);
+/* 첫 그림이 나온 뒤에 시작 덮개를 걷는다(add_game.py의 BOOT). 그전에 걷으면 옛 인트로가 잠깐 보인다 */
+requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => window.ADG_BOOT && ADG_BOOT()))); setTimeout(() => window.ADG_BOOT && ADG_BOOT(), 1500);
 })();
