@@ -261,3 +261,6 @@ html.g-on:not(#z):not(#z) :is(.hot-cats,.hot-areas) :is([aria-pressed="true"],[a
 html.g-on:not(#z):not(#z) .hot-intro select{border:2px solid var(--ml)!important;border-radius:14px!important}
 html.g-on:not(#z):not(#z) .a-tabs button{border-radius:14px}
 html.g-on:not(#z):not(#z) #hot-body :is(article,li,.hot-card){border-color:var(--ml)!important}
+/* 엔딩 그림 */
+#g-dlg:has(.g-end){padding-top:calc(34px + var(--sa-top,0px))}.gd-scroll:has(.g-end){width:fit-content;max-width:340px;background:#fff3d0}
+.g-end img{display:block;width:auto;max-width:100%;height:auto;max-height:max(240px,calc(100vh - 410px - var(--sa-top,0px) - var(--sa-bottom,0px)))}
