@@ -26,7 +26,7 @@ const CLAIMS = [
 /* 휠체어 · 계단을 묻는 메모: 확인한 자료가 없으므로 답은 서버가 정해진 문장으로 붙인다(AI에게 맡기지 않는다) */
 const ACCESS = /휠체어|유모차|계단|경사|오르막|평지|엘리베이터|승강기|거동|목발|지팡이|보행기|배리어\s*프리|무장애|무릎|다리가\s*(불편|아프|아파)|(걷기|걷는\s*(게|것이|걸))가?\s*(힘|어려|불편)|wheelchair|stroller|stairs|step-free/i;
 const ACCESS_NOTE = "계단과 경사가 있는지, 휠체어나 유모차로 다닐 수 있는지는 확인하지 못했어요.";
-const ACCESS_FIT = /알맞|맞춘|맞춤|맞는|맞게|적합|적당|안심|걱정|추천|좋은 곳|좋습니다|좋아요|(갈|다닐|이동할|둘러볼) 수 있|대중교통/;   // 이런 메모에는 '알맞다'는 말도 쓰지 않는다
+const ACCESS_FIT = /알맞|맞춘|맞춤|맞는|맞게|적합|적당|안심|걱정|추천|좋|((?<!이어)갈|다닐|이동할|둘러볼) 수 있|대중교통/;   // 이런 메모에는 '알맞다'는 말도 쓰지 않는다
 const asksAccess = text => ACCESS.test(text.replace(/\d+\s*계단/g, ""));   // '168계단'은 장소 이름
 const SYSTEM = [
   "너는 부산 여행 앱 '어데GO'의 안내자다. 손님은 부산 밖에서 온 여행자이고, 차 없이 다닌다.",
@@ -116,7 +116,7 @@ function readInput(body) {
   return { text, places, cond };
 }
 
-async function askGemini(key, text, places, cond, ms, avoid) {
+async function askGemini(key, text, places, cond, ms, hint) {
   const access = asksAccess(text);
   const list = places.map(p => `${p.day}일차 ${p.t} ${p.q}${p.k ? ` (${p.k})` : ""}${p.g ? ` · ${p.g}` : ""}`.replace(/\s+/g, " ").trim()).join("\n");
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
@@ -124,7 +124,7 @@ async function askGemini(key, text, places, cond, ms, avoid) {
     headers: { "Content-Type": "application/json", "x-goog-api-key": key },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: access ? SYSTEM_ACCESS : SYSTEM }] },
-      contents: [{ role: "user", parts: [{ text: `손님 메모: ${text}\n\n조건:\n${cond.length ? cond.join("\n") : "(없음)"}\n\n일정(이 목록 밖의 장소는 쓰지 마세요):\n${list}${avoid ? `\n\n앞서 쓴 답은 '${avoid}'라는 말이 들어 있어 쓸 수 없었다. 그 말과 비슷한 말 없이 새로 쓴다.` : ""}` }] }],
+      contents: [{ role: "user", parts: [{ text: `손님 메모: ${text}\n\n조건:\n${cond.length ? cond.join("\n") : "(없음)"}\n\n일정(이 목록 밖의 장소는 쓰지 마세요):\n${list}${hint ? `\n\n앞서 쓴 답은 쓸 수 없었다. ${hint}` : ""}` }] }],
       generationConfig: {
         responseMimeType: "application/json",
         responseSchema: {
@@ -147,9 +147,10 @@ async function askGemini(key, text, places, cond, ms, avoid) {
     const raw = typeof j.reason === "string" ? j.reason.trim() : "";
     if (!headline || !raw) return { status: 0 };
     const bad = badWord(headline + "\n" + raw, places, access);
-    if (bad) return { status: 0, bad };
+    if (bad) return { status: 0, hint: `'${bad}'라는 말이 들어 있었다. 그 말과 비슷한 말 없이 새로 쓴다.` };
     const reason = access ? ACCESS_NOTE + " " + raw : raw;   // 정해진 1문장 + AI 2문장 = 3문장
-    if ([...headline].length > 40 || [...reason].length > 300 || sentences(reason) !== 3) return { status: 0 };
+    if ([...headline].length > 40) return { status: 0, hint: "headline이 40자를 넘었다. 장소 이름을 나열하지 말고 25자 안팎으로 짧게 쓴다." };
+    if ([...reason].length > 300 || sentences(reason) !== 3) return { status: 0, hint: `reason이 길거나 문장 수가 틀렸다. 짧게 정확히 ${access ? 2 : 3}문장으로 쓰고 문장마다 마침표로 끝낸다.` };
     return { headline, reason };
   } catch {
     return { status: 0 };
@@ -170,21 +171,23 @@ module.exports = async (req, res) => {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return fail(res, 500, "AI 준비 중이에요. 잠시 뒤 다시 해 주세요");
 
-  /* 한 번 더 부르는 것은 답이 규칙에 어긋날 때만. 429(한도 초과)·시간 초과·네트워크 오류는 바로 대체 문구로.
-     두 번 합쳐 TOTAL_MS 안에 끝낸다(화면은 20초에서 끊음, tools/team.js AI_TIMEOUT) */
-  const TOTAL_MS = 15000, MIN_TRY_MS = 3000, start = Date.now();
-  let avoid = "";   // 첫 답에서 걸린 말. 다시 부를 때 알려 준다
-  for (let n = 0; n < 2; n++) {
+  /* 다시 부르는 것은 답이 규칙에 어긋날 때 한 번, Gemini 서버 오류(5xx)일 때 한 번뿐이다(많아도 3번).
+     429(한도 초과)·시간 초과·네트워크 오류는 바로 대체 문구로. 모두 합쳐 TOTAL_MS 안에 끝낸다(화면은 20초에서 끊음, tools/team.js AI_TIMEOUT) */
+  const TOTAL_MS = 15000, MIN_TRY_MS = 3000, BUSY_WAIT_MS = 800, start = Date.now();
+  let hint = "";   // 첫 답을 못 쓴 까닭. 다시 부를 때 알려 준다
+  let ruleRetry = 1, busyRetry = 1;
+  for (;;) {
     const left = TOTAL_MS - (Date.now() - start);
     if (left < MIN_TRY_MS) break;
     let got;
-    try { got = await askGemini(key, input.text, input.places, input.cond, left, avoid); }
+    try { got = await askGemini(key, input.text, input.places, input.cond, left, hint); }
     catch { got = { status: -1 }; }   // 시간 초과 · 네트워크 오류
     if (got.headline) return res.status(200).json({ headline: got.headline, reason: got.reason });
     console.error("ai: gemini status", got.status);   // 키 · 메모는 남기지 않는다
     if (got.status === 429) { res.setHeader("Retry-After", "60"); return fail(res, 429, "지금 AI 요청이 많아요. 1분 뒤 다시 눌러 주세요"); }
-    avoid = got.bad || "";
-    if (got.status !== 0) break;   // 0 = 답이 규칙에 어긋남 → 한 번만 다시
+    if (got.status === 0 && ruleRetry-- > 0) { hint = got.hint || ""; continue; }   // 0 = 답이 규칙에 어긋남
+    if (got.status >= 500 && busyRetry-- > 0) { await new Promise(r => setTimeout(r, BUSY_WAIT_MS)); continue; }
+    break;
   }
   return soft(res);
 };
