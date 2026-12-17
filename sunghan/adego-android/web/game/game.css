@@ -31,6 +31,12 @@ html.g-cover body{overflow:hidden!important}
 .g-hint::after{content:"";position:absolute;left:var(--ax,50%);bottom:-11px;width:8px;height:8px;margin-left:-4px;background:#fffdf6;box-shadow:-3px 0 0 #3a2113,3px 0 0 #3a2113,0 3px 0 #3a2113}
 .g-hint b{display:block;font-size:12px;color:#b0451f}.g-hint span{display:block;margin:3px 0 4px;font-weight:700;font-size:15px}.g-hint small{display:block;font-size:12px;line-height:1.5}
 
+.g-hint i{display:block;margin:3px 0 0;font-style:normal;font-size:12px;color:#80522a}
+/* 혼잣말 풍선: 누르지 않아도 저절로 사라진다 */
+#g-bub{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.g-bub{width:max-content;max-width:210px;padding:7px 10px 8px;font-size:13px;line-height:1.45}
+:is(:lang(zh),:lang(ja)) .g-bub{word-break:normal}
+
 /* ---------- 방 ---------- */
 #g-tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .g-tag{position:absolute;left:0;top:0;padding:3px 6px 4px;font-size:11px;line-height:1.1;white-space:nowrap;color:#fff6dc;background:rgba(58,33,19,.86)}
@@ -84,6 +90,7 @@ html.g-cover body{overflow:hidden!important}
 .gd-scroll{flex:0 1 auto;min-height:0;width:100%;max-width:430px;overflow-y:auto;box-shadow:0 -6px 0 #8f5228,0 -9px 0 #3a2113,0 6px 0 #8f5228,0 9px 0 #3a2113,0 0 0 3px #3a2113;margin-bottom:62px;scrollbar-width:none}
 .gs-paper{padding:16px 16px 10px;background:#fff3d0;background-image:linear-gradient(90deg,#f0d9a0 0 6px,transparent 6px calc(100% - 6px),#f0d9a0 calc(100% - 6px))}
 .gs-paper h3{margin:0;font-size:20px;text-align:center}.gs-paper>p{margin:6px 0 0;text-align:center;font-size:12px;color:#80522a}
+.gs-paper>p.ez{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;color:#2f7a74;font-weight:700}
 .gs-paper h4{margin:14px 0 6px;padding-bottom:5px;font-size:15px;color:#b0451f;border-bottom:2px dashed #cfa763}.gs-paper h4 span{font-size:12px;font-weight:400;color:#80522a}
 .gs-paper ol{margin:0;padding:0;list-style:none}.gs-paper li{display:flex;gap:9px;align-items:baseline;padding:4px 0;font-size:14px;line-height:1.4}.gs-paper li em{flex:none;width:40px;font-style:normal;font-size:12px;color:#80522a}.gs-paper li b{font-weight:400;word-break:keep-all}.gs-paper li.spot b{font-weight:700}
 .gs-paper li u{display:inline-block;min-width:18px;margin-right:6px;padding:2px 0;text-align:center;text-decoration:none;font-size:11px;color:#fff;background:#8f5228}.gs-paper li.spot u{background:#e2503e}

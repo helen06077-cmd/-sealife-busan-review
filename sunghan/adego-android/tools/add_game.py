@@ -14,6 +14,12 @@ GAME = ROOT / "web/game"
 MARK = "<!-- adego-game -->"
 
 HOOKS = [
+    # 여행 카드를 보낼 때 소개 글도 함께 간다(2026-12-17). 예전에는 그림만 갔다
+    ('N.shareImage(await b64(d.files[0]),d.title||"어데GO"); return;', 'const im=await b64(d.files[0]); if(d.text&&N.shareImageText) N.shareImageText(im,d.title||"어데GO",d.text); else N.shareImage(im,d.title||"어데GO"); return;'),
+    # 처음 온 20~30대 타겟(2026-12-17): 대표 명소에 점수를 더하고, 그곳에는 '검색 순위에 없어 직접 넣은 곳'을 붙이지 않는다(region.js)
+    ('    if(pass && PASS[name]) score += ', '    if(a.icon) score += a.icon;\n    if(pass && PASS[name]) score += '),
+    ('const cand=spots.filter(s=>s!==night && ', 'const cand=spots.filter(s=>s!==night && !s.a.dusk && '),
+    ('if(s.a.manual) warn.push(', 'if(s.a.icon); else if(s.a.manual) warn.push('),
     # 하단 탭 맨 앞에 '방'
     ('const TABS=[["route","🗺️"', 'const TABS=[["home","🏠",()=>M("방","Room","房间","部屋")],["route","🗺️"'),
     ('function go(t){\n', 'function go(t){\n  if(t==="home"){ if(dlg.open) closeLog(()=>window.ADG_GAME.home()); else window.ADG_GAME.home(); return; }\n'),
@@ -29,9 +35,13 @@ HOOKS = [
     ('"Head to Busan Station, Gimhae Airport or Sasang Terminal": ["前往釜山站·金海机场·沙上客运站", "釜山駅・金海空港・沙上ターミナル方面へ移動"]', '"Trip complete! Leave in time for your train or flight": ["旅行结束！请按火车·飞机时间出发", "旅はおしまい！列車・飛行機の時間に合わせて出発しましょう"]'),
     # 외국어 화면에서만 경로 밑에 붙던 교통 · 환승 안내 칸('First time on Busan transit?')을 뺀다(2026-12-16). 한국어 화면과 같아진다
     ('const foreign=state.lang!=="ko", tab=', 'const foreign=false, tab='),
+    # 지도 탭 '내 경로' 목록의 '🔁 환승 안내' 줄을 뺀다(2026-12-16). 지도에서 역을 눌렀을 때 나오는 안내는 그대로
+    ('  function xgRouteBtns(){\n', '  function xgRouteBtns(){ return;\n'),
     # 갈림길(trail.js): 장소 하나를 바꿔도 다녀온 순서를 잃지 않게 하고, 지금 몇 번째인지 알려 준다
     ("if(s&&s.sig===sig&&Number.isInteger(s.done)) routeDone=Math.min(Math.max(s.done,0),routeStops.length);}catch{}", "if(s&&s.sig===sig&&Number.isInteger(s.done)) routeDone=Math.min(Math.max(s.done,0),routeStops.length);}catch{}\n      if(window.ADG_KEEP!=null){ routeDone=Math.min(window.ADG_KEEP,routeStops.length); window.ADG_KEEP=null; saveRoute(); }"),
     ("window.ADG_LOC={navOn:", "window.ADG_LOC={stops:()=>routeStops,done:()=>routeDone,navOn:"),
+    # 인터넷에서 받던 글꼴 표(galmuri.css)가 올 때까지 뒤 화면 전체가 멈췄다 → 기다리지 않게 한다(2026-12-17)
+    ('<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css">', '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css" media="print" onload="this.media=\'all\'">'),
     # 게임 층이 쓰는 손잡이
     ('window.appBack=()=>{\n', '''window.ADG_APP={go,wzGo,wzPaint,resultModel,ARR,CC,WALK,setLang,
   ride(){ let o=$("a-tgbig"); if(!o){ o=document.createElement("div"); o.id="a-tgbig"; o.setAttribute("role","dialog"); o.setAttribute("aria-modal","true"); B.appendChild(o); o.addEventListener("click",e=>{ if(e.target.closest("[data-tg=close]")) tgClose(); }); }
@@ -43,14 +53,77 @@ window.appBack=()=>{
 ]
 
 
-# 새 인트로의 첫 그림이 나올 때까지 화면을 하늘색으로 덮는다. 게임 층이 못 뜨면 다 읽은 8초 뒤에 저절로 걷는다
-BOOT = """<style id="game-boot">html[data-gboot]::after{content:"";position:fixed;inset:0;z-index:2147483647;background:#bfe6f0}</style>
-<script>(function(h){h.setAttribute("data-gboot","");var d=0;window.ADG_BOOT=function(){if(d)return;d=1;h.removeAttribute("data-gboot");try{window.AdeApp&&AdeApp.ready()}catch(e){}};addEventListener("load",function(){setTimeout(ADG_BOOT,8000)})})(document.documentElement)</script>
+# 켤 때(2026-12-17): 첫 인트로 그림을 앱보다 먼저 그린다(boot.js). 게임 층이 준비되면 ADG_BOOT()가 걷는다. 못 뜨면 다 읽은 8초 뒤에 저절로 걷는다
+# 덮여 있는 동안 뒤 화면(.wrap)은 글자 배치를 미룬다(content-visibility) → 켜지는 시간이 줄어든다
+BOOT = """<style id="game-boot">html[data-gboot]::after{content:"";position:fixed;inset:0;z-index:2147483646;background:#bfe6f0}html[data-gboot] .wrap{content-visibility:hidden}</style>
+<script>(function(h){h.setAttribute("data-gboot","");var d=0;window.ADG_BOOT=function(){if(d)return;d=1;performance.mark("boot");h.removeAttribute("data-gboot");var e=document.getElementById("g-pre");e&&e.remove();try{window.AdeApp&&AdeApp.ready()}catch(x){}try{parent!==window&&parent.ADG_PRE_OFF&&parent.ADG_PRE_OFF()}catch(x){}};addEventListener("load",function(){setTimeout(ADG_BOOT,8000)})})(document.documentElement)</script>
 """
+VIEW = '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
 
 
 def b64(p):
     return base64.b64encode(p.read_bytes()).decode()
+
+
+def js(f):
+    return (GAME / f).read_text(encoding="utf8").replace("</script", "<\\/script")
+
+
+def art_js():
+    """첫 그림에 필요한 것: 도트 그림 코드 · 걷기 그림 · 제목 그림(언어별, web/game/logo.json) · boot.js"""
+    spr = json.dumps({k: "data:image/png;base64," + b64(GAME / "sprites" / f"{k}.png") for k in ("butter", "haeri", "naru")})
+    return f'window.ADG_SPR={spr};window.ADG_LOGO={(GAME / "logo.json").read_text(encoding="utf8")};\n{js("art.js")}{js("boot.js")}'
+
+
+# 시연 파일에서 앱 화면을 푸는 코드. 사진 · 영상은 한 덩어리(BIN)로 한 번만 감싸 두고, 열 때 조각(blob) 주소로 바꿔 넣는다
+LOADER = """(function(){ const $=i=>document.getElementById(i), t=$("a-html").textContent.replace(/@@adg-s/g,"<"+"/script").replace(/@@adg-c/g,"<"+"!--");
+  const b=atob($("a-bin").textContent), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i);
+  const all=new Blob([u]), url=JSON.parse($("a-idx").textContent).map(([a,z,m])=>URL.createObjectURL(all.slice(a,z,m)));
+  $("app").srcdoc=t.replace(/@@adg-m(\\d+);/g,(_,i)=>url[i]); $("a-html").remove(); $("a-bin").remove(); })();"""
+
+
+def early_body(f):
+    """<body>를 큰 도로 자료(5MB) 앞으로 옮긴다. 실행 순서는 그대로이고, 앱(MainActivity의 Gated)이 첫 그림을 먼저 보여 줄 수 있다"""
+    m = re.search(r"</head>\s*<body[^>]*>", f)
+    i = f.index('<script id="road-data">')
+    if not m or i > m.start():
+        raise SystemExit("[멈춤] road-data 앞으로 <body>를 옮길 수 없다")
+    return f[:i] + m[0] + "\n" + f[i:m.start()] + f[m.end():]
+
+
+def pack(app, out):
+    """시연 파일 하나로 묶기. 예전에는 사진을 두 번 감싸 63MB였다(2026-12-17 고침)"""
+    blob, idx, seen = bytearray(), [], {}
+
+    def take(m):
+        k = m[0]
+        if k not in seen:
+            d = base64.b64decode(m[2] + "=" * (-len(m[2]) % 4))
+            seen[k] = len(idx)
+            idx.append([len(blob), len(blob) + len(d), m[1]])
+            blob.extend(d)
+        return f"@@adg-m{seen[k]};"
+
+    if "@@adg-" in app:
+        sys.exit("[멈춤] 앱 화면에 이미 @@adg- 표시가 있다")
+    app = re.sub(r"data:(image/(?:jpeg|webp)|video/webm);base64,([A-Za-z0-9+/]{1500,}=*)", take, app)
+    app = app.replace("</script", "@@adg-s").replace("<!--", "@@adg-c")
+    f = (ROOT / "demo.html").read_text(encoding="utf8")
+    old = '<iframe src="app/src/main/assets/www/index.html" title="어데GO 앱"></iframe>'
+    if f.count(old) != 1 or f.count("</body>") != 1:
+        sys.exit("[멈춤] demo.html의 iframe 줄을 못 찾음")
+    icon = ROOT / "web/game/icon-192.png"
+    f = f.replace("</head>", f'<link rel="icon" href="data:image/png;base64,{b64(icon)}">\n</head>')
+    f = f.replace(old, f"""<iframe id="app" title="어데GO 앱"></iframe><div id="pre" style="position:absolute;z-index:1;left:14px;top:14px;width:390px;height:844px;border-radius:44px;overflow:hidden;background:#bfe6f0"></div>""")
+    f = f.replace("</body>", f"""<script>{art_js()}
+ADG_PRE(document.getElementById("pre")); window.ADG_PRE_OFF=()=>{{ const e=document.getElementById("pre"); e&&e.remove(); }};</script>
+<script type="text/plain" id="a-idx">{json.dumps(idx)}</script>
+<script type="text/plain" id="a-html">{app}</script>
+<script type="text/plain" id="a-bin">{base64.b64encode(blob).decode()}</script>
+<script>{LOADER}</script>
+</body>""")
+    out.write_text(f, encoding="utf8", newline="\n")
+    print(f"{out.name}: {out.stat().st_size / 1e6:.1f}MB (사진 · 영상 {len(idx)}개)")
 
 
 def ride(h):
@@ -72,6 +145,11 @@ def ride_demo(s):
 
 
 def add(s):
+    # 옛 첫 화면(글자 위 캐릭터 자리 맞추기)은 게임 인트로에 가려 안 보인다 → 켤 때 계산하지 않는다(2026-12-17)
+    pf = "function perchFit(){\n"
+    if s.count(pf) != 1:
+        raise SystemExit("[멈춤] perchFit을 못 찾음")
+    s = s.replace(pf, pf + "  if(window.ADG_SPR) return;\n")
     if MARK in s:
         sys.exit("[멈춤] 이미 게임 층이 들어 있다. 게임 층이 없는 파일을 넣는다")
     for old, new in HOOKS:
@@ -79,6 +157,10 @@ def add(s):
             sys.exit(f"[멈춤] 한 번 있어야 할 글이 {s.count(old)}번 있음: {old[:60]}")
         s = s.replace(old, new)
     # 빠졌던 정류장·마을버스(web/game/bus.js). 이동 계산이 처음 돌기 전에 표에 더한다
+    at = 'window.PUB_OF["청사포 다릿돌전망대"]=window.PUB_OF["다릿돌전망대"];\n})();\n'
+    if s.count(at) != 1:
+        sys.exit("[멈춤] 지역 파일을 넣을 자리를 찾지 못했다")
+    s = s.replace(at, at + js("region.js"))
     at = "\nconst BUS_CACHE={};"
     if s.count(at) != 1:
         sys.exit("[멈춤] 버스 표를 넣을 자리를 찾지 못했다")
@@ -91,25 +173,30 @@ def add(s):
             sys.exit(f"[멈춤] 감천 설명 글이 두 번이 아니라 {s.count(old)}번 있음: {old}")
         s = s.replace(old, new)
     s = patch(s)
+    pre = f'\n<script id="game-art">{art_js()}\ntry{{if(!(parent!==window&&parent.ADG_PRE_OFF)){{performance.mark("pre0");const e=ADG_PRE(document.documentElement);performance.mark("pre1");e.style.position="fixed";requestAnimationFrame(()=>requestAnimationFrame(()=>{{performance.mark("pre2");try{{window.AdeApp&&AdeApp.ready()}}catch(x){{}}}}))}}}}catch(x){{console.error("pre",x)}}</script>\n'
     font = "".join(f'@font-face{{font-family:"Galmuri11";font-weight:{w};src:url(data:font/woff2;base64,{b64(GAME / f)}) format("woff2");font-display:swap}}\n'
                    for f, w in (("Galmuri11.woff2", 400), ("Galmuri11-Bold.woff2", 700)))
-    spr = json.dumps({k: "data:image/png;base64," + b64(GAME / "sprites" / f"{k}.png") for k in ("butter", "haeri", "naru")})
     ars = json.dumps(json.loads((ROOT / "web/numbers.json").read_text(encoding="utf8"))["ars"])   # 정류장 번호(기준 파일보다 새것)
-    js = lambda f: (GAME / f).read_text(encoding="utf8").replace("</script", "<\\/script")
     # 도트 글꼴: Galmuri 2.40.3 (SIL OFL 1.1, web/game/Galmuri-LICENSE.txt)
-    tail = f'{MARK}\n<style id="game-style">\n{font}{(GAME / "game.css").read_text(encoding="utf8")}</style>\n<script id="game">window.ADG_SPR={spr};\n{js("art.js")}</script>\n<script id="game-map">\n{js("track.js")}{js("map.js")}Object.assign(BUS_ARS,{ars});</script>\n<script id="game-music">\n{js("music.js")}</script>\n<script id="game-trail">\n{js("trail.js")}</script>\n<script id="game-js">\n{js("game.js")}</script>\n'
+    tail = f'{MARK}\n<style id="game-style">\n{font}{(GAME / "game.css").read_text(encoding="utf8")}</style>\n<script id="game-map">\n{js("track.js")}{js("map.js")}Object.assign(BUS_ARS,{ars});</script>\n<script id="game-music">\n{js("music.js")}</script>\n<script id="game-trail">\n{js("voice.js")}{js("trail.js")}{js("life.js")}</script>\n<script id="game-js">\n{js("game.js")}</script>\n'
     i = s.rindex("</body>")
     s = s[:i] + tail + s[i:]
     if s[:300].count("<head>") != 1:
         sys.exit("[멈춤] 시작 덮개를 넣을 <head>를 찾지 못했다")
     s = s.replace("<head>", "<head>" + BOOT, 1)
+    if s.count(VIEW) != 1:
+        sys.exit("[멈춤] 첫 그림을 넣을 자리(viewport)를 찾지 못했다")
+    s = s.replace(VIEW, VIEW + pre, 1)   # 화면 폭이 정해진 뒤라야 크기를 바로 잰다
     return strip_sources(s)   # 화면 속 출처를 지운다(no_source.py)
 
 
 def main():
     kind, src = sys.argv[1], Path(sys.argv[2])
+    if kind == "pack":   # 앱 화면(demo의 네 번째 값으로 나온 파일)을 고친 뒤 다시 묶기: pack app.html demo.html
+        pack(src.read_text(encoding="utf8"), Path(sys.argv[3]))
+        return
     if kind == "www":
-        src.write_text(add(src.read_text(encoding="utf8")), encoding="utf8", newline="\n")
+        src.write_text(early_body(add(src.read_text(encoding="utf8"))), encoding="utf8", newline="\n")
         t = src.with_name("transfer-guide.html")
         t.write_text(ride(t.read_text(encoding="utf8")), encoding="utf8", newline="\n")
         print("ok", src)
@@ -124,9 +211,7 @@ def main():
     app = app.replace('<style id="game-style">', '<style>html.g-on{--sa-top:34px}</style>\n<style id="game-style">', 1)
     if len(sys.argv) > 4:
         Path(sys.argv[4]).write_text(app, encoding="utf8", newline="\n")   # 확인용: 휴대폰 틀 없는 앱 화면
-    d = d[:m.start(1)] + base64.b64encode(app.encode("utf8")).decode() + d[m.end(1):]
-    out.write_text(d, encoding="utf8", newline="\n")
-    print(f"{out.name}: {out.stat().st_size / 1e6:.1f}MB")
+    pack(app, out)
 
 
 main()

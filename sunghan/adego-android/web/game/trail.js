@@ -3,17 +3,11 @@
    엔딩: 마지막 장소를 마치면 고른 길과 다녀온 곳으로 칭호와 그림 한 장을 만든다. 저장은 이 휴대폰 안(adgTrail · adgEnd)에만 한다 */
 window.ADG_TRAIL = x => {
 "use strict";
-const { A, M, L4, E, ls, say, sfx, img, guide, pal, me, sheet, APP, N, wait } = x, { R, cv } = A;
+const { A, M, L4, E, vo, ls, say, sfx, img, guide, pal, me, sheet, APP, N, wait } = x, { R, cv } = A, RG = window.ADG_REGION;
 /* ---------- 장소의 분위기. 여기 없는 곳은 갈림길에 나오지 않는다 ---------- */
 const V = {}, put = (v, s) => s.split("|").forEach(q => { V[q] = v; });
-put("sea", "부산북항마리나|송도해수욕장|암남공원|북항친수공원|태종대|이기대수변공원|오륙도스카이워크|송정해수욕장|해운대해수욕장|부산요트경기장|다대포해수욕장|광안리해수욕장|민락수변공원|감천항동방파제|피아크|송도구름산책로|동백섬|청사포|청사포 다릿돌전망대|해운대 영화의거리|장림포구|죽성드림세트장|오랑대공원|오시리아 해안산책로|일광해수욕장|임랑해수욕장|신선대|APEC나루공원");
-put("green", "수정산가족체육공원|부산중앙공원|부산시민공원|부산어린이대공원|온천천 산책로|화명생태공원|화명수목원|을숙도공원|을숙도피크닉광장|회동저수지|대저생태공원|맥도생태공원|황령산|온천천시민공원|삼락생태공원|사상근린공원|송상현광장|해운대수목원|유엔평화공원|금강공원|아홉산숲|달맞이길");
-put("alley", "차이나타운|감천문화마을|흰여울문화마을|자갈치시장|국제시장|부평깡통시장|BIFF광장|보수동책방골목|40계단|깡깡이예술마을|아미동 비석문화마을|닥밭골 벽화마을|초량이바구길|전포카페거리|전포공구길|해운대시장|해리단길|광안종합시장|소막마을|동래시장|대룡마을");
-put("story", "부산민주공원|내원정사|삼광사|충렬사|복천박물관|UN기념공원|석불사|범어사|홍법사|마하사|수영사적공원|운수사|부산어촌민속관|부산해양자연사박물관|국립부산국악원|해동용궁사|부산근현대역사관|석당박물관|영도대교|동래읍성|동래향교|장안사");
-put("play", "부산영화체험박물관|부산과학체험관|국립해양박물관|아르떼뮤지엄부산|KT&G상상마당부산|사직야구장|동래아이스링크|드림씨어터|부산북구문화빙상센터|영화의전당|SEA LIFE 부산아쿠아리움|부산현대미술관|스포원파크|라라쥬동물원|F1963|도모헌|삼락생태공원인라인스케이트장1트랙|롯데월드 어드벤처 부산|국립부산과학관|현대 모터스튜디오 부산|스카이라인 루지 부산|허심청|태종대온천|아이사랑뜰");
-put("view", "용두산공원|황령산전망대|다이아몬드타워|더베이101|밀락더마켓|호천마을|금빛노을브릿지|아미산전망대");
-/* 갈림길 '다른 길'로는 내지 않는 곳: 낚시터 · 예매나 준비물이 필요한 곳 · 아기 놀이방 */
-const NO = new Set(["감천항동방파제", "드림씨어터", "사직야구장", "허심청", "태종대온천", "아이사랑뜰", "삼락생태공원인라인스케이트장1트랙", "동래아이스링크", "부산북구문화빙상센터", "국립부산국악원", "롯데월드 어드벤처 부산", "스카이라인 루지 부산", "스포원파크", "부산요트경기장"]);
+for (const v in RG.vibe) put(v, RG.vibe[v]);
+const NO = new Set(RG.avoid);
 const T = {
   sea: { go: ["바다 보러 갈래", "Take me to the sea", "想去看海", "海を見に行く"], yes: ["좋아, 바다다! 바람 맞으러 가자.", "Yes, the sea! Let’s go catch the breeze.", "好，去看海！一起去吹海风吧。", "いいね、海だ！風に当たりに行こう。"], n: ["바다 수집가", "Sea Collector", "大海收藏家", "海コレクター"], d: ["발길이 자꾸 바다로 향한 여행", "A trip that kept turning to the sea", "脚步总是走向大海的旅行", "足がいつも海へ向いた旅"], tk: "am" },
   green: { go: ["초록 길을 걸을래", "Walk somewhere green", "想走绿色小路", "緑の道を歩く"], yes: ["좋아, 초록 길이다! 천천히 걷자.", "Green it is! Let’s take it slow.", "好，走绿色小路！慢慢散步吧。", "いいね、緑の道だ！ゆっくり歩こう。"], n: ["초록 산책가", "Green Wanderer", "绿荫漫步者", "緑のさんぽ人"], d: ["나무 사이에서 숨을 고른 여행", "A trip that found its breath among the trees", "在树木间放慢呼吸的旅行", "木々の間でひと息ついた旅"], tk: "morning" },
@@ -21,6 +15,8 @@ const T = {
   story: { go: ["옛이야기를 만날래", "Find an old story", "想听老故事", "昔の物語に会う"], yes: ["좋아! 오래된 이야기를 들으러 가자.", "Great! Let’s go hear an old story.", "好！去听听古老的故事吧。", "いいね！昔の物語を聞きに行こう。"], n: ["이야기 탐정", "Story Detective", "故事侦探", "物語の探偵"], d: ["오래된 부산의 이야기를 찾아다닌 여행", "A trip on the trail of old Busan stories", "寻找老釜山故事的旅行", "古い釜山の物語を探した旅"], tk: "eve" },
   play: { go: ["신나게 즐길래", "Go have some fun", "想尽情玩", "思いきり楽しむ"], yes: ["좋아, 신나게 즐기러 가자!", "Let’s go have some fun!", "好，尽情去玩吧！", "いいね、思いきり楽しもう！"], n: ["즐거움 사냥꾼", "Fun Hunter", "快乐猎人", "楽しさハンター"], d: ["재미있는 곳을 그냥 지나치지 못한 여행", "A trip that never walked past the fun", "绝不错过任何乐趣的旅行", "楽しい場所を見逃さなかった旅"], tk: "pm" },
   view: { go: ["반짝이는 풍경을 볼래", "See a sparkling view", "想看闪亮的风景", "きらめく景色を見る"], yes: ["좋아! 멋진 풍경을 보러 가자.", "Great! Let’s go see that view.", "好！去看美丽的风景吧。", "いいね！すてきな景色を見に行こう。"], n: ["풍경 수집가", "View Chaser", "风景追逐者", "景色ハンター"], d: ["멋진 풍경 앞에서 오래 머문 여행", "A trip that lingered at every view", "在美景前久久停留的旅行", "美しい景色の前で足を止めた旅"], tk: "night" } };
+/* 함께 다니면 잘 맞는 타입(재미로 정한 짝. 친구와 카드를 견줘 보게 하려는 것) */
+const PAIR = { sea: ["view", "alley"], green: ["story", "sea"], alley: ["story", "play"], story: ["green", "alley"], play: ["alley", "view"], view: ["sea", "play"] };
 const SNM = q => { try { return SN(q); } catch (e) { return q; } };
 const IC = { bus: "🚌", subway: "🚇", walk: "🚶", mix: "🚌" };
 
@@ -88,12 +84,12 @@ function swap(f, o) {
 }
 async function ask(f) {
   const w = f.meal ? pal() : guide(), t = mem(), tx = l => `${IC[l.m] || "🚕"} ${fmtMin(l.t)}`, plan = M(" · 원래 일정", " · as planned", " · 原行程", " · もとの予定"), opt = (q, c, l, v, s) => ({ v, t: L4(f.meal ? G[c] : T[V[q]].go), s: `${f.meal ? FNM(q) : SNM(q)} · ${tx(l)}${s}` });
-  const v = await say(w, f.meal ? M("꼬르륵… 배고프다! 뭐 먹을까?", "My tummy’s rumbling! What shall we eat?", "咕噜咕噜……肚子饿了！吃什么好呢？", "ぐぅ…おなかすいた！何を食べる？") : M("잠깐, 갈림길이야! 다음은 어디로 갈까?", "Wait, a fork in the road! Where to next?", "等等，是岔路口！接下来去哪儿？", "待って、分かれ道だよ！次はどっちへ行く？"),
+  const v = await say(w, f.meal ? vo(w, "meal") : vo(w, "fork"),
     { cancel: 0, choices: [opt(f.nx.q, f.c0, f.l0, 1, plan), ...f.os.map((o, i) => opt(o.q, o.c, o.l, i + 2, ""))] });
   if (!v) return;   /* 뒤로 가기: 원래 일정대로 가고, 다음에 떠날 때 다시 묻는다 */
   let q = f.nx.q; if (v > 1) { const o = f.os[v - 2]; if (swap(f, o)) q = o.q; else return; }
   t.asked[f.key] = 1; if (f.meal) (t.meals = t.meals || []).push(q); else t.picks.push({ d: f.cur.day + 1, q, x: v > 1 ? f.nx.q : f.os[0].q, o: f.os.map(o => o.q) }); keep(t);
-  await say(w, f.meal ? M("맛있겠다! 얼른 가자!", "Yum! Let’s hurry!", "看起来好好吃！快走吧！", "おいしそう！早く行こう！") : L4(T[V[q]].yes), { happy: 1 });
+  await say(w, f.meal ? vo(w, "yum") : vo(w, "y_" + V[q]), { happy: 1 });
 }
 
 /* ---------- 엔딩 ---------- */
@@ -112,7 +108,7 @@ const OL = "#3a2113", box = A.box, disc = A.disc, PROP = {
   story(q, x, y) { [[6, 30, 0], [10, 22, 14], [13, 16, 27]].forEach(([a, w, u]) => { box(q, x + a, y - 12 - u, w, 12, "#cfc6b4", "#ece5d6", "#9c927e"); R(q, OL, x + a - 5, y - 16 - u, w + 10, 5); R(q, "#e4dcca", x + a - 4, y - 15 - u, w + 8, 2); R(q, "#a79d88", x + a - 4, y - 13 - u, w + 8, 1); }); R(q, OL, x + 19, y - 54, 4, 12); R(q, "#cfc6b4", x + 20, y - 53, 2, 10); disc(q, OL, x + 21, y - 55, 3, 3); disc(q, "#ffdf6b", x + 21, y - 55, 2, 2); },
   play(q, x, y) { [["#e2503e", 8, -50], ["#ffdf6b", 22, -60], ["#58b4b0", 36, -48]].forEach(([c, a, b]) => { A.line(q, "#8a6a4a", x + a, y + b + 8, x + 22, y - 12); disc(q, OL, x + a, y + b, 8, 10); disc(q, c, x + a, y + b, 7, 9); R(q, "#ffffff", x + a - 4, y + b - 5, 2, 4); }); box(q, x + 13, y - 14, 19, 14, "#f58ab0", "#ffc0d6", "#c95a84"); R(q, "#fffaf0", x + 21, y - 13, 3, 12); },
   view(q, x, y) { [[2, -62], [38, -58], [20, -74], [46, -78], [-6, -80]].forEach(([a, b]) => { R(q, "#fff3b0", x + a - 1, y + b, 3, 1); R(q, "#fff3b0", x + a, y + b - 1, 1, 3); }); A.line(q, OL, x + 20, y - 22, x + 8, y - 1, 3); A.line(q, OL, x + 20, y - 22, x + 32, y - 1, 3); R(q, OL, x + 19, y - 24, 4, 22); box(q, x + 6, y - 38, 30, 12, "#4fa8a2", "#8fdad2", "#2f7f7a"); box(q, x + 34, y - 41, 8, 18, "#ffdf6b", "#fff3b0", "#f5b03c"); R(q, OL, x + 2, y - 35, 5, 6); } };
-/* 그림 한 장(1080 × 1560): 위는 도트 풍경, 아래는 글 */
+/* 그림 한 장(1080 × 1630): 위는 도트 풍경, 아래는 글 */
 async function card(r) {
   try { await Promise.all([document.fonts.load('400 33px "Galmuri11"', "가A"), document.fonts.load('700 77px "Galmuri11"', "가A")]); } catch (e) {}
   for (let i = 0; i < 40 && !["butter", "haeri", "naru"].every(k => img[k].width); i++) await wait(50);
@@ -122,23 +118,24 @@ async function card(r) {
     (r.v === "view" ? [[6, 6], [32, 24], [146, 4]] : [[12, 4], [92, 14], [150, 2]]).forEach(([p, y], i) => q.drawImage(I.clouds[i], p, y)); q.drawImage(I.back, 0, -Y); q.drawImage(I.bridge, 0, -Y); q.drawImage(I.front, 0, -Y); [[70, 40], [118, 30], [132, 46]].forEach(([x0, y0], i) => q.drawImage(A.gull[i % 2], x0, y0));
     q.drawImage(cv(60, 100, p => PROP[r.v](p, 9, 96)), 150, gy - 96); const rest = ["butter", "haeri", "naru"].filter(k => k !== r.me), one = (k, x0, y0, n) => { R(q, "rgba(40,22,10,.28)", x0 + 8, y0 - 2, 24, 3); q.drawImage(A.grade(img[k], tint), n * 40, 0, 40, 40, x0, y0 - 38, 40, 40); };
     one(rest[0], 26, gy - 4, 0); one(rest[1], 112, gy - 4, 0); one(r.me, 69, gy + 6, 9); });
-  const c = cv(w * K, 1560), g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.fillStyle = "#fff3d0"; g.fillRect(0, 0, c.width, c.height); g.drawImage(sc, 0, 0, w * K, sh * K);
+  const c = cv(w * K, 1630), g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.fillStyle = "#fff3d0"; g.fillRect(0, 0, c.width, c.height); g.drawImage(sc, 0, 0, w * K, sh * K);
   const bar = (k, y, h) => { g.fillStyle = k; g.fillRect(0, y, c.width, h); }; bar("#3a2113", 1000, 10); bar("#c98248", 1010, 20); bar("#3a2113", 1030, 10); g.strokeStyle = "#3a2113"; g.lineWidth = 20; g.strokeRect(10, 10, c.width - 20, c.height - 20); g.strokeStyle = "#c98248"; g.lineWidth = 15; g.strokeRect(27, 27, c.width - 54, c.height - 54);
   const tx = (s, y, px, col, b, max = 940) => { g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = col; do { g.font = `${b ? 700 : 400} ${px}px ${state.lang === "zh" ? '"Noto Sans SC","Microsoft YaHei",' : '"Galmuri11",'}sans-serif`; if (g.measureText(s).width <= max) break; px -= 2; } while (px > 22); g.fillText(s, c.width / 2, y); };
-  tx(M(`부산에서 나는`, "In Busan, I was the", "在釜山，我是", "釜山でのわたしは"), 1092, 36, "#80522a"); tx(L4(t.n), 1172, 88, "#b0451f", 1); tx(L4(t.d), 1256, 38, "#3a2113");
-  if (r.picks.length) { tx(M("내가 고른 길", "The paths I chose", "我选择的路", "わたしが選んだ道"), 1330, 33, "#2f7a74", 1); const ns = r.picks.map(SNM), one = ns.join("  →  "); if (one.length > 46 && ns.length > 2) { tx(`${ns[0]}  →  ${ns[1]}`, 1372, 33, "#3a2113", 1); tx(`→  ${ns[2]}`, 1416, 33, "#3a2113", 1); } else tx(one, 1382, 40, "#3a2113", 1); } else tx(M("발길 닿는 대로 걸었던 부산", "Wherever my feet took me", "随心漫步釜山", "気の向くまま歩いた釜山"), 1360, 38, "#3a2113", 1);
-  tx(`${r.at}  ·  ${M(`${r.days}일 동안 ${r.spots}곳`, `${r.spots} ${r.spots === 1 ? "place" : "places"} in ${r.days} ${r.days === 1 ? "day" : "days"}`, `${r.days}天 ${r.spots}个地方`, `${r.days}日間で${r.spots}か所`)}  ·  ${M("어데GO", "Ade GO", "去哪GO", "どこGO")}`, 1470, 33, "#80522a");
+  tx(L4(RG.tx.me), 1092, 36, "#80522a"); tx(L4(t.n), 1172, 88, "#b0451f", 1); tx(L4(t.d), 1256, 38, "#3a2113");
+  if (r.picks.length) { tx(M("내가 고른 길", "The paths I chose", "我选择的路", "わたしが選んだ道"), 1330, 33, "#2f7a74", 1); const ns = r.picks.map(SNM), one = ns.join("  →  "); if (one.length > 46 && ns.length > 2) { tx(`${ns[0]}  →  ${ns[1]}`, 1372, 33, "#3a2113", 1); tx(`→  ${ns[2]}`, 1416, 33, "#3a2113", 1); } else tx(one, 1382, 40, "#3a2113", 1); } else tx(L4(RG.tx.free), 1360, 38, "#3a2113", 1);
+  tx(`${M("잘 맞는 여행 친구", "Best travel buddies", "合拍的旅伴", "相性のいい旅友")}  ♥  ${PAIR[r.v].map(k => L4(T[k].n)).join("  ·  ")}`, 1478, 34, "#b0451f", 1);
+  tx(`${r.at}  ·  ${M(`${r.days}일 동안 ${r.spots}곳`, `${r.spots} ${r.spots === 1 ? "place" : "places"} in ${r.days} ${r.days === 1 ? "day" : "days"}`, `${r.days}天 ${r.spots}个地方`, `${r.days}日間で${r.spots}か所`)}  ·  ${M("어데GO", "Ade GO", "去哪GO", "どこGO")}`, 1545, 33, "#80522a");
   return c;
 }
 async function show(r, first, by) {
-  const w = by || guide(), c = await card(r), u = c.toDataURL("image/png"), name = `AdeGO_${r.at.replace(/\./g, "")}.png`, b64 = u.split(",")[1]; let tell = first ? M(`여행 끝! 네가 고른 길을 모아 보니… 너는 ‘${L4(T[r.v].n)}’!`, `Trip complete! Looking back at your path… you’re the ${L4(T[r.v].n)}!`, `旅行结束！看看你走过的路……你是“${L4(T[r.v].n)}”！`, `旅はおしまい！選んだ道を集めてみると…きみは「${L4(T[r.v].n)}」！`) : M("이때 기억나? 정말 멋진 여행이었어!", "Remember this? What a trip!", "还记得吗？真是一次很棒的旅行！", "覚えてる？すてきな旅だったね！");
+  const w = by || guide(), c = await card(r), u = c.toDataURL("image/png"), name = `AdeGO_${r.at.replace(/\./g, "")}.png`, b64 = u.split(",")[1]; let tell = first ? vo(w, "end", { t: L4(T[r.v].n) }) : vo(w, "again");
   if (first) sfx("win"); const file = () => new File([Uint8Array.from(atob(b64), k => k.charCodeAt(0))], name, { type: "image/png" }); let send = !!N; if (!N) try { send = !!(navigator.canShare && navigator.canShare({ files: [file()] })); } catch (e) {}
   try { for (;;) {
     sheet(`<div class="g-end"><img src="${u}" alt="${E(L4(T[r.v].n))}. ${E(L4(T[r.v].d))}"></div>`);
     const v = await say(w, tell, { happy: 1, cancel: 0, grid: send ? 1 : 0, choices: [{ v: 1, t: M("사진으로 저장", "Save picture", "保存图片", "画像を保存") }, ...(send ? [{ v: 2, t: M("친구에게 보내기", "Send to a friend", "发给朋友", "友だちに送る") }] : []), { v: 0, t: M("닫기", "Close", "关闭", "閉じる"), c: "sub" }] });
     if (!v) break;
-    if (v === 1) { let ok = true; if (N) { ok = !!(N.saveImage && N.saveImage(b64, name)); if (!ok && N.shareImage) N.shareImage(b64, name); } else { const a = document.createElement("a"); a.href = u; a.download = name; a.click(); } tell = ok ? M("찰칵! 저장했어. 오래오래 간직해 줘.", "Click! Saved. Keep it for a long time.", "咔嚓！已保存。要好好珍藏哦。", "パシャ！保存したよ。ずっと大切にしてね。") : M("공유 창에서 사진을 저장해 줘.", "Save it from the share window.", "请在分享窗口中保存图片。", "共有画面から画像を保存してね。"); }
-    else { try { await navigator.share({ files: [file()], title: L4(T[r.v].n) }); } catch (e) {} tell = M("친구도 부산에 오고 싶어지겠다!", "Your friend will want to come to Busan too!", "你的朋友也会想来釜山的！", "友だちも釜山に来たくなるね！"); }
+    if (v === 1) { let ok = true; if (N) { ok = !!(N.saveImage && N.saveImage(b64, name)); if (!ok && N.shareImage) N.shareImage(b64, name); } else { const a = document.createElement("a"); a.href = u; a.download = name; a.click(); } tell = ok ? vo(w, "saved") : M("공유 창에서 사진을 저장해 줘.", "Save it from the share window.", "请在分享窗口中保存图片。", "共有画面から画像を保存してね。"); }
+    else { try { await navigator.share({ files: [file()], title: L4(T[r.v].n), text: L4(RG.tx.share).replace("{t}", L4(T[r.v].n)) }); } catch (e) {} tell = L4(RG.tx.friend); }
   } } finally { sheet(""); }
 }
 const last = () => { try { const r = JSON.parse(ls("adgEnd") || "null"); return r && T[r.v] && Array.isArray(r.picks) && r.at && ["butter", "haeri", "naru"].includes(r.me) ? r : null; } catch (e) { return null; } };
