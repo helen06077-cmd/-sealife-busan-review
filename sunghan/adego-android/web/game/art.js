@@ -115,6 +115,8 @@ const mist = w => cv(w * 2, 26, (g, W, H) => { const r = rnd(31); for (let i = 0
 /* ---------- 인트로 한 장(움직이지 않는 부분). 되돌려 주는 값으로 움직이는 것을 얹는다 ---------- */
 function intro(w, h, tk) {
   const t = SKY[tk], UP = 150, PY = h - 138, HZ = PY - Math.min(92, Math.round(h * .22)), n = t.k;
+  /* 등대 바닥 높이(LY)와 배가 다니는 물길(물에 닿는 높이): 광안대교 다리발 아래, 아치 다리 위, 등대 왼쪽 */
+  const LY = HZ + Math.max(43, Math.round((PY - HZ) * .52)), arcTop = PY - 26 - Math.round(w * .145), lane = { y: Math.max(HZ + 26, arcTop - 4), x1: w - 72 };
   const sky = cv(w, HZ + UP + 4, (g, W, H) => { skyFill(g, t.sky, W, H); if (n > .3) { const r = rnd(77); for (let i = 0; i < 90; i++) R(g, r() > .7 ? "#ffffff" : "#b9c9ee", r() * W, r() * H * .8, 1, 1); } });
   let gw, bb, tw; const [sl, sa] = t.sh, sx = t.sun[0] * w, skew = x => (x - sx) / w * 1.5;
   const back = cv(w, h, g => {
@@ -129,7 +131,9 @@ function intro(w, h, tk) {
     for (let y = HZ + 8; y < PY - 10; y += 2) { const p = (y - HZ) / sh, q = rnd(y * 13 + 5), wd = 3 + p * 15; for (let i = 0; i < 5; i++) { g.globalAlpha = t.ref * (.85 - p * .3); R(g, i % 2 ? t.gl : t.orb2, sx + (q() - .5) * wd * 2 - 2, y, 2 + q() * wd * .5, 1); } } g.globalAlpha = 1;
     const r = rnd(9); for (let i = 0; i < 46; i++) { const y = HZ + 6 + r() * (sh - 12), l = 2 + r() * 7; R(g, mix(t.gl, t.sea[1], .45), r() * w, y, l, 1); }
     /* 빨간 등대 */
-    const lx = w - 20, ly = HZ + 34, K = (a, b) => mix(a, b, Math.min(.8, n * 1.4)); R(g, K("#6f6a66", "#141d3c"), lx - 12, ly, 40, 6); R(g, K("#b7ada0", "#3a4770"), lx - 11, ly, 40, 3);
+    const lx = w - 20, ly = LY, K = (a, b) => mix(a, b, Math.min(.8, n * 1.4)); { const a = K("#b7ada0", "#3a4770"), b = K("#8d847c", "#28345c"), c = K("#5d5855", "#141d3c");
+      [[-9, 0, 40, 3], [-12, 3, 44, 3], [-15, 6, 48, 4]].forEach(([x, y, l, q], i) => { R(g, c, lx + x - 1, ly + y, l, q); R(g, b, lx + x, ly + y, l, q - 1); for (let k = 0; k < 8; k++) R(g, a, lx + x + 1 + k * 6 - i % 2 * 2, ly + y, 4, 1); });
+      for (let x = -17; x < 22; x += 5) R(g, t.gl, lx + x, ly + 10 - (x % 2 ? 1 : 0), 4, 1); }
     R(g, OL, lx - 1, ly - 25, 10, 26); R(g, K("#e2503e", "#8a3148"), lx, ly - 24, 8, 24); R(g, K("#f9f3e6", "#7f8cb0"), lx, ly - 15, 8, 5); R(g, K("#f58a73", "#a3475a"), lx, ly - 24, 2, 9); R(g, OL, lx - 1, ly - 32, 10, 7); R(g, "#ffe58a", lx + 1, ly - 31, 6, 5); R(g, OL, lx, ly - 35, 8, 3); R(g, K("#e2503e", "#8a3148"), lx + 1, ly - 35, 6, 2);
   });
   const bridge = cv(w, h, g => { bb = busanBridge(g, w, PY - 26, t); });
@@ -162,7 +166,7 @@ function intro(w, h, tk) {
     };
     bush(4, y1 + 22, 1.1); bush(w - 5, y1 + 24, 1.15); bush(2, h - 6, 1.5); bush(w - 2, h - 8, 1.5);
   });
-  return { w, h, t, tk, UP, PY, HZ, sky, back: grade(back, t.tint), bridge: grade(bridge, t.tint), front: grade(front, t.tint), gw, bb, tw, skew, mist: t.mist ? mist(w) : null, clouds: [cloud(58, t), cloud(40, t), cloud(76, t), cloud(30, t)] };
+  return { w, h, t, tk, UP, PY, HZ, sky, back: grade(back, t.tint), bridge: grade(bridge, t.tint), front: grade(front, t.tint), gw, bb, tw, LY, lane, skew, mist: t.mist ? mist(w) : null, clouds: [cloud(58, t), cloud(40, t), cloud(76, t), cloud(30, t)] };
 }
 /* 소품: 가로등 · 벤치 · 배 · 갈매기 · 물고기 */
 const lamp = cv(13, 50, g => { R(g, OL, 5, 10, 4, 39); R(g, "#3f7f84", 6, 11, 2, 37); R(g, OL, 3, 46, 8, 4); R(g, "#3f7f84", 4, 47, 6, 2); box(g, 2, 1, 10, 11, "#ffefb0", "#fffbe2", "#f2c25e"); R(g, OL, 1, 0, 12, 2); });

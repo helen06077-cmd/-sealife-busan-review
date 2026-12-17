@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
 import android.util.Base64
+import android.view.Gravity
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
@@ -32,12 +33,16 @@ import android.window.OnBackInvokedDispatcher
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** 앱 안에 든 화면(assets/www)을 보여 주고, 위치 권한 · 뒤로 가기 · 공유 · 바깥 링크를 휴대폰에 맞게 잇는다. */
 class MainActivity : Activity() {
     private lateinit var web: WebView
-    private var cover: ImageView? = null
+    private var cover: View? = null
     private var ready = false
+    private val gate = CountDownLatch(1)                 // 첫 그림이 보이면 열린다(Gated)
     private val geo = mutableListOf<Pair<String, GeolocationPermissions.Callback>>()
     private var denied = 0L
     private var inset = intArrayOf(0, 0)
@@ -47,6 +52,8 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
+        // 시스템 시작 화면이 그림을 흐리게 지우며 사라져 깜빡여 보였다 → 밑에 같은 그림(cover)이 있으니 바로 걷는다
+        if (Build.VERSION.SDK_INT >= 31) splashScreen.setOnExitAnimationListener { it.remove() }
         web = WebView(this)
         web.setBackgroundColor(getColor(R.color.sky))
         web.isVerticalScrollBarEnabled = false
@@ -69,11 +76,12 @@ class MainActivity : Activity() {
         edgeToEdge(root)
 
         // 화면이 준비될 때까지 시작 그림으로 덮어 둔다(하얀 빈 화면이 깜빡이지 않게)
-        cover = ImageView(this).apply {
+        // 시스템 시작 화면과 같은 크기(안드로이드 12부터 288dp)라 그림이 튀지 않고 이어진다
+        val side = ((if (Build.VERSION.SDK_INT >= 31) 288 else 216) * resources.displayMetrics.density).toInt()
+        cover = FrameLayout(this).apply {
             setBackgroundColor(getColor(R.color.sky))
-            setImageResource(R.drawable.ic_fg)
-            scaleType = ImageView.ScaleType.CENTER_INSIDE
             isClickable = true
+            addView(ImageView(context).apply { setImageResource(R.drawable.ic_fg) }, FrameLayout.LayoutParams(side, side, Gravity.CENTER))
         }
         root.addView(cover)
         cover?.postDelayed({ uncover() }, 15_000)
@@ -111,7 +119,43 @@ class MainActivity : Activity() {
     private fun uncover() {
         val c = cover ?: return
         cover = null
-        c.animate().alpha(0f).setDuration(180).withEndAction { (c.parent as? FrameLayout)?.removeView(c) }
+        c.animate().alpha(0f).setDuration(120).withEndAction { (c.parent as? FrameLayout)?.removeView(c); web.evaluateJavascript("window.ADG_PRE_S&&ADG_PRE_S.go()", null) }
+    }
+
+    /**
+     * 첫 화면 문서를 <body>까지만 먼저 흘려보내고, 첫 그림이 실제로 보인 다음 나머지를 보낸다.
+     * 한꺼번에 보내면 무거운 본 프로그램이 바로 돌기 시작해 시작 그림이 몇 초 더 남아 있었다. 문이 안 열려도 1.2초 뒤에는 이어 보낸다.
+     */
+    private inner class Gated(private val src: InputStream) : InputStream() {
+        private val mark = "<body".toByteArray()
+        private var hit = 0          // mark와 맞은 글자 수. 다 맞으면 '>'를 기다린다
+        private var open = false
+        // 웹뷰는 버퍼가 다 찰 때까지 모았다가 넘긴다 → 빈 주석으로 채워 <body>까지가 바로 넘어가게 한다
+        private var pad: ByteArrayInputStream? = null
+        override fun read(): Int { val b = ByteArray(1); return if (read(b, 0, 1) < 1) -1 else b[0].toInt() and 255 }
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            if (open) return src.read(b, off, len)
+            pad?.let {
+                val n = it.read(b, off, len)
+                if (n > 0) return n
+                gate.await(1200, TimeUnit.MILLISECONDS); open = true
+                return src.read(b, off, len)
+            }
+            src.mark(len + 1)
+            val n = src.read(b, off, len)
+            for (i in 0 until n) {
+                val c = b[off + i]
+                if (hit == mark.size) {
+                    if (c == '>'.code.toByte()) {
+                        pad = ByteArrayInputStream(("<!--" + " ".repeat(1017) + "-->").repeat(1024).toByteArray())
+                        src.reset(); return src.read(b, off, i + 1)
+                    }
+                } else hit = if (c == mark[hit]) hit + 1 else if (c == mark[0]) 1 else 0
+            }
+            return n
+        }
+        override fun available() = src.available()
+        override fun close() = src.close()
     }
 
     private fun back() {
@@ -132,7 +176,10 @@ class MainActivity : Activity() {
     }
 
     private inner class Bridge {
-        @JavascriptInterface fun ready() { runOnUiThread { ready = true; sendInsets(); web.postDelayed({ uncover() }, 80) } }
+        /** 인트로가 움직이기 시작했다 → 나머지 앱을 읽어도 된다(Gated) */
+        @JavascriptInterface fun shown() = gate.countDown()
+
+        @JavascriptInterface fun ready() { runOnUiThread { ready = true; sendInsets(); web.postDelayed({ uncover() }, 40) } }
 
         /** 처음 화면의 '나가시겠어요?'에서 '네' → 앱을 닫는다 */
         @JavascriptInterface fun exit() = runOnUiThread { finishAndRemoveTask() }
@@ -153,12 +200,16 @@ class MainActivity : Activity() {
         }
 
         /** 그림(PNG, base64)을 공유 창으로 보낸다 */
-        @JavascriptInterface fun shareImage(b64: String, title: String) {
+        @JavascriptInterface fun shareImage(b64: String, title: String) = shareImageText(b64, title, "")
+
+        /** 그림과 소개 글을 함께 보낸다. 받는 앱에 따라 글은 빠질 수 있다 */
+        @JavascriptInterface fun shareImageText(b64: String, title: String, text: String) {
             val u = try { cacheImage(b64) } catch (e: Exception) { return }
             runOnUiThread {
                 // ClipData까지 달아야 공유 창(미리보기)과 받는 앱 모두 그림을 읽을 수 있다
                 val i = Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, u)
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                if (text.isNotEmpty()) i.putExtra(Intent.EXTRA_TEXT, text)
                 i.clipData = ClipData.newRawUri(title, u)
                 startActivity(Intent.createChooser(i, title))
             }
@@ -187,7 +238,7 @@ class MainActivity : Activity() {
             val type = TYPES[path.substringAfterLast('.')]
             return try {
                 if (type == null || ".." in path) throw IOException(path)
-                val input = assets.open("www/$path")
+                val input = assets.open("www/$path").let { if (path == "index.html" && gate.count > 0) Gated(it.buffered(65536)) else it }
                 val range = r.requestHeaders["Range"]
                 if (type == "video/webm" && range != null) {
                     // 영상 되감기(반복 재생)에 필요한 부분 요청
@@ -268,7 +319,7 @@ class MainActivity : Activity() {
 
     override fun onPause() { web.onPause(); super.onPause() }
     override fun onResume() { super.onResume(); web.onResume() }
-    override fun onDestroy() { web.destroy(); super.onDestroy() }
+    override fun onDestroy() { gate.countDown(); web.destroy(); super.onDestroy() }
 
     private companion object {
         const val PICK = 7
