@@ -33,7 +33,7 @@ button.one[aria-pressed=true]{background:var(--accent)}
 .bar small{display:block;color:var(--sub);font-size:13px}
 .track{display:flex;align-items:center;gap:6px;padding-right:44px;border-left:1px solid #8A8A8A;height:100%}
 .fill{height:18px;border-radius:0 4px 4px 0;flex:none}.num{margin-right:-44px;font-weight:700;white-space:nowrap}
-.note{margin-top:10px}
+.note{margin-top:10px}.src{margin-top:8px;font-size:13px}
 .ins{margin-top:20px}
 .ins ol{margin:8px 0 0;padding-left:22px}.ins li{margin:5px 0}
 details{margin-top:14px}summary{cursor:pointer;padding:11px 0}
@@ -57,8 +57,8 @@ footer{margin-top:16px;border-top:1px solid #8A8A8A;padding-top:12px}
 <div class="filters" id="filters" role="group" aria-label="권역 고르기"></div>
 <p id="read" aria-live="polite"></p>
 <div class="charts">
-<div class="card"><h2>가장 붐비는 달은 월평균의 몇 배인가</h2><p class="sub" id="s1"></p><div class="plot" id="p1"></div></div>
-<div class="card"><h2>붐비는 달의 순서가 다음 해에도 닮았나</h2><p class="sub" id="s2"></p><div class="plot" id="p2"></div></div>
+<div class="card"><h2>가장 붐비는 달은 월평균의 몇 배인가</h2><p class="sub" id="s1"></p><div class="plot" id="p1"></div><p class="sub src" id="f1"></p></div>
+<div class="card"><h2>붐비는 달의 순서가 다음 해에도 닮았나</h2><p class="sub" id="s2"></p><div class="plot" id="p2"></div><p class="sub src" id="f2"></p></div>
 </div>
 <p class="sub note">권역마다 장소가 1~4곳뿐이라 그 권역의 특징으로 단정할 수 없습니다. 이름 아래 숫자가 계산에 쓴 장소 수입니다.</p>
 </section>
@@ -99,15 +99,18 @@ const css=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim
 const MAIN=css("--main"),ACC=css("--accent"),MUTE=css("--mute"),INK=css("--ink"),SUB=css("--sub"),LINE=css("--line");
 const unit=r=>["상관","p"].includes(r.unit)?"":r.unit;
 
-[["가장 붐비는 달의 크기",v("T1-02"),"배",`월평균 대비, 중앙값 · ${R["T1-02"].period} · n=${n("T1-02")}곳`],
- ["붐비는 달 순서가 닮은 정도",v("T2-01"),"순위상관",`1이면 같은 순서, 중앙값 · ${R["T2-01"].segment} · n=${n("T2-01")}곳`],
- ["가장 붐빈 달이 두 해 같은 곳",v("T2-04"),"곳",`${n("T2-04")}곳 가운데 · ${R["T2-04"].segment} · n=${n("T2-04")}곳`]
+[["가장 붐비는 달의 크기",v("T1-02"),"배",`전체 기준 · 월평균 대비, 중앙값 · ${R["T1-02"].period} · n=${n("T1-02")}곳`],
+ ["붐비는 달 순서가 닮은 정도",v("T2-01"),"순위상관",`전체 기준 · 1이면 같은 순서, 중앙값 · ${R["T2-01"].segment} · n=${n("T2-01")}곳`],
+ ["가장 붐빈 달이 두 해 같은 곳",v("T2-04"),"곳",`전체 기준 · ${n("T2-04")}곳 가운데 · ${R["T2-04"].segment} · n=${n("T2-04")}곳`]
 ].forEach(([t,x,u,d])=>{const c=el("div","card kpi"),b=el("b",0,x);b.append(el("small",0,u));c.append(el("span",0,t),b,el("span","sub",d));$("#kpis").append(c)});
 
 const region=h=>DATA.filter(r=>r.segment_type==="권역"&&r.id.startsWith(h)).sort((a,b)=>b.value-a.value);
 const CH=[{box:$("#p1"),rows:region("T1-"),max:2,step:.5,suf:"배",name:"월평균 대비 배수"},{box:$("#p2"),rows:region("T2-"),max:1,step:.25,suf:"",name:"순위상관"}];
 $("#s1").textContent=`배수, 중앙값 · ${R["T1-02"].period} · 전체는 ${v("T1-02")}배`;
 $("#s2").textContent=`순위상관, 중앙값 · 2024 대 2025 · 전체는 ${v("T2-01")}`;
+const src=id=>"출처: "+R[id].source.replace(/\(.*\)$/,"");
+$("#f1").textContent=`${src("T1-02")} · ${R["T1-02"].period} · n=${n("T1-02")}곳`;
+$("#f2").textContent=`${src("T2-01")} · ${R["T2-01"].segment} · n=${n("T2-01")}곳`;
 let pick="",charts=[];
 const color=r=>!pick?MAIN:r.segment===pick?ACC:MUTE;
 
@@ -135,7 +138,7 @@ document.querySelectorAll("#filters button").forEach(x=>x.setAttribute("aria-pre
 ].forEach(t=>$("#ins").append(el("li",0,t)));
 DATA.forEach(r=>{const t=el("tr");[r.id,r.metric,r.segment].forEach(x=>t.append(el("td",0,x)));t.append(el("td","r",r.value+unit(r)),el("td","r",r.n+r.n_unit),el("td",0,r.period));$("#tb").append(t)});
 $("#foot").append(el("p",0,"출처: 문화체육관광부 "+[...new Set(DATA.map(r=>r.source))].join(", ")),
- el("p",0,`기준 기간: 배수 ${R["T1-02"].period}, 순위상관 ${R["T2-01"].period}`),
+ el("p",0,`기준 기간: 배수 ${R["T1-02"].period}, 순위상관 ${R["T2-01"].segment}(차트), ${R["T2-11"].segment}(핵심 인사이트) · 순위상관에 쓴 자료 ${R["T2-01"].period}`),
  el("p",0,`표본 수: 배수 n=${n("T1-02")}곳, 순위상관 n=${n("T2-01")}곳. 2025년 열두 달 값이 모두 있는 곳은 ${n("T1-01")}곳 중 ${v("T1-01")}곳입니다.`));
 draw();
 
