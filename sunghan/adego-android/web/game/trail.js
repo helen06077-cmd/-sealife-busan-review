@@ -108,7 +108,7 @@ const OL = "#3a2113", box = A.box, disc = A.disc, PROP = {
   story(q, x, y) { [[6, 30, 0], [10, 22, 14], [13, 16, 27]].forEach(([a, w, u]) => { box(q, x + a, y - 12 - u, w, 12, "#cfc6b4", "#ece5d6", "#9c927e"); R(q, OL, x + a - 5, y - 16 - u, w + 10, 5); R(q, "#e4dcca", x + a - 4, y - 15 - u, w + 8, 2); R(q, "#a79d88", x + a - 4, y - 13 - u, w + 8, 1); }); R(q, OL, x + 19, y - 54, 4, 12); R(q, "#cfc6b4", x + 20, y - 53, 2, 10); disc(q, OL, x + 21, y - 55, 3, 3); disc(q, "#ffdf6b", x + 21, y - 55, 2, 2); },
   play(q, x, y) { [["#e2503e", 8, -50], ["#ffdf6b", 22, -60], ["#58b4b0", 36, -48]].forEach(([c, a, b]) => { A.line(q, "#8a6a4a", x + a, y + b + 8, x + 22, y - 12); disc(q, OL, x + a, y + b, 8, 10); disc(q, c, x + a, y + b, 7, 9); R(q, "#ffffff", x + a - 4, y + b - 5, 2, 4); }); box(q, x + 13, y - 14, 19, 14, "#f58ab0", "#ffc0d6", "#c95a84"); R(q, "#fffaf0", x + 21, y - 13, 3, 12); },
   view(q, x, y) { [[2, -62], [38, -58], [20, -74], [46, -78], [-6, -80]].forEach(([a, b]) => { R(q, "#fff3b0", x + a - 1, y + b, 3, 1); R(q, "#fff3b0", x + a, y + b - 1, 1, 3); }); A.line(q, OL, x + 20, y - 22, x + 8, y - 1, 3); A.line(q, OL, x + 20, y - 22, x + 32, y - 1, 3); R(q, OL, x + 19, y - 24, 4, 22); box(q, x + 6, y - 38, 30, 12, "#4fa8a2", "#8fdad2", "#2f7f7a"); box(q, x + 34, y - 41, 8, 18, "#ffdf6b", "#fff3b0", "#f5b03c"); R(q, OL, x + 2, y - 35, 5, 6); } };
-/* 그림 한 장(1080 × 1630): 위는 도트 풍경, 아래는 글 */
+/* 그림 한 장(1080 × 1925): 위는 도트 풍경, 가운데는 글, 맨 아래는 앱 받는 곳 QR */
 async function card(r) {
   try { await Promise.all([document.fonts.load('400 33px "Galmuri11"', "가A"), document.fonts.load('700 77px "Galmuri11"', "가A")]); } catch (e) {}
   for (let i = 0; i < 40 && !["butter", "haeri", "naru"].every(k => img[k].width); i++) await wait(50);
@@ -118,13 +118,18 @@ async function card(r) {
     (r.v === "view" ? [[6, 6], [32, 24], [146, 4]] : [[12, 4], [92, 14], [150, 2]]).forEach(([p, y], i) => q.drawImage(I.clouds[i], p, y)); q.drawImage(I.back, 0, -Y); q.drawImage(I.bridge, 0, -Y); q.drawImage(I.front, 0, -Y); [[70, 40], [118, 30], [132, 46]].forEach(([x0, y0], i) => q.drawImage(A.gull[i % 2], x0, y0));
     q.drawImage(cv(60, 100, p => PROP[r.v](p, 9, 96)), 150, gy - 96); const rest = ["butter", "haeri", "naru"].filter(k => k !== r.me), one = (k, x0, y0, n) => { R(q, "rgba(40,22,10,.28)", x0 + 8, y0 - 2, 24, 3); q.drawImage(A.grade(img[k], tint), n * 40, 0, 40, 40, x0, y0 - 38, 40, 40); };
     one(rest[0], 26, gy - 4, 0); one(rest[1], 112, gy - 4, 0); one(r.me, 69, gy + 6, 9); });
-  const c = cv(w * K, 1630), g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.fillStyle = "#fff3d0"; g.fillRect(0, 0, c.width, c.height); g.drawImage(sc, 0, 0, w * K, sh * K);
+  const c = cv(w * K, 1925), g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.fillStyle = "#fff3d0"; g.fillRect(0, 0, c.width, c.height); g.drawImage(sc, 0, 0, w * K, sh * K);
   const bar = (k, y, h) => { g.fillStyle = k; g.fillRect(0, y, c.width, h); }; bar("#3a2113", 1000, 10); bar("#c98248", 1010, 20); bar("#3a2113", 1030, 10); g.strokeStyle = "#3a2113"; g.lineWidth = 20; g.strokeRect(10, 10, c.width - 20, c.height - 20); g.strokeStyle = "#c98248"; g.lineWidth = 15; g.strokeRect(27, 27, c.width - 54, c.height - 54);
-  const tx = (s, y, px, col, b, max = 940) => { g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = col; do { g.font = `${b ? 700 : 400} ${px}px ${state.lang === "zh" ? '"Noto Sans SC","Microsoft YaHei",' : '"Galmuri11",'}sans-serif`; if (g.measureText(s).width <= max) break; px -= 2; } while (px > 22); g.fillText(s, c.width / 2, y); };
+  const tx = (s, y, px, col, b, max = 940, cx = c.width / 2) => { g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = col; do { g.font = `${b ? 700 : 400} ${px}px ${state.lang === "zh" ? '"Noto Sans SC","Microsoft YaHei",' : '"Galmuri11",'}sans-serif`; if (g.measureText(s).width <= max) break; px -= 2; } while (px > 22); g.fillText(s, cx, y); };
   tx(L4(RG.tx.me), 1092, 36, "#80522a"); tx(L4(t.n), 1172, 88, "#b0451f", 1); tx(L4(t.d), 1256, 38, "#3a2113");
   if (r.picks.length) { tx(M("내가 고른 길", "The paths I chose", "我选择的路", "わたしが選んだ道"), 1330, 33, "#2f7a74", 1); const ns = r.picks.map(SNM), one = ns.join("  →  "); if (one.length > 46 && ns.length > 2) { tx(`${ns[0]}  →  ${ns[1]}`, 1372, 33, "#3a2113", 1); tx(`→  ${ns[2]}`, 1416, 33, "#3a2113", 1); } else tx(one, 1382, 40, "#3a2113", 1); } else tx(L4(RG.tx.free), 1360, 38, "#3a2113", 1);
   tx(`${M("잘 맞는 여행 친구", "Best travel buddies", "合拍的旅伴", "相性のいい旅友")}  ♥  ${PAIR[r.v].map(k => L4(T[k].n)).join("  ·  ")}`, 1478, 34, "#b0451f", 1);
   tx(`${r.at}  ·  ${M(`${r.days}일 동안 ${r.spots}곳`, `${r.spots} ${r.spots === 1 ? "place" : "places"} in ${r.days} ${r.days === 1 ? "day" : "days"}`, `${r.days}天 ${r.spots}个地方`, `${r.days}日間で${r.spots}か所`)}  ·  ${M("어데GO", "Ade GO", "去哪GO", "どこGO")}`, 1545, 33, "#80522a");
+  /* 앱 받는 곳: QR은 흰 바탕에 여백 네 칸을 지켜야 잘 읽힌다 */
+  const qr = RG.get.qr.split("."), n = qr.length, m = 6, qs = (n + 8) * m, qx = 110, qy = 1588; g.fillStyle = "#c98248"; g.fillRect(qx - 6, qy - 6, qs + 12, qs + 12); g.fillStyle = "#ffffff"; g.fillRect(qx, qy, qs, qs); g.fillStyle = "#000000";
+  qr.forEach((h, y) => { const b = BigInt("0x" + h).toString(2).padStart(n, "0"); for (let x = 0; x < n; x++) if (b[x] === "1") g.fillRect(qx + (x + 4) * m, qy + (y + 4) * m, m, m); });
+  const side = (s, y, px, col, b) => tx(s, y, px, col, b, 580, (qx + qs + c.width - 50) / 2);
+  side(M("너도 해 볼래?", "Want to try it too?", "你也来试试？", "あなたもやってみる？"), 1652, 48, "#b0451f", 1); side(M("QR을 찍고 어데GO 받기", "Scan to get Ade GO", "扫码获取去哪GO", "QRからどこGOをゲット"), 1728, 37, "#3a2113", 1); side(M("안드로이드 앱 · PC 체험판", "Android app · PC demo", "安卓应用 · 电脑体验版", "Androidアプリ · PC体験版"), 1792, 32, "#80522a");
   return c;
 }
 async function show(r, first, by) {
@@ -135,7 +140,7 @@ async function show(r, first, by) {
     const v = await say(w, tell, { happy: 1, cancel: 0, grid: send ? 1 : 0, choices: [{ v: 1, t: M("사진으로 저장", "Save picture", "保存图片", "画像を保存") }, ...(send ? [{ v: 2, t: M("친구에게 보내기", "Send to a friend", "发给朋友", "友だちに送る") }] : []), { v: 0, t: M("닫기", "Close", "关闭", "閉じる"), c: "sub" }] });
     if (!v) break;
     if (v === 1) { let ok = true; if (N) { ok = !!(N.saveImage && N.saveImage(b64, name)); if (!ok && N.shareImage) N.shareImage(b64, name); } else { const a = document.createElement("a"); a.href = u; a.download = name; a.click(); } tell = ok ? vo(w, "saved") : M("공유 창에서 사진을 저장해 줘.", "Save it from the share window.", "请在分享窗口中保存图片。", "共有画面から画像を保存してね。"); }
-    else { try { await navigator.share({ files: [file()], title: L4(T[r.v].n), text: L4(RG.tx.share).replace("{t}", L4(T[r.v].n)) }); } catch (e) {} tell = L4(RG.tx.friend); }
+    else { try { await navigator.share({ files: [file()], title: L4(T[r.v].n), text: L4(RG.tx.share).replace("{t}", L4(T[r.v].n)) + "\n" + RG.get.url }); } catch (e) {} tell = L4(RG.tx.friend); }
   } } finally { sheet(""); }
 }
 const last = () => { try { const r = JSON.parse(ls("adgEnd") || "null"); return r && T[r.v] && Array.isArray(r.picks) && r.at && ["butter", "haeri", "naru"].includes(r.me) ? r : null; } catch (e) { return null; } };
