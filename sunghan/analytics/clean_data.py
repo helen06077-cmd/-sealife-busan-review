@@ -85,6 +85,11 @@ def main():
     print(f"30위 안 {len(seen):,}행 · 30위 밖(빈 칸) {len(out) - len(seen):,}행")
     print(f"이름 맞춘 행 {sum(r['place_name'] != r['place_name_raw'] for r in seen):,}"
           f" · 확인 필요 {sum(bool(r['name_check']) for r in out):,}행")
+    sums = Counter()
+    for r in rows:
+        sums[r["sgg"], r["base_ym"]] += int(r["search_cnt"]) if r["search_cnt"].strip() else 0  # 검산용 합계. 저장값은 빈 칸 그대로
+    same = sum(sums[k] == int(v) for k, v in totals.items())
+    print(f"top30_total_cnt = 상위 30곳 합: {same:,} / {len(totals):,} 구·달 일치")
     print("30위 안 기간별:", dict(Counter(r["period"] for r in seen)))
 
 
