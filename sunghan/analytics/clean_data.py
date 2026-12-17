@@ -3,6 +3,11 @@
 실행: python sunghan/analytics/clean_data.py
 출력: sunghan/analytics/navi_top30_clean.csv (구·장소 × 달 한 줄씩)
 
+먼저 빼는 행 (2026-12-17 확정, 뺀 건수를 출력한다)
+- 핵심 키(sgg·base_ym·place_name)가 하나라도 빈 행. 보조 컬럼의 빈 칸은 그대로 둔다.
+- 모든 컬럼이 같은 완전 중복 행. 첫 행만 남긴다.
+이상치는 지우거나 고치지 않는다.
+
 규칙 (2026-12-17 결정)
 1. 30위 밖인 달도 줄을 만들되 rank·search_cnt는 빈 칸으로 둔다. 0으로 바꾸지 않는다.
 2. 같은 구·달에 이름이 겹치는 줄은 합치지 않고 name_check에 '확인 필요'를 적는다.
@@ -20,14 +25,22 @@ from profile_data import DEFAULT, load
 
 OUT = Path(__file__).resolve().parent / "navi_top30_clean.csv"
 BREAK_YM = "202604"
+KEYS = ("sgg", "base_ym", "place_name")
 FIELDS = ["sgg", "base_ym", "place_name", "place_name_raw", "category", "in_top30",
           "rank", "search_cnt", "top30_total_cnt", "name_check", "period"]
+
+
+def drop_rows(rows):
+    """핵심 키가 빈 행, 완전 중복 행을 차례로 뺀다. (남은 행, 키 빈 행 수, 중복 행 수)"""
+    keyed = [r for r in rows if all(r[k].strip() for k in KEYS)]
+    unique = [dict(zip(rows[0], v)) for v in dict.fromkeys(tuple(r.values()) for r in keyed)]
+    return unique, len(rows) - len(keyed), len(keyed) - len(unique)
 
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     header, body = load(DEFAULT)
-    rows = [dict(zip(header, r)) for r in body]
+    rows, no_key, duplicated = drop_rows([dict(zip(header, r)) for r in body])
 
     def place_key(r):
         return r["sgg"], "".join(r["place_name"].split())
@@ -67,7 +80,8 @@ def main():
         writer.writerows(out)
 
     seen = [r for r in out if r["in_top30"] == "Y"]
-    print(f"원본 {len(rows):,}행 → 정제본 {len(out):,}행 (장소 {len(latest):,}곳 × {len(months)}개월)")
+    print(f"핵심 키가 빈 행 제외 {no_key:,}행 · 완전 중복 행 제거 {duplicated:,}행 (분모: 원본 {len(body):,}행)")
+    print(f"원본 {len(body):,}행 → 정제 후 {len(rows):,}행 → 정제본 파일 {len(out):,}행 (장소 {len(latest):,}곳 × {len(months)}개월)")
     print(f"30위 안 {len(seen):,}행 · 30위 밖(빈 칸) {len(out) - len(seen):,}행")
     print(f"이름 맞춘 행 {sum(r['place_name'] != r['place_name_raw'] for r in seen):,}"
           f" · 확인 필요 {sum(bool(r['name_check']) for r in out):,}행")
