@@ -45,6 +45,8 @@ HOOKS = [
     # 인터넷에서 받던 글꼴 표(galmuri.css)가 올 때까지 뒤 화면 전체가 멈췄다 → 기다리지 않게 한다(2026-12-17)
     ('<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css">', '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css" media="print" onload="this.media=\'all\'">'),
     # ---- v110 (2026-12-18, 피칭 피드백 · 복잡함 점검) ----
+    # v110: 확인 안 된 역 번호(fix110.js가 비운 칸)는 붙이지 않는다
+    ("return (x.length?x:a).map(v=>v[1]).join('·'); }", "return (x.length?x:a).map(v=>v[1]).filter(Boolean).join('·'); }"),
     # 여행 기록 탭: 먼저 여행 카드 · 탐험 도감 · 미니홈피 고르기(game.js의 logHub). 미니홈피는 ADG_LOGDIRECT를 켜고 연다
     ('  if(t==="log"){ openLog(); return; }', '  if(t==="log"){ if(!window.ADG_LOGDIRECT&&window.ADG_GAME&&ADG_GAME.logHub){ ADG_GAME.logHub(); return; } window.ADG_LOGDIRECT=0; openLog(); return; }'),
     # 지도: 일정이 있으면 일정 장소만 크고 진하게(날마다 색 하나), 나머지는 작고 흐리게. 구별 색 12가지는 일정이 없을 때만
@@ -191,7 +193,7 @@ def add(s):
     at = "\nconst BUS_CACHE={};"
     if s.count(at) != 1:
         sys.exit("[멈춤] 버스 표를 넣을 자리를 찾지 못했다")
-    s = s.replace(at, "\n" + (GAME / "bus.js").read_text(encoding="utf8") + at)
+    s = s.replace(at, "\n" + (GAME / "bus.js").read_text(encoding="utf8") + "\n" + (GAME / "fix110.js").read_text(encoding="utf8") + at)   # v110: 걷는 거리 · 바뀐 정류장 이름 · 확인 안 된 역 번호
     # 감천 정류장은 이제 '감정초등학교'가 아니라 '감천문화마을.부산교육역사관'으로 나온다(설명 글은 두 곳에 똑같이 들어 있다)
     for old, new in (("사하구1-1을 타고 감정초등학교에서 내려", "사하구1-1을 타고 감천문화마을.부산교육역사관에서 내려"),
                      ("Saha-gu 1-1 to Gamjeong Elementary School", "Saha-gu 1-1 to Gamcheon Culture Village / Busan Education History Museum"),
