@@ -66,8 +66,8 @@ HOOKS = [
     ('  /* v90: 기장군(오시리아) 장소끼리는 걷기만 */\n', '  /* v110: 어르신 · 아이와 함께면 걷기가 10분 넘는 구간(그냥 걷기, 또는 대중교통 앞뒤로 걷는 합)에 택시를 고를 수 있게 표시만 한다(바꾸는 건 손님, web/game/taxi.js) */\n  if((state.type==="o"||state.type==="k")&&!g.hr){ const tw=g.rec==="walk"?walk.min:g.rec==="subway"?tripWalk(g.sub):g.rec==="bus"?tripWalk(g.bus):g.rec==="mix"?tripWalk(g.mix):g.rec==="stx"?tripWalk(g.stx):0; if(tw>10&&g.taxi&&g.taxi.min!=null) g.easyTaxi=1; }\n  /* v90: 기장군(오시리아) 장소끼리는 걷기만 */\n'),
     # v110: 손님이 🚕로 고른 구간만 택시(web/game/taxi.js의 ADG_TX). 일정표 · 시각 · 지도 · 실시간 안내가 모두 legPickRaw를 거친다
     ('function legPickRaw(g,mv){\n', 'function legPickRaw(g,mv){\n  if(window.ADG_TX&&ADG_TX.on(g)) return ["taxi",g.taxi.min];   /* v110: 손님이 고른 택시 구간 */\n'),
-    ('function legInfoPt(P,b){ const B=COORDS[b]; if(!P||!B||!P.every(Number.isFinite)) return null; const r=ROAD_LIVE[\'@\'+P[0].toFixed(5)+\',\'+P[1].toFixed(5)+\'\\t\'+b+\'|f\']; return legCore(P,B,null,b,r&&r.d); }',
-     'function legInfoPt(P,b){ const B=COORDS[b]; if(!P||!B||!P.every(Number.isFinite)) return null; const r=ROAD_LIVE[\'@\'+P[0].toFixed(5)+\',\'+P[1].toFixed(5)+\'\\t\'+b+\'|f\']; const g=legCore(P,B,null,b,r&&r.d); if(g) g._to=b; return g; }'),
+    # 지금 위치 → 다음 곳 구간에 목적지 표시(_to). 원래 함수는 legInfoPt0으로 두어 map_hooks.py가 고치는 줄은 그대로 남긴다
+    ('function legInfoPt(P,b){ const B=COORDS[b];', 'function legInfoPt(P,b){ const g=legInfoPt0(P,b); if(g) g._to=b; return g; }\nfunction legInfoPt0(P,b){ const B=COORDS[b];'),
     ('function usedDetail(m,g,a,b){\n', 'function usedDetail(m,g,a,b){\n  if(m==="taxi"&&window.ADG_TX&&ADG_TX.on(g)) return ADG_TX.why(g);\n'),
     ('    + (used!=="walk"?`<div class="leg-detail">${esc(usedDetail(used,g,a,b))}</div>`:"")\n', '    + (used!=="walk"?`<div class="leg-detail">${esc(usedDetail(used,g,a,b))}</div>`:"")\n    + (window.ADG_TX?ADG_TX.btn(g,used):"")\n'),
     # 영 · 중 · 일 화면은 장소 · 길찾기 링크를 구글 지도로 먼저(카카오맵은 한국어 화면). 피칭 질문: 외국인은 카카오맵을 깔아야 하나
