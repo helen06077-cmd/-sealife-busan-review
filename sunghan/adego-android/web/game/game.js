@@ -1,4 +1,4 @@
-/* 어데GO 게임 층(v109): 인트로(부산 바닷길) → 여행자의 방 → 캐릭터와 대화로 추천 경로 → 지도에서 캐릭터가 길 설명 → 문으로 나가기
+/* 어데GO 게임 층(v110): 인트로(부산 바닷길) → 여행자의 방 → 캐릭터와 대화로 추천 경로 → 지도에서 캐릭터가 길 설명 → 문으로 나가기
    - 계산 · 자료는 원래 앱 것을 그대로 쓴다. 여기서는 앱의 고르기 단추를 대신 누르고, 결과(resultModel)를 받아 보여 줄 뿐이다
    - 앱과 잇는 손잡이: window.ADG_APP (tools/add_game.py가 app.js에 넣는다)
    - 그림은 art.js, 걷기 그림은 sprites/*.png(한 칸 40×40, 10칸). window.ADG_SPR에 들어 있다 */
@@ -113,8 +113,7 @@ const LG = {}; function mkLogo() { const mw = Math.min(178, W - 14, Math.round(H
 if (document.fonts) Promise.all([document.fonts.load('40px "Cafe24 Ssurround"', "어데GO"), document.fonts.load('12px "Galmuri11"', "가")]).catch(() => {}).then(() => scene === "intro" && mkLogo());
 function paintTitle() {
   if (scene !== "intro") return;
-  title.innerHTML = `<button type="button" class="g-btn big" data-ti="start"><i class="cur"></i>${M("캐릭터와 모험 시작", "Start the adventure", "和伙伴一起冒险", "なかまと冒険スタート")}</button>
-   <button type="button" class="g-btn sm g-quick" data-ti="quick">⚡ ${M("빠른 여행 계획", "Quick trip plan", "快速规划行程", "かんたん旅行プラン")}</button>
+  title.innerHTML = `<div class="g-go"><button type="button" class="g-btn big" data-ti="start"><i class="cur"></i>${M("시작하기", "Start", "开始", "はじめる")}<small class="g-sub">${M("가이드와 함께 코스 짜기", "Plan with a local guide", "和向导一起规划路线", "ガイドとコースづくり")}</small></button><button type="button" class="g-btn sm g-quick" data-ti="quick">⚡ ${M("바로 코스 받기", "Get a route now", "直接获取路线", "すぐにコース")}<small class="g-sub">${M("질문 3개, 1분이면 끝", "3 questions, 1 minute", "3个问题，1分钟", "質問3つ・1分")}</small></button></div>
    <div class="g-lang" role="group" aria-label="Language">${LANGS.map(([k, t]) => `<button type="button" data-ti="l:${k}" aria-pressed="${langOn(k)}" lang="${k === "tw" ? "zh-Hant" : k}">${t}</button>`).join("")}</div>
    <div class="g-row"><button type="button" class="g-btn sm" data-ti="time" aria-label="${M("시간대 바꿔 보기", "Preview another time of day", "预览其他时段", "ほかの時間帯を見る")}"><img src="${A.iconURL[tk === "am" ? "sun" : tk === "night" ? "moon" : tk]}" alt="">${L4(TN[tk])}</button><button type="button" class="g-btn sm" data-ti="snd" aria-label="${M("소리", "Sound", "声音", "音")}">♪ ${snd.on ? M("켜짐", "On", "开", "オン") : M("꺼짐", "Off", "关", "オフ")}</button><button type="button" class="g-btn sm" data-ti="exit">${M("나가기", "Exit", "退出", "おわる")}</button></div>`;
 }
@@ -380,9 +379,20 @@ async function leave(tab, before) {
 async function home() { if (scene === "room" || scene === "going") return; scene = "going"; hideDlg(); await irisTo(0, innerWidth / 2, innerHeight * .6); roomStart(!P); busy = false; await irisTo(1, sx_(P.x), sy_(P.y - 16)); }
 async function talkMap() { if (await say(me, vo(me, "map"), { choices: [{ t: YES(), v: 1 }, { t: NO(), v: 0 }] })) await leave("map"); }
 async function talkHot() { if (await say(me, vo(me, "hot"), { choices: [{ t: YES(), v: 1 }, { t: NO(), v: 0 }] })) await leave("hot"); }
-async function talkLog() {
-  const w = NPC.log.who; emote(NPC.log, "v"); const v = await say(w, vo(w, "log"), { choices: [{ t: M("기록장 펼치기", "Open the log", "打开记录", "記録を開く"), v: 1 }, ...(TR.last() ? [{ t: M("지난 여행 엔딩 보기", "See my last trip’s ending", "看上次旅行的结局", "前の旅のエンディングを見る"), v: 2 }] : []), { t: M("부산 탐험 도감", "Busan Explorer Book", "釜山探险图鉴", "釜山探検図鑑"), v: 3 }, { t: M("다음에 쓸게", "Maybe later", "下次再写", "また今度"), v: 0 }] });
-  if (v === 3) await HP.book(w); else if (v === 2) await TR.show(TR.last(), false, w); else if (v) await leave("log"); }
+/* v110 여행 기록(방의 기록 캐릭터 · 하단 '여행 기록' 탭): 여행 카드(사진 저장 · 보내기)와 탐험 도감을 먼저, 미니홈피 · 기록장은 맨 아래(피칭 피드백: 기록은 SNS에 올린다) */
+async function logHub(by) {
+  const w = by || (NPC.log && NPC.log.who) || "butter", inRoom = scene === "room", r = TR.last() || (typeof CUR_TRIP !== "undefined" && CUR_TRIP.length ? TR._.result() : null);
+  if (inRoom) emote(NPC.log, "v");
+  const v = await say(w, vo(w, "log"), { choices: [
+    ...(r ? [{ v: 2, t: M("🖼️ 여행 카드 만들기", "🖼️ Make my trip card", "🖼️ 制作旅行卡", "🖼️ 旅カードを作る"), s: M("사진으로 저장해서 SNS에 올려요", "Save as a picture for social media", "存成图片发到社交网络", "画像で保存してSNSへ") }] : []),
+    { v: 3, t: M("📖 부산 탐험 도감", "📖 Busan Explorer Book", "📖 釜山探险图鉴", "📖 釜山探検図鑑"), s: M("다녀온 명소 · 동네 배지", "Places visited · area badges", "去过的景点 · 街区徽章", "行った名所・エリアバッジ") },
+    { v: 1, t: M("📒 미니홈피 · 기록장", "📒 Mini homepage & log board", "📒 迷你主页 · 记录板", "📒 ミニホームページ・記録帳"), s: M("다른 여행자의 길 보기 · 내 길 올리기", "See others’ routes · share yours", "看看别人的路线 · 分享我的", "ほかの旅人のルート・自分のルートを投稿") },
+    { v: 0, t: M("다음에 볼게", "Maybe later", "下次再看", "また今度"), c: "sub" }] });
+  if (v === 2) await TR.show(r, false, w);
+  else if (v === 3) await HP.book(w);
+  else if (v === 1) { const open = () => { window.ADG_LOGDIRECT = 1; APP.go("log"); }; if (inRoom) await leave("log", async () => open()); else { hideDlg(); open(); } }
+}
+async function talkLog() { await logHub(); }
 async function talkSofa() { const c = pick(APP.CC); P.jump = .45; LIFE.react("rest"); await say(me, vo(me, "sofa")); await say(me, `${L4(c.t)}… ${L4(c.w)}`); }
 async function talkCat() { const c = pick(APP.CC); sfx("ok"); const a = await say("cat", M("야옹. (뭔가 알고 있는 눈빛이다)", "Meow. (It looks like it knows something.)", "喵。（它好像知道些什么）", "ニャー。（何か知っていそうな目だ）"), { choices: [{ t: M("귀띔해 줘", "Give me a tip", "给点提示", "ヒントちょうだい"), v: 1 }, { t: M("쓰다듬기", "Pet the cat", "摸摸它", "なでる"), v: 2 }] }); if (a === 1) { ls("adgHint", c.g); await say("cat", `${M("야옹!", "Meow!", "喵！", "ニャ！")} ${L4(c.t)}. ${L4(c.w)}`); } else { emote(P, "v"); LIFE.act(P, "pet"); await say("cat", M("골골골…", "Purrrr…", "呼噜呼噜……", "ゴロゴロ…")); await say(me, vo(me, "cat")); } }
 async function talkRadio() { sound(!snd.on); await say(me, snd.on ? vo(me, "radioOn") : vo(me, "radioOff")); }
@@ -539,7 +549,7 @@ const oldBack = window.appBack;
 window.appBack = () => { if (dlgBack()) return true; if (!bye.hidden || scene === "going") return true; if (APP.rideClose()) return true; if (scene === "intro") { askExit(); return true; } if (scene === "room") { if (!busy) { busy = true; talkExit().finally(() => { busy = false; hideDlg(); }); } return true; } if (oldBack()) return true; home(); return true; };
 /* 옛 '처음으로' 단추는 방으로 */
 document.addEventListener("click", e => { if (e.target.closest("#go-intro")) { e.preventDefault(); e.stopImmediatePropagation(); home(); } }, true);
-window.ADG_GAME = { get trail() { return TR; }, get objs() { return OBJ; }, cam: () => [camX, camR], home, life: LIFE, room: roomTap, intro: introTap, get npc() { return NPC; }, get near() { return near; }, get in0() { return IN; }, get scene() { return scene; }, get me() { return P; }, use: id => use(OBJ.find(o => o.id === id)), say, time: k => { pin = k !== A.when(); setTk(k); } };
+window.ADG_GAME = { logHub() { if (busy || scene !== "app") return; busy = true; logHub().catch(e => console.error("log", e)).finally(() => { busy = false; hideDlg(); }); }, get trail() { return TR; }, get objs() { return OBJ; }, cam: () => [camX, camR], home, life: LIFE, room: roomTap, intro: introTap, get npc() { return NPC; }, get near() { return near; }, get in0() { return IN; }, get scene() { return scene; }, get me() { return P; }, use: id => use(OBJ.find(o => o.id === id)), say, time: k => { pin = k !== A.when(); setTk(k); } };
 H.dataset.tk = tk; size(); introStart(); APP.repaint(); requestAnimationFrame(loop);
 /* 로딩하는 동안 boot.js가 보여 준 인트로를 그 순간의 자리에서 이어받는다 */
 let synced = 0; function introSync() {
