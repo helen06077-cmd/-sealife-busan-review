@@ -123,6 +123,7 @@ async function queue(w, tg) {
 }
 
 /* ---------- 실시간 안내 카드의 '도움' 단추 ---------- */
+/* v110: 도움 메뉴를 4개로 줄였다(버스를 놓쳤어 · 숙소가 바뀌었어 뺌). 길을 벗어나면 안내가 저절로 다시 찾는다 */
 async function sos() {
   const w = guide(), tg = target(); if (!tg) return; const s = tg.s, food = s.kind === "meal" || s.kind === "cafe", nm = nameOf(s.q, s.kind);
   const v = await say(w, MV(w)(`지금 가는 곳은 ${nm}. 무슨 일이야?`, `We’re heading to ${nm}. What happened?`, `现在要去${nm}。怎么了？`, `いま向かっているのは${nm}。どうしたの？`, `지금 가는 곳은 ${nm}. 무슨 일 있으세요?`, `いま向かっているのは${nm}です。どうしましたか？`), { cancel: 0, choices: [
@@ -130,16 +131,12 @@ async function sos() {
     { v: "late", t: M("⏰ 늦었어 · 시간이 모자라", "⏰ Running late", "⏰ 晚了·时间不够", "⏰ 遅れた・時間が足りない"), s: M("남은 시각 다시 보기 · 한 곳 빼기", "See new times · drop a stop", "重看剩余时间·去掉一处", "残りの時刻・ひとつ外す") },
     { v: "shut", t: M("🚫 문을 닫았어", "🚫 It’s closed", "🚫 关门了", "🚫 閉まっていた"), s: M(`${nm} 빼고 다음 곳으로`, `Skip ${nm}, go to the next stop`, `跳过${nm}，去下一处`, `${nm}を外して次へ`) },
     ...(food ? [{ v: "queue", t: M("🍜 줄이 너무 길어", "🍜 The line is too long", "🍜 排队太长", "🍜 行列が長すぎる"), s: M("근처 다른 곳", "Somewhere nearby", "附近别的店", "近くのほかの店") }] : []),
-    { v: "bus", t: M("🚌 버스 · 지하철을 놓쳤어", "🚌 Missed my bus or train", "🚌 错过了公交·地铁", "🚌 バス・電車を逃した"), s: M("지금 위치에서 길 다시 찾기", "Find the way again from here", "从当前位置重新找路", "現在地から道を探し直す") },
-    { v: "stay", t: M("🏨 숙소가 바뀌었어", "🏨 My stay changed", "🏨 住宿变了", "🏨 宿が変わった") },
     { v: 0, t: M("닫기", "Close", "关闭", "閉じる"), c: "sub" }] });
   if (v === "taxi") { const n = target(true).s; return driver(w, n.q, n.kind); }
   if (v === "late") return late(w);
   if (v === "queue") return queue(w, tg);
   if (v === "shut") { if (stops().length < 2) { await say(w, MV(w)("남은 곳이 여기뿐이라 뺄 수 없어.", "This is the only stop left.", "只剩这一个地方了。", "残りはここだけだよ。", "남은 곳이 여기뿐이라 뺄 수 없어요.", "残りはここだけです。")); return; }
     if (await say(w, MV(w)(`${nm}을(를) 일정에서 뺄까? 앞뒤 식당 · 카페는 앱이 다시 맞춰.`, `Remove ${nm} from the plan? Nearby meals and cafés get re-picked.`, `把${nm}从行程中去掉吗？前后的餐厅·咖啡馆会重新安排。`, `${nm}を予定から外す？前後の食事・カフェは合わせ直すよ。`, `${nm}을(를) 일정에서 뺄까요? 앞뒤 식당 · 카페는 앱이 다시 맞춰요.`, `${nm}を予定から外しますか？前後の食事・カフェは合わせ直します。`), { cancel: 0, choices: [{ v: 1, t: M("응, 빼 줘", "Yes, remove it", "好，去掉", "うん、外して") }, { v: 0, t: M("아니", "No", "不用", "ううん"), c: "sub" }] }) && drop(tg.i)) { sfx("ok"); await say(w, MV(w)("뺐어. 다음 곳으로 길을 다시 찾았어.", "Removed. Here’s the way to the next stop.", "已去掉，已重新规划到下一处的路线。", "外したよ。次の場所への道を探し直したよ。", "뺐어요. 다음 곳으로 길을 다시 찾았어요.", "外しました。次の場所への道を探し直しました。"), { happy: 1 }); } return; }
-  if (v === "bus") { try { P().again && P().again(); } catch (e) {} await say(w, MV(w)("지금 있는 곳에서 길을 다시 찾았어. 버스 기다리는 시간은 배차 간격으로 어림한 거라 실제와 다를 수 있어. 정류장 화면의 도착 정보를 같이 봐 줘.", "I found the way again from where you are. Bus waits are estimated from the usual interval, not live arrivals. Check the screen at the stop too.", "已从当前位置重新找路。等车时间是按发车间隔估算的，不是实时信息，请同时看站牌上的到站信息。", "現在地から道を探し直したよ。待ち時間は運行間隔からの目安でリアルタイムではないよ。停留所の案内も見てね。", "지금 있는 곳에서 길을 다시 찾았어요. 버스 기다리는 시간은 배차 간격으로 어림한 거라 실제와 다를 수 있어요. 정류장 화면의 도착 정보를 같이 봐 주세요.", "現在地から道を探し直しました。待ち時間は運行間隔からの目安でリアルタイムではありません。停留所の案内も見てください。")); return; }
-  if (v === "stay") { try { P().again && P().again(); } catch (e) {} await say(w, MV(w)("안내는 언제나 지금 있는 곳에서 길을 새로 찾아. 새 숙소에서 안내를 켜면 거기서 다음 곳까지 다시 계산해. 숙소 동네가 아주 멀어졌다면 방에서 일정을 새로 받아 줘.", "Guidance always starts from where you are now, so turn it on at your new stay and it recalculates. If the new area is far away, get a new plan in the room.", "导航总是从你当前的位置重新找路。在新住处打开导航就会重新计算。如果新住处很远，请回房间重新安排行程。", "案内はいつも現在地から道を探すよ。新しい宿で案内を始めれば計算し直すよ。宿のエリアがすごく遠くなったら、部屋で予定を作り直してね。", "안내는 언제나 지금 있는 곳에서 길을 새로 찾아요. 새 숙소에서 안내를 켜면 거기서 다음 곳까지 다시 계산해요. 숙소 동네가 아주 멀어졌다면 방에서 일정을 새로 받아 주세요.", "案内はいつも現在地から道を探します。新しい宿で案内を始めれば計算し直します。宿のエリアがすごく遠くなったら、部屋で予定を作り直してください。")); }
 }
 addEventListener("click", e => { const b = e.target.closest && e.target.closest(".g-sos"); if (!b) return; e.preventDefault(); e.stopPropagation(); if (x.busy()) return; x.lock(true); sos().catch(er => console.error("sos", er)).finally(() => x.lock(false)); }, true);
 function sosBtn(now) { if (!now || now.querySelector(".g-sos")) return; const b = document.createElement("button"); b.type = "button"; b.className = "g-sos"; b.textContent = M("🙋 도움", "🙋 Help", "🙋 求助", "🙋 ヘルプ"); b.setAttribute("aria-label", M("일정이 바뀌었거나 도움이 필요할 때", "Plan changed or need help", "行程有变或需要帮助", "予定が変わった・困ったとき")); const t = now.querySelector(".g-trail"); if (t) t.appendChild(b); }
@@ -181,3 +178,14 @@ const cardTip = w => MV(w)("교통카드(티머니 · 캐시비 같은 카드)�
 
 return { AN, AX, sos, sosBtn, track, book, carbonTx, carbonNote, cardTip, _: { target, drop, nearFood, carbon, late } };
 };
+
+/* v110 기록장 '🚩 신고 · 숨기기': 한 번 더 눌러야 숨긴다(확인 창 없이). 이 기기에서 숨기고(localStorage adgHide), DB에 trip_reports 표가 있으면 신고도 남긴다 */
+addEventListener("click", async e => {
+  const b = e.target.closest && e.target.closest(".adg-rep"); if (!b) return; e.preventDefault(); e.stopPropagation();
+  const L4 = (ko, en, zh, ja) => { const l = typeof state !== "undefined" ? state.lang : "ko"; return l === "zh" ? zh : l === "ja" ? ja : l === "en" ? en : ko; };
+  if (!b.classList.contains("ask")) { b.classList.add("ask"); b.textContent = "🚩 " + L4("한 번 더 누르면 숨겨요", "Tap again to hide", "再点一次即隐藏", "もう一度押すと非表示"); setTimeout(() => { if (b.isConnected && b.classList.contains("ask")) { b.classList.remove("ask"); b.textContent = "🚩 " + L4("신고 · 숨기기", "Report · hide", "举报 · 隐藏", "通報・非表示"); } }, 4000); return; }
+  let a = []; try { a = JSON.parse(localStorage.getItem("adgHide") || "[]"); if (!Array.isArray(a)) a = []; } catch (er) {}
+  if (!a.includes(b.dataset.rep)) a.push(b.dataset.rep); try { localStorage.setItem("adgHide", JSON.stringify(a.slice(-300))); } catch (er) {}
+  const sent = window.ADG_BOARD ? await ADG_BOARD.report(b.dataset.id, "user") : false;
+  const it = b.closest("li"); if (it) { it.innerHTML = `<p class="tl37-empty">${L4(sent ? "신고했어요. 이 글은 이 기기에서 더 안 보여요." : "이 글을 숨겼어요. 이 기기에서 더 안 보여요.", sent ? "Reported. You won't see this post on this device." : "Hidden. You won't see this post on this device.", sent ? "已举报。此设备上不再显示这篇文章。" : "已隐藏。此设备上不再显示这篇文章。", sent ? "通報しました。この端末ではもう表示されません。" : "非表示にしました。この端末ではもう表示されません。")}</p>`; }
+}, true);
