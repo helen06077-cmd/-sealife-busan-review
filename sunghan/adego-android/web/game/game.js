@@ -6,7 +6,8 @@
 "use strict";
 const A = window.ADG_ART, APP = window.ADG_APP, SPR = window.ADG_SPR, { R, cv } = A;
 const $ = id => document.getElementById(id), H = document.documentElement, B = document.body, N = window.AdeApp || null;
-const M = (ko, en, zh, ja) => state.lang === "zh" ? zh : state.lang === "ja" ? ja : state.lang === "en" ? en : ko, L4 = a => M(...a);
+const HZ = s => window.ADG_HANT ? ADG_HANT.t(s) : s;   /* 번체(대만): help.js */
+const M = (ko, en, zh, ja) => state.lang === "zh" ? HZ(zh) : state.lang === "ja" ? ja : state.lang === "en" ? en : ko, L4 = a => M(...a);
 const E = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; };
 const wait = ms => new Promise(r => setTimeout(r, ms)), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pick = a => a[Math.random() * a.length | 0];
@@ -112,12 +113,21 @@ const LG = {}; function mkLogo() { const mw = Math.min(178, W - 14, Math.round(H
 if (document.fonts) Promise.all([document.fonts.load('40px "Cafe24 Ssurround"', "어데GO"), document.fonts.load('12px "Galmuri11"', "가")]).catch(() => {}).then(() => scene === "intro" && mkLogo());
 function paintTitle() {
   if (scene !== "intro") return;
-  title.innerHTML = `<button type="button" class="g-btn big" data-ti="start"><i class="cur"></i>${M("시작하기", "Start", "开始", "はじめる")}</button>
-   <div class="g-lang" role="group" aria-label="Language">${[["ko", "한국어"], ["en", "English"], ["zh", "中文"], ["ja", "日本語"]].map(([k, t]) => `<button type="button" data-ti="l:${k}" aria-pressed="${state.lang === k}" lang="${k}">${t}</button>`).join("")}</div>
+  title.innerHTML = `<button type="button" class="g-btn big" data-ti="start"><i class="cur"></i>${M("캐릭터와 모험 시작", "Start the adventure", "和伙伴一起冒险", "なかまと冒険スタート")}</button>
+   <button type="button" class="g-btn sm g-quick" data-ti="quick">⚡ ${M("빠른 여행 계획", "Quick trip plan", "快速规划行程", "かんたん旅行プラン")}</button>
+   <div class="g-lang" role="group" aria-label="Language">${LANGS.map(([k, t]) => `<button type="button" data-ti="l:${k}" aria-pressed="${langOn(k)}" lang="${k === "tw" ? "zh-Hant" : k}">${t}</button>`).join("")}</div>
    <div class="g-row"><button type="button" class="g-btn sm" data-ti="time" aria-label="${M("시간대 바꿔 보기", "Preview another time of day", "预览其他时段", "ほかの時間帯を見る")}"><img src="${A.iconURL[tk === "am" ? "sun" : tk === "night" ? "moon" : tk]}" alt="">${L4(TN[tk])}</button><button type="button" class="g-btn sm" data-ti="snd" aria-label="${M("소리", "Sound", "声音", "音")}">♪ ${snd.on ? M("켜짐", "On", "开", "オン") : M("꺼짐", "Off", "关", "オフ")}</button><button type="button" class="g-btn sm" data-ti="exit">${M("나가기", "Exit", "退出", "おわる")}</button></div>`;
 }
 title.addEventListener("click", e => { const b = e.target.closest("[data-ti]"); if (!b) return; const a = b.dataset.ti; e.stopPropagation();
-  if (a === "start") enter(); else if (a === "snd") sound(!snd.on); else if (a === "exit") askExit(); else if (a === "time") nextTk(); else { APP.setLang(a.slice(2)); sfx("ok"); setTimeout(() => { mkLogo(); paintTitle(); hintHide(); }, 30); } });
+  if (a === "start") enter(); else if (a === "quick") quick(); else if (a === "snd") sound(!snd.on); else if (a === "exit") askExit(); else if (a === "time") nextTk(); else { setLang4(a.slice(2)); sfx("ok"); setTimeout(() => { mkLogo(); paintTitle(); hintHide(); }, 30); } });
+const LANGS = [["ko", "한국어"], ["en", "English"], ["zh", "中文"], ["tw", "繁體中文"], ["ja", "日本語"]];
+const langOn = k => k === "tw" ? state.lang === "zh" && ADG_HANT.on : k === "zh" ? state.lang === "zh" && !ADG_HANT.on : state.lang === k;
+function setLang4(k) { APP.setLang(k === "tw" ? "zh" : k); ADG_HANT.set(k === "tw"); }
+/* 빠른 여행 계획(사업성 분석 5.1): 방 · 대화 없이 앱의 단계 화면(누구랑 → 언제 → 어디로 → 결과)으로 바로. 일정이 있으면 결과부터 */
+async function quick() {
+  if (busy) return; busy = true; LIFE.hush(); hintHide(); sfx("door");
+  try { await irisTo(0, innerWidth / 2, innerHeight * .6); title.classList.remove("on"); title.innerHTML = ""; if (!$("intro").hidden) $("intro-start").click();
+    scene = "app"; bars(); root.hidden = true; H.classList.remove("g-cover"); APP.go("route"); APP.wzGo(ls("made72") && APP.resultModel() ? 4 : 1); await wait(60); await irisTo(1, innerWidth / 2, innerHeight / 2); } finally { busy = false; } }
 /* 친구를 누르면 여행지 귀띔(앱의 추천 코스 글을 그대로 쓴다) */
 let hintN = Math.random() * 5 | 0;
 function hintOf(c) { const x = APP.CC[hintN++ % APP.CC.length]; ls("adgHint", x.g); c.path = null; c.go = false; c.back = false; c.rest = 6; c.jump = .45; c.happy = 1.2; sfx("ok");
@@ -371,16 +381,16 @@ async function home() { if (scene === "room" || scene === "going") return; scene
 async function talkMap() { if (await say(me, vo(me, "map"), { choices: [{ t: YES(), v: 1 }, { t: NO(), v: 0 }] })) await leave("map"); }
 async function talkHot() { if (await say(me, vo(me, "hot"), { choices: [{ t: YES(), v: 1 }, { t: NO(), v: 0 }] })) await leave("hot"); }
 async function talkLog() {
-  const w = NPC.log.who; emote(NPC.log, "v"); const v = await say(w, vo(w, "log"), { choices: [{ t: M("기록장 펼치기", "Open the log", "打开记录", "記録を開く"), v: 1 }, ...(TR.last() ? [{ t: M("지난 여행 엔딩 보기", "See my last trip’s ending", "看上次旅行的结局", "前の旅のエンディングを見る"), v: 2 }] : []), { t: M("다음에 쓸게", "Maybe later", "下次再写", "また今度"), v: 0 }] });
-  if (v === 2) await TR.show(TR.last(), false, w); else if (v) await leave("log"); }
+  const w = NPC.log.who; emote(NPC.log, "v"); const v = await say(w, vo(w, "log"), { choices: [{ t: M("기록장 펼치기", "Open the log", "打开记录", "記録を開く"), v: 1 }, ...(TR.last() ? [{ t: M("지난 여행 엔딩 보기", "See my last trip’s ending", "看上次旅行的结局", "前の旅のエンディングを見る"), v: 2 }] : []), { t: M("부산 탐험 도감", "Busan Explorer Book", "釜山探险图鉴", "釜山探検図鑑"), v: 3 }, { t: M("다음에 쓸게", "Maybe later", "下次再写", "また今度"), v: 0 }] });
+  if (v === 3) await HP.book(w); else if (v === 2) await TR.show(TR.last(), false, w); else if (v) await leave("log"); }
 async function talkSofa() { const c = pick(APP.CC); P.jump = .45; LIFE.react("rest"); await say(me, vo(me, "sofa")); await say(me, `${L4(c.t)}… ${L4(c.w)}`); }
 async function talkCat() { const c = pick(APP.CC); sfx("ok"); const a = await say("cat", M("야옹. (뭔가 알고 있는 눈빛이다)", "Meow. (It looks like it knows something.)", "喵。（它好像知道些什么）", "ニャー。（何か知っていそうな目だ）"), { choices: [{ t: M("귀띔해 줘", "Give me a tip", "给点提示", "ヒントちょうだい"), v: 1 }, { t: M("쓰다듬기", "Pet the cat", "摸摸它", "なでる"), v: 2 }] }); if (a === 1) { ls("adgHint", c.g); await say("cat", `${M("야옹!", "Meow!", "喵！", "ニャ！")} ${L4(c.t)}. ${L4(c.w)}`); } else { emote(P, "v"); LIFE.act(P, "pet"); await say("cat", M("골골골…", "Purrrr…", "呼噜呼噜……", "ゴロゴロ…")); await say(me, vo(me, "cat")); } }
 async function talkRadio() { sound(!snd.on); await say(me, snd.on ? vo(me, "radioOn") : vo(me, "radioOff")); }
-async function talkLang() { const v = await say(me, "Language · 언어 · 语言 · 言語", { grid: 1, choices: [["ko", "한국어"], ["en", "English"], ["zh", "中文"], ["ja", "日本語"]].map(([v, t]) => ({ v, t, c: state.lang === v ? "on" : "" })), cancel: 0 }); if (v) { APP.setLang(v); await wait(40); paintTags(); hud._h = ""; paintHud(); act._o = ""; } }
+async function talkLang() { const v = await say(me, "Language · 언어 · 语言 · 言語", { grid: 1, choices: LANGS.map(([v, t]) => ({ v, t, c: langOn(v) ? "on" : "" })), cancel: 0 }); if (v) { setLang4(v); await wait(40); paintTags(); hud._h = ""; paintHud(); act._o = ""; } }
 async function talkMirror() {
   const v = await say(me, vo(me, "mirror"), { choices: [...IDS.map(k => ({ v: k, t: nm(k), s: L4({ butter: ["식빵을 쓴 새", "The bird in bread", "戴着吐司的小鸟", "食パンをかぶった鳥"], haeri: ["카메라를 멘 갈매기", "The seagull with a camera", "背相机的海鸥", "カメラを持ったカモメ"], naru: ["지도를 든 물고기", "The fish with a map", "拿地图的小鱼", "地図を持った魚"] }[k]), c: k === me ? "on" : "" })), { v: "", t: M("그대로 할래", "Stay as I am", "保持原样", "このままで") }] });
   if (v && v !== me) { me = v; ls("adgMe", me); meVar(); const x = P.x, y = P.y; buildRoom(); P.who = me; P.x = x; P.y = y; P.jump = .45; P.happy = 1.6; P.back = false; emote(P, "v"); paintTags(); hud._h = ""; paintHud(); sfx("win"); await say(me, vo(me, "became"), { happy: 1 }); } }
-async function talkRide() { if (await say(me, vo(me, "ride"), { choices: [{ t: YES(), v: 1 }, { t: NO(), v: 0 }] })) APP.ride(); }
+async function talkRide() { const v = await say(me, vo(me, "ride"), { choices: [{ t: YES(), v: 1 }, { t: M("교통카드는 어떻게 사?", "How do I get a transit card?", "交通卡怎么买？", "交通カードはどう買うの？"), v: 2 }, { t: NO(), v: 0 }] }); if (v === 1) APP.ride(); else if (v === 2) await say(me, HP.cardTip(me)); }
 async function talkBag() {
   if (busy) return; busy = true; try { const v = await say(me, vo(me, "bag"), { grid: 1, cancel: "", choices: [["route", M("추천 경로", "Routes", "推荐路线", "おすすめルート")], ["plan", M("일정 화면", "My plan", "行程页面", "予定の画面")], ["map", M("지도", "Map", "地图", "地図")], ["hot", M("뜨는 곳", "Trending", "热门", "人気")], ["log", M("여행 기록", "Trip log", "旅行记录", "旅の記録")], ["ride", M("타는 법", "Transit", "乘车", "乗り方")], ["exit", M("나가기", "Exit", "退出", "終了")], ["", M("닫기", "Close", "关闭", "閉じる")]].map(([v, t]) => ({ v, t })) });
     if (v === "route") await talkRoute(); else if (v === "plan") await leave("route"); else if (v === "ride") APP.ride(); else if (v === "exit") await talkExit(); else if (v) await leave(v); } finally { busy = false; hideDlg(); } }
@@ -423,10 +433,10 @@ async function askGu(w, day) {
   if (!day) A_.stay = 0;
   const multi = A_.len > 1, d = M(`${day + 1}일차`, `Day ${day + 1}`, `第${day + 1}天`, `${day + 1}日目`), hintG = ls("adgHint"), cc = APP.CC.slice().sort((a, b) => (b.g === hintG) - (a.g === hintG)).filter(c => !A_.gu.slice(0, day).includes(c.g));
   for (;;) {
-    const v = await say(w, (multi ? d + "! " : "") + vo(w, "q4"), { cancel: "back", choices: [...(multi && !day ? [{ v: "stay", t: M("숙소를 이미 잡았어", "I’ve already booked a place", "住宿已经订好了", "宿はもう予約したよ"), s: M("숙소가 있는 동네부터 시작할게", "We’ll start from that area", "从住宿附近开始安排", "宿のあるエリアから始めるね") }] : []), ...(day ? [{ v: "auto", t: M("나머지는 네가 골라 줘", "You pick the rest", "剩下的你来选", "残りはおまかせ"), s: A_.stay ? M("숙소에서 가까운 동네로", "Areas close to your stay", "选离住宿较近的区域", "宿に近いエリアで") : M("앞에서 고른 곳과 가까운 동네로", "Areas close to your earlier pick", "选离前面较近的区域", "先に選んだ場所に近いエリアで") }] : []), ...cc.map(c => ({ v: c.g, t: L4(c.t), s: `${c.g === hintG ? M("귀띔 들은 곳 · ", "From your tip · ", "刚才提到的 · ", "さっきのヒント · ") : ""}${GN(c.g)} · ${L4(APP.WALK[c.wl])}` })), { v: "more", t: M("다른 동네도 볼래", "Show other districts", "看看其他区", "ほかのエリアも見る") }, BACK()] });
+    const v = await say(w, (multi ? d + "! " : "") + vo(w, "q4"), { cancel: "back", choices: [...(multi && !day ? [{ v: "stay", t: M("숙소를 이미 잡았어", "I’ve already booked a place", "住宿已经订好了", "宿はもう予約したよ"), s: M("숙소가 있는 동네부터 시작할게", "We’ll start from that area", "从住宿附近开始安排", "宿のあるエリアから始めるね") }] : []), ...(day ? [{ v: "auto", t: M("나머지는 네가 골라 줘", "You pick the rest", "剩下的你来选", "残りはおまかせ"), s: A_.stay ? M("숙소에서 가까운 동네로", "Areas close to your stay", "选离住宿较近的区域", "宿に近いエリアで") : M("앞에서 고른 곳과 가까운 동네로", "Areas close to your earlier pick", "选离前面较近的区域", "先に選んだ場所に近いエリアで") }] : []), ...cc.map(c => ({ v: c.g, t: L4(c.t), s: `${c.g === hintG ? M("귀띔 들은 곳 · ", "From your tip · ", "刚才提到的 · ", "さっきのヒント · ") : ""}${HP.AN(c.g)} · ${L4(APP.WALK[c.wl])}` })), { v: "more", t: M("다른 동네도 볼래", "Show other districts", "看看其他区", "ほかのエリアも見る") }, BACK()] });
     if (v === "stay") { const u = await say(w, vo(w, "stay"), { grid: 1, cancel: "back", choices: [...STAYS.map(k => ({ v: k, t: ST(k), s: GN(k) })), { v: "more", t: M("다른 동네", "Another area", "其他区域", "ほかのエリア") }, BACK()] }); if (u === "back") continue; if (u !== "more") { A_.stay = 1; return u; } A_.stay = 1; }
     else if (v !== "more") return v;
-    const u = await say(w, vo(w, "gus"), { grid: 1, cancel: "back", choices: [...q64(".p64-gu [data-g]").map(b => ({ v: b.dataset.g, t: b.querySelector(".nm")?.textContent || b.dataset.g, s: [...b.querySelectorAll(".gh93 em")].map(x => x.textContent).join(" ") })), BACK()] }); if (u !== "back") return u; if (!day) A_.stay = 0;
+    const u = await say(w, vo(w, "gus"), { grid: 1, cancel: "back", choices: [...q64(".p64-gu [data-g]").map(b => ({ v: b.dataset.g, t: HP.AN(b.dataset.g), s: `${GN(b.dataset.g)} · ${HP.AX(b.dataset.g)}` })), BACK()] }); if (u !== "back") return u; if (!day) A_.stay = 0;
   }
 }
 async function apply() {
@@ -438,12 +448,13 @@ const ICM = { bus: "🚌", subway: "🚇", walk: "🚶", mix: "🚌", stx: "🚇
 /* 처음 와도 따라갈 수 있는 루트인지: 일정표의 이동 값을 세어 보여 준다(새 계산 없음). 숙소에서 나서고 돌아오는 이동은 들어 있지 않아 '장소 사이'라고 쓴다 */
 function easy(m) {
   const L = m.days.flatMap(d => d.legs), w = Math.max(0, ...L.filter(l => l.mode === "walk").map(l => l.min)), t = L.filter(l => l.mode === "taxi" || l.mode === "stx").length, p = L.filter(l => ["bus", "subway", "mix", "stx"].includes(l.mode)).length; if (!L.length) return "";
-  return `<p class="ez">${[w ? `🚶 ${M(`장소 사이 걷기 길어야 ${fmtMin(w)}`, `Longest walk between stops ${fmtMin(w)}`, `景点间步行最长${fmtMin(w)}`, `スポット間の徒歩は最長${fmtMin(w)}`)}` : "", p ? `🚌 ${M(`버스·지하철 ${p}번`, `${p} bus or subway ${p > 1 ? "rides" : "ride"}`, `公交·地铁${p}次`, `バス・地下鉄${p}回`)}` : "", t ? `🚕 ${M(`택시 ${t}번`, `${t} with a taxi`, `出租车${t}次`, `タクシー${t}回`)}` : ""].filter(Boolean).map(s => `<span>${E(s)}</span>`).join("")}</p>`; }
+  return `<p class="ez">${[w ? `🚶 ${M(`장소 사이 걷기 길어야 ${fmtMin(w)}`, `Longest walk between stops ${fmtMin(w)}`, `景点间步行最长${fmtMin(w)}`, `スポット間の徒歩は最長${fmtMin(w)}`)}` : "", p ? `🚌 ${M(`버스·지하철 ${p}번`, `${p} bus or subway ${p > 1 ? "rides" : "ride"}`, `公交·地铁${p}次`, `バス・地下鉄${p}回`)}` : "", t ? `🚕 ${M(`택시 ${t}번`, `${t} with a taxi`, `出租车${t}次`, `タクシー${t}回`)}` : "", HP.carbonTx(m)].filter(Boolean).map(s => `<span>${E(s)}</span>`).join("")}</p>`; }
+const dayGu = d => { const g = (CUR_TRIP[d.no - 1] || {}).gu; return g ? `${HP.AN(g)} (${GN(g)})` : d.gu; };
 function scrollHTML(m) {
   return `<div class="gs-paper"><h3>${E(m.title)}</h3><p>${E(m.dateText)}${m.who ? ` · ${E(m.who)}` : ""}</p>${easy(m)}${m.days.map(d => { let h = d.arrive ? `<li class="ar"><b>${d.arrive.icon} ${E(d.arrive.name)}</b></li>${d.arrive.leg ? `<li class="mv">${ICM[d.arrive.leg.mode] || ""} ${E(legTx(d.arrive.leg))}</li>` : ""}` : "", n = 0;
     d.stops.forEach((s, k) => { if (d.back && d.back.replace && k === d.stops.length - 1) { if (d.back.leg) h += `<li class="mv">${ICM[d.back.leg.mode] || ""} ${E(legTx(d.back.leg))}</li>`; h += `<li class="ar"><em>${E(s.t)}</em><b>${E(d.back.name)}</b></li>`; return; } h += `<li class="${s.kind}"><em>${E(s.t)}</em><b>${s.kind === "stay" ? `<i class="st">${s.label === L("귀가", "Return") ? M("귀가", "Home", "返程", "帰路") : M("숙소", "Stay", "住宿", "宿")}</i>` : `<u>${++n}</u>`}${E(s.name)}</b></li>`; const l = d.legs.find(x => x.fromIdx === k); if (l) h += `<li class="mv">${ICM[l.mode] || ""} ${E(legTx(l))}</li>`; });
     if (d.back && !d.back.replace) h += `${d.back.leg ? `<li class="mv">${ICM[d.back.leg.mode] || ""} ${E(legTx(d.back.leg))}</li>` : ""}<li class="ar"><b>${d.back.icon} ${E(d.back.name)}</b></li>`;
-    return `<section><h4>${M(`${d.no}일차`, `Day ${d.no}`, `第${d.no}天`, `${d.no}日目`)} <span>${E(d.gu)} · ${E(d.dateText)}</span></h4><ol>${h}</ol></section>`; }).join("")}<p class="nt">${M("이동 시간은 추정이에요", "Travel times are estimates", "移动时间为估算", "移動時間は目安です")}</p></div>`; }
+    return `<section><h4>${M(`${d.no}일차`, `Day ${d.no}`, `第${d.no}天`, `${d.no}日目`)} <span>${E(dayGu(d))} · ${E(d.dateText)}</span></h4><ol>${h}</ol></section>`; }).join("")}<p class="nt">${M("이동 시간은 추정이에요", "Travel times are estimates", "移动时间为估算", "移動時間は目安です")}${HP.carbonTx(m) ? `<br>${E(HP.carbonNote())}` : ""}</p></div>`; }
 async function showPlan(w, fresh) {
   const m = APP.resultModel(); if (!m) { await say(w, vo(w, "fail")); return; }
   if (fresh) { sfx("win"); emote(NPC.route, "v", 2); NPC.route.jump = .45; hud._h = ""; paintHud(); }
@@ -475,12 +486,13 @@ function navSay() {
   const w = guideId(), k = now.className, done = / done/.test(k), tr = trip(), big = now.querySelector(".lg-big")?.textContent || ""; H.style.setProperty("--gd", `url(${SPR[w]})`); H.classList.toggle("g-walk", /k-walk/.test(k));
   const x = nm(w) + (tr && tr.of ? " · " + (done && tr.q && TR.picked(tr.q) ? M("네가 고른 곳, 도착!", "The place you chose!", "你选的地方，到了！", "きみが選んだ場所、到着！") : done ? M(w === "haeri" ? `오늘 ${tr.n + 1}번째 발견이야!` : `오늘 ${tr.n + 1}번째 발견이에요!`, `Discovery no. ${tr.n + 1} today!`, `今天的第${tr.n + 1}个发现！`, `今日${tr.n + 1}つ目の発見！`) : M(`오늘의 탐험 ${tr.n}/${tr.of}`, `Today’s trail ${tr.n}/${tr.of}`, `今日探索 ${tr.n}/${tr.of}`, `今日の探検 ${tr.n}/${tr.of}`)) : "");
   const ht = `<span>${E(x)}</span><i>${tr && tr.of ? Array.from({ length: tr.of }, (_, i) => `<s class="${i < tr.n + (done ? 1 : 0) ? "ok" : i === tr.n ? "now" : ""}"></s>`).join("") : ""}</i>`;
-  let t = now.querySelector(".g-trail"); if (!t) { t = document.createElement("span"); t.className = "g-trail"; now.querySelector("div").prepend(t); } if (t._h !== ht) { t._h = ht; t.innerHTML = ht; }
+  let t = now.querySelector(".g-trail"); if (!t) { t = document.createElement("span"); t.className = "g-trail"; now.querySelector("div").prepend(t); } if (t._h !== ht) { t._h = ht; t.innerHTML = ht; } HP.sosBtn(now); HP.track();
   const key = k + big.replace(/[\d.,]+/g, "#"); if (done && sayK !== key) sfx("win"); sayK = key; }
 let so = null; const hookNav = () => { const h = $("lg72"); if (h && !so) { so = new MutationObserver(navSay); so.observe(h.querySelector(".lg-card"), { childList: true, subtree: true, characterData: true }); navSay(); } }; new MutationObserver(hookNav).observe(document.querySelector(".map-canvas-wrap"), { childList: true });
 
 /* 갈림길 · 엔딩(trail.js): 안내 카드의 단추(둘러보고 이따 · 바로 다음 곳으로 · 안내 끝내기 · 도착했어요)를 누른 그때만 끼어든다. 새 단추는 없다 */
 const TR = window.ADG_TRAIL({ A, M, L4, E, vo, ls, say, sfx, img, guide: guideId, pal: logId, me: () => me, APP, N, wait, sheet: h => { dsc.innerHTML = h; dsc.hidden = !h; dsc.scrollTop = 0; } });
+const HP = window.ADG_HELP({ M, L4, E, vo, ls, say, sfx, APP, wait, N, guide: guideId, busy: () => busy, lock: v => { busy = v; if (!v) hideDlg(); }, sheet: h => { dsc.innerHTML = h; dsc.hidden = !h; dsc.scrollTop = 0; } });
 const LIFE = window.ADG_LIFE({ A, vo, talk, sfx, emote, route, free, goTo, ls, CALM, layer: $("g-bub"), P: () => P, NPC: () => NPC, CAT: () => CAT, OBJ: () => OBJ, IN: () => IN, S: () => S, W: () => W, busy: () => busy, music: () => snd.on, fr: () => fr, in: () => ({ gulls, boats, pg, jump: x => { jumpF.t = 1; jumpF.x = x; } }) });
 let pass = false; addEventListener("click", e => {
   const b = e.target.closest && e.target.closest('[data-lg="go"],[data-lg="leave"],[data-rg="done"]'); if (!b || pass) return; if (busy || !window.ADG_LOC || !ADG_LOC.stops) return;
