@@ -70,7 +70,7 @@ $("go-intro")&&$("go-intro").addEventListener("click",()=>setTimeout(perchSoon,3
 /* ---------- 3) 가족 인원 ---------- */
 const FAM_T=new Set(["fa","o","k"]);
 let fam=(()=>{ try{ const f=JSON.parse(localStorage.getItem("adg-fam56")||"null"); if(f&&f.ad>=1) return f; }catch(e){} return {ad:2,ch:0,se:0}; })();
-fam={ad:2,ch:fam.ch?1:0,se:0};   /* v90: 인원 수 없이 '아이 동반'만 고른다 (노약자 동반은 동행에서 뺌) */
+fam={ad:2,ch:fam.ch?1:0,se:fam.se?1:0};   /* v90: 인원 수 없이 '아이 동반'만 고른다 (노약자 동반은 동행에서 뺌) */
 if(state.type==="o") state.type="fa";   /* v90: 예전에 저장된 '노약자 동반'은 가족으로 */
 if(state.type==="k"&&!fam.ch&&!fam.se) fam.ch=1;
 const famTotal=()=>fam.ad+fam.ch+fam.se;
@@ -80,11 +80,11 @@ const FAM_ROWS=[["ad","어른","Adults","19~64세","19–64","成人","大人","
                 ["ch","아이","Kids","12세 이하","12 and under","儿童","子ども","12岁以下","12歳以下",0,6],
                 ["se","어르신","Seniors","65세 이상","65+","长者","シニア","65岁以上","65歳以上",0,6]];
 function famHTML(){
-  const rows=FAM_ROWS.filter(r=>r[0]==="ch").map(([k,ko,en,sko,sen,zh,ja,szh,sja])=>`<button type="button" class="fam56-tg" data-famt="${k}" aria-pressed="${!!fam[k]}"><span class="ck" aria-hidden="true">${fam[k]?"✓":"＋"}</span><span class="nm"><b>${k==="ch"?M("아이와 함께","With kids","带孩子","子ども連れ"):M("어르신과 함께","With seniors","带长者","シニアと一緒")}</b><small>${M(sko,sen,szh,sja)}</small></span></button>`).join("");
+  const rows=FAM_ROWS.filter(r=>r[0]==="ch"||r[0]==="se").map(([k,ko,en,sko,sen,zh,ja,szh,sja])=>`<button type="button" class="fam56-tg" data-famt="${k}" aria-pressed="${!!fam[k]}"><span class="ck" aria-hidden="true">${fam[k]?"✓":"＋"}</span><span class="nm"><b>${k==="ch"?M("아이와 함께","With kids","带孩子","子ども連れ"):M("어르신과 함께","With seniors","带长者","シニアと一緒")}</b><small>${M(sko,sen,szh,sja)}</small></span></button>`).join("");
   const t=famType();
-  const note=t==="o"?M("<b>어르신</b>과 함께라 걷는 속도를 늦추고, 계단·오르막이 많은 곳과 체험 활동은 빼요.","With <b>seniors</b>: slower walking, and we skip steep places and active experiences.","有<b>长者</b>同行：放慢步行速度，避开台阶多、坡陡的地方和体验活动。","<b>シニア</b>と一緒なので、歩く速さをゆっくりにして、階段・坂の多い場所や体験は外します。")
-    :t==="k"?M("<b>아이</b>와 함께라 걷는 속도를 늦추고, 실내·체험 장소를 먼저 넣어요.","With <b>kids</b>: slower walking, and indoor and hands-on places come first.","有<b>儿童</b>同行：放慢步行速度，优先安排室内和体验场所。","<b>子ども</b>と一緒なので、歩く速さをゆっくりにして、屋内・体験スポットを先に入れます。")
-    :M("아이와 함께 가면 위에서 골라 주세요. 걷는 속도와 장소를 맞춰 줘요.","Traveling with kids? Pick above and we'll adjust the pace and places.","如有儿童同行，请在上面选择，我们会调整步行速度和地点。","子どもと一緒なら上で選んでね。歩く速さと場所を合わせます。");
+  const note=t==="o"?M("<b>어르신</b>과 함께라 걷는 속도를 늦추고, 계단·오르막이 많은 곳과 체험 활동은 빼요. 10분 넘게 걸어야 하는 구간에는 택시로 가는 단추를 보여 드려요.","With <b>seniors</b>: slower walking, no steep places or active experiences, and a taxi option wherever the walk is over 10 minutes.","有<b>长者</b>同行：放慢步行速度，避开台阶多、坡陡的地方和体验活动，步行超过10分钟的路段可以选择改坐出租车。","<b>シニア</b>と一緒なので、歩く速さをゆっくりにして、階段・坂の多い場所や体験は外し、10分以上歩く区間はタクシーも選べます。")
+    :t==="k"?M("<b>아이</b>와 함께라 걷는 속도를 늦추고, 실내·체험 장소를 먼저 넣어요. 10분 넘게 걸어야 하는 구간에는 택시로 가는 단추를 보여 드려요.","With <b>kids</b>: slower walking, indoor and hands-on places first, and a taxi option wherever the walk is over 10 minutes.","有<b>儿童</b>同行：放慢步行速度，优先安排室内和体验场所，步行超过10分钟的路段可以选择改坐出租车。","<b>子ども</b>と一緒なので、歩く速さをゆっくりにして、屋内・体験スポットを先に入れ、10分以上歩く区間はタクシーも選べます。")
+    :M("아이나 어르신과 함께 가면 위에서 골라 주세요. 걷는 속도와 장소, 이동 방법을 맞춰 줘요.","Traveling with kids or seniors? Pick above and we'll adjust the pace, places and rides.","如有儿童或长者同行，请在上面选择，我们会调整步行速度、地点和交通方式。","子どもやシニアと一緒なら上で選んでね。歩く速さ・場所・移動手段を合わせます。");
   return `<div class="fam56-h"><b>${M("누구와 함께 가요?","Who's coming along?","和谁一起去？","誰と一緒？")}</b><span>${M("해당하면 눌러 주세요","Tap any that apply","符合的请点选","当てはまれば押してね")}</span></div><div class="fam56-rows fam56-tgs">${rows}</div><p class="fam56-note">${note}</p>`;
 }
 const typeField=$("type").closest(".field");

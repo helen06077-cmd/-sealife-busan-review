@@ -63,6 +63,34 @@ with tempfile.TemporaryDirectory() as tmp:
 save(OUT / "transfer-guide.html", guide)
 
 # 3. 휴대폰 앱 → 웹
+# v110 바로잡기(tools/fix110.js, 앱 게임판과 같은 파일): 걷기 실측 · 바뀐 정류장 이름 · 확인 안 된 역 번호.
+# 이동 계산이 처음 돌기 전, 표(WALK_D · BUS_STOPS · STOP_TR · STN_NO)가 다 생긴 자리에 넣는다. 결과는 07-main.js 안에 들어간다
+s = swap(s, "\nconst BUS_CACHE={};", "\n" + (Path(__file__).resolve().parent / "fix110.js").read_text(encoding="utf8") + "\nconst BUS_CACHE={};")
+# 비워 둔 역 번호는 붙이지 않는다(안 그러면 영어 화면에 '(No. )'가 뜬다)
+s = swap(s, "return (x.length?x:a).map(v=>v[1]).join('·'); }", "return (x.length?x:a).map(v=>v[1]).filter(Boolean).join('·'); }")
+# 오시리아 안 '걷기만'도 15분 안일 때만(앱 v110과 같게). 안 그러면 국립부산과학관 → 용궁해물칼국수를 34분 걷기로 추천한다
+s = swap(s, "  if(a&&b&&window.GJ_WALK&&GJ_WALK.has(a)&&GJ_WALK.has(b)){", "  if(walk.min<=WALK_OK&&a&&b&&window.GJ_WALK&&GJ_WALK.has(a)&&GJ_WALK.has(b)){")
+# v110 택시는 손님이 고른다(tools/taxi.js, 앱 게임판과 같은 파일): 아이 · 어르신과 함께일 때 걷기가 10분 넘는 구간에
+# 일정표 '🚕 택시로 가기' 단추만 보이고, 누른 구간만 택시로 계산한다. 일정표 · 시각 · 지도 · 실시간 안내가 모두 legPickRaw를 거친다
+s = swap(s, "\nconst BUS_CACHE={};", "\n" + (Path(__file__).resolve().parent / "taxi.js").read_text(encoding="utf8") + "\nconst BUS_CACHE={};")
+s = swap(s, "  /* v90: 기장군(오시리아) 장소끼리는 걷기만 */\n", '  /* v110: 아이 · 어르신과 함께면 걷기가 10분 넘는 구간(그냥 걷기, 또는 대중교통 앞뒤로 걷는 합)에 택시를 고를 수 있게 표시만 한다(바꾸는 건 손님, tools/taxi.js) */\n  if((state.type==="o"||state.type==="k")&&!g.hr){ const tw=g.rec==="walk"?walk.min:g.rec==="subway"?tripWalk(g.sub):g.rec==="bus"?tripWalk(g.bus):g.rec==="mix"?tripWalk(g.mix):g.rec==="stx"?tripWalk(g.stx):0; if(tw>10&&g.taxi&&g.taxi.min!=null) g.easyTaxi=1; }\n  /* v90: 기장군(오시리아) 장소끼리는 걷기만 */\n')
+s = swap(s, "function legPickRaw(g,mv){\n", 'function legPickRaw(g,mv){\n  if(window.ADG_TX&&ADG_TX.on(g)) return ["taxi",g.taxi.min];   /* v110: 손님이 고른 택시 구간 */\n')
+s = swap(s, "function legInfoPt(P,b){ const B=COORDS[b];", "function legInfoPt(P,b){ const g=legInfoPt0(P,b); if(g) g._to=b; return g; }\nfunction legInfoPt0(P,b){ const B=COORDS[b];")
+s = swap(s, "function usedDetail(m,g,a,b){\n", 'function usedDetail(m,g,a,b){\n  if(m==="taxi"&&window.ADG_TX&&ADG_TX.on(g)) return ADG_TX.why(g);\n')
+s = swap(s, '    + (used!=="walk"?`<div class="leg-detail">${esc(usedDetail(used,g,a,b))}</div>`:"")\n', '    + (used!=="walk"?`<div class="leg-detail">${esc(usedDetail(used,g,a,b))}</div>`:"")\n    + (window.ADG_TX?ADG_TX.btn(g,used):"")\n')
+s = swap(s, '실내·체험 장소를 먼저 넣어요.","With <b>kids</b>: slower walking, and indoor and hands-on places come first.","有<b>儿童</b>同行：放慢步行速度，优先安排室内和体验场所。","<b>子ども</b>と一緒なので、歩く速さをゆっくりにして、屋内・体験スポットを先に入れます。")',
+         '실내·체험 장소를 먼저 넣어요. 10분 넘게 걸어야 하는 구간에는 택시로 가는 단추를 보여 드려요.","With <b>kids</b>: slower walking, indoor and hands-on places first, and a taxi option wherever the walk is over 10 minutes.","有<b>儿童</b>同行：放慢步行速度，优先安排室内和体验场所，步行超过10分钟的路段可以选择改坐出租车。","<b>子ども</b>と一緒なので、歩く速さをゆっくりにして、屋内・体験スポットを先に入れ、10分以上歩く区間はタクシーも選べます。")')
+# v110 '어르신과 함께'를 다시 보이게(앱 게임판 add_game.py와 같은 글): 동행 목록 · 저장된 인원 · 안내 글. 어르신이면 택시 단추도 나온다
+s = swap(s, 'fam={ad:2,ch:fam.ch?1:0,se:0};',
+         'fam={ad:2,ch:fam.ch?1:0,se:fam.se?1:0};')
+s = swap(s, 'const rows=FAM_ROWS.filter(r=>r[0]==="ch").map(',
+         'const rows=FAM_ROWS.filter(r=>r[0]==="ch"||r[0]==="se").map(')
+s = swap(s, '계단·오르막이 많은 곳과 체험 활동은 빼요.","With <b>seniors</b>: slower walking, and we skip steep places and active experiences.","有<b>长者</b>同行：放慢步行速度，避开台阶多、坡陡的地方和体验活动。","<b>シニア</b>と一緒なので、歩く速さをゆっくりにして、階段・坂の多い場所や体験は外します。")',
+         '계단·오르막이 많은 곳과 체험 활동은 빼요. 10분 넘게 걸어야 하는 구간에는 택시로 가는 단추를 보여 드려요.","With <b>seniors</b>: slower walking, no steep places or active experiences, and a taxi option wherever the walk is over 10 minutes.","有<b>长者</b>同行：放慢步行速度，避开台阶多、坡陡的地方和体验活动，步行超过10分钟的路段可以选择改坐出租车。","<b>シニア</b>と一緒なので、歩く速さをゆっくりにして、階段・坂の多い場所や体験は外し、10分以上歩く区間はタクシーも選べます。")')
+s = swap(s, 'M("아이와 함께 가면 위에서 골라 주세요. 걷는 속도와 장소를 맞춰 줘요."',
+         'M("아이나 어르신과 함께 가면 위에서 골라 주세요. 걷는 속도와 장소, 이동 방법을 맞춰 줘요."')
+s = swap(s, '"Traveling with kids? Pick above and we\'ll adjust the pace and places.","如有儿童同行，请在上面选择，我们会调整步行速度和地点。","子どもと一緒なら上で選んでね。歩く速さと場所を合わせます。")',
+         '"Traveling with kids or seniors? Pick above and we\'ll adjust the pace, places and rides.","如有儿童或长者同行，请在上面选择，我们会调整步行速度、地点和交通方式。","子どもやシニアと一緒なら上で選んでね。歩く速さ・場所・移動手段を合わせます。")')
 s = swap(s, '<style id="app-style">', '<style id="app-style">\n:root{--sa-top:env(safe-area-inset-top,0px);--sa-bottom:env(safe-area-inset-bottom,0px);--sa-left:env(safe-area-inset-left,0px);--sa-right:env(safe-area-inset-right,0px)}')
 for a, b in [("이 휴대폰", "이 브라우저"), ("this phone", "this browser"), ("휴대폰 설정의 앱 권한에서", "주소창의 사이트 설정에서"),
              ("in your phone's app permission settings", "in your browser's site settings")]:
