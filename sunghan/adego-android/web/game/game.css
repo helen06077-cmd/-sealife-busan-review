@@ -271,3 +271,29 @@ html.g-on:not(#z):not(#z) #hot-body :is(article,li,.hot-card){border-color:var(-
 /* 엔딩 그림 */
 #g-dlg:has(.g-end){padding-top:calc(34px + var(--sa-top,0px))}.gd-scroll:has(.g-end){width:fit-content;max-width:340px;background:#fff3d0}
 .g-end img{display:block;width:auto;max-width:100%;height:auto;max-height:max(240px,calc(100vh - 410px - var(--sa-top,0px) - var(--sa-bottom,0px)))}
+
+/* ================= 사업성 분석 5번 보완(2026-12-18, help.js) ================= */
+/* 5.1 첫 화면 두 갈래: 큰 단추(캐릭터와 모험) 밑에 작은 단추(빠른 여행 계획) */
+#g-title .g-quick{margin-top:-6px;min-width:180px;font-size:14px}
+/* 언어 다섯 개: 좁은 폰에서도 한 줄 */
+.g-lang button{min-width:0;flex:1 1 auto;padding:0 7px;font-size:12.5px}
+.g-lang{max-width:calc(100vw - 24px)}
+/* 5.3 · 5.4 실시간 안내 카드의 도움 단추(오늘의 탐험 줄 오른쪽 끝) */
+.g-trail .g-sos{flex:none;margin-left:auto;padding:3px 9px;border:0;border-radius:999px;font:700 12px/1.3 inherit;color:#fff;background:#2f8f88;box-shadow:inset 0 -2px 0 #1f6b65;cursor:pointer}
+.g-trail .g-sos:active{transform:translateY(1px);box-shadow:none}
+/* 기사님께 보여 주기: 글자를 크게 */
+.gd-scroll:has(.g-show){background:#fff}
+.g-show{padding:18px 18px 16px;text-align:center;background:#fff}
+.g-show small{display:block;font-size:13px;color:#80522a}
+.g-show b{display:block;margin:10px 0 8px;font:700 30px/1.3 "Pretendard","Noto Sans KR",sans-serif;color:#1f1208;word-break:keep-all}
+.g-show p{margin:0 0 8px;font:600 17px/1.4 "Pretendard","Noto Sans KR",sans-serif;color:#3a2113;word-break:keep-all}
+.g-show i{display:block;font-style:normal;font-size:16px;color:#2f6b9a}
+/* 늦었을 때: 원래 시각은 작게 지운 줄 */
+.gs-paper li small.was{margin-left:auto;font-size:11px;color:#a08868;text-decoration:line-through}
+.gs-paper>p.nt{font-size:11px;color:#80522a}
+/* 5.5 탐험 도감 */
+.g-dex li{align-items:center}.g-dex li em{width:22px;text-align:center}.g-dex li b{font-weight:400;color:#9c8a70}.g-dex li.ok b{font-weight:700;color:#3a2113}
+.g-dex li small{margin-left:auto;font-size:11px;color:#a08868}.g-dex li.ok small{color:#2f7a74}
+.g-badge{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.g-badge span{padding:4px 8px;font-size:12px;color:#9c8a70;background:#f3e6c4;box-shadow:0 0 0 2px #d9c08c}.g-badge span.ok{color:#fff;background:#2f8f88;box-shadow:0 0 0 2px #1f6b65}
+/* 5.2 앱의 구 고르기 단추: 동네 이름 밑에 구 이름을 작게 */
+.p64-gu .a-gun{display:block;margin-top:1px;font-size:10.5px;font-weight:400;line-height:1.2;opacity:.7}

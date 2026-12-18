@@ -16,6 +16,27 @@ window.ADG_REGION = {
     "광안리해수욕장": [4], "밀락더마켓": [8, 6], "해동용궁사": [3], "오륙도스카이워크": [3]
   },
 
+  /* ---------- 동네 이름(사업성 분석 5.2, 2026-12-18): 처음 온 사람은 '수영구'보다 '광안리'를 안다. 화면에는 이 이름과 대표 경험을 먼저 쓰고, 구 이름은 작게 붙인다 ----------
+     [이름(한 · 영 · 중 · 일), 대표 경험]. 중 · 일 지명은 station-names.json(부산교통공사 다국어 노선도)과 같은 한자를 쓴다 */
+  areas: {
+    "중구": [["남포·자갈치", "Nampo · Jagalchi", "南浦·札嘎其", "南浦・チャガルチ"], ["시장과 부산의 역사", "Markets and old Busan", "市场与釜山历史", "市場と釜山の歴史"]],
+    "서구": [["송도·암남", "Songdo · Amnam", "松岛·岩南", "松島・岩南"], ["케이블카와 바다", "Cable car and the sea", "缆车与大海", "ケーブルカーと海"]],
+    "동구": [["부산역·초량", "Busan Station · Choryang", "釜山站·草梁", "釜山駅・草梁"], ["언덕 골목과 옛이야기", "Hillside alleys and old stories", "山坡小巷与老故事", "坂の路地と昔話"]],
+    "영도구": [["영도·태종대", "Yeongdo · Taejongdae", "影岛·太宗台", "影島・太宗台"], ["바다 절벽과 해안 마을", "Sea cliffs and a seaside village", "海边悬崖与海岸村", "海の断崖と海辺の村"]],
+    "부산진구": [["서면·전포", "Seomyeon · Jeonpo", "西面·田浦", "西面・田浦"], ["카페와 쇼핑", "Cafés and shopping", "咖啡馆与购物", "カフェとショッピング"]],
+    "동래구": [["동래·온천장", "Dongnae · Oncheonjang", "东莱·温泉场", "東莱・温泉場"], ["온천과 옛 읍성", "Hot springs and an old fortress", "温泉与古邑城", "温泉と昔の城郭"]],
+    "남구": [["오륙도·대연", "Oryukdo · Daeyeon", "五六岛·大渊", "五六島・大淵"], ["해안 산책로와 기념공원", "Coastal trail and memorial park", "海岸步道与纪念公园", "海岸遊歩道と記念公園"]],
+    "북구": [["화명·구포", "Hwamyeong · Gupo", "华明·龟浦", "華明・亀浦"], ["강변 공원과 시장", "Riverside parks and a market", "江边公园与市场", "川辺の公園と市場"]],
+    "해운대구": [["해운대·청사포", "Haeundae · Cheongsapo", "海云台·青沙浦", "海雲台・青沙浦"], ["해변과 해안열차", "Beach and coastal train", "海滩与海岸列车", "ビーチと海岸列車"]],
+    "사하구": [["감천·다대포", "Gamcheon · Dadaepo", "甘川·多大浦", "甘川・多大浦"], ["알록달록 마을과 노을", "Colorful village and sunsets", "彩色村落与晚霞", "カラフルな村と夕焼け"]],
+    "금정구": [["범어사·부산대", "Beomeosa · Busan Nat’l Univ.", "梵鱼寺·釜山大学", "梵魚寺・釜山大学"], ["산사와 대학가", "Mountain temple and campus town", "山寺与大学街", "山寺と学生街"]],
+    "강서구": [["대저·명지", "Daejeo · Myeongji", "大渚·鸣旨", "大渚・鳴旨"], ["꽃길과 강변 자연", "Flower fields and riverside nature", "花海与江边自然", "花畑と川辺の自然"]],
+    "연제구": [["연산·온천천", "Yeonsan · Oncheoncheon", "莲山·温泉川", "蓮山・温泉川"], ["벚꽃길과 동네 산책", "Cherry-blossom walks", "樱花路与街区漫步", "桜並木と街歩き"]],
+    "수영구": [["광안리·민락", "Gwangalli · Millak", "广安里·民乐", "広安里・民楽"], ["바다와 야경", "The sea and night views", "大海与夜景", "海と夜景"]],
+    "사상구": [["사상·삼락", "Sasang · Samnak", "沙上·三乐", "沙上・三楽"], ["강변 생태공원과 자전거", "Riverside eco park and cycling", "江边生态公园与骑行", "川辺のエコパークとサイクリング"]],
+    "기장군": [["기장·오시리아", "Gijang · Osiria", "机张·奥西利亚", "機張・オシリア"], ["바다 사찰과 테마파크", "Seaside temple and theme parks", "海边寺庙与主题乐园", "海辺の寺とテーマパーク"]]
+  },
+
   /* 숙소가 많이 모인 동네. 고른 동네가 1일차가 되고, 앱은 날마다 그 동네에서 나서고 돌아오는 시간을 잰다 */
   stays: ["부산진구", "해운대구", "수영구", "중구", "동구"],
 
@@ -45,7 +66,12 @@ window.ADG_REGION = {
 
   /* 추천에 반영하기: 앱 자료(ATTR · META)가 다 읽힌 바로 뒤, 첫 일정을 짜기 전에 한 번 부른다 */
   apply() { for (const n in this.icons) { const a = ATTR[n], m = META[n], [s, o, k] = this.icons[n]; if (!a || !m) continue; delete a.look; a.icon = s; if (o) m.ord = o; if (k) a.dusk = 1; } },
+  /* 동네 이름 · 대표 경험(현재 언어). 앱의 구 고르기 단추와 게임 대화가 같이 쓴다. 표에 없으면 구 이름 */
+  area(g) { const a = this.areas[g], i = { ko: 0, en: 1, zh: 2, ja: 3 }[state.lang] ?? 1; return a ? a[0][i] : GN(g); },
+  /* 좁은 칸(앱의 구 고르기 단추)에는 앞 이름 하나만: 광안리 · 해운대 */
+  areaShort(g) { return String(this.area(g)).split(/\s*[·・]\s*/)[0]; },
+  areaX(g) { const a = this.areas[g], i = { ko: 0, en: 1, zh: 2, ja: 3 }[state.lang] ?? 1; return a ? a[1][i] : ""; },
   /* 점검: 이 파일에 적은 장소 · 동네가 앱 자료에 없으면 알려 준다. 빈 목록이면 정상 */
-  check() { const L = [], p = n => { if (!ATTR[n] || !META[n] || !COORDS[n]) L.push(n); }; Object.keys(this.icons).forEach(p); Object.values(this.vibe).forEach(s => s.split("|").forEach(p)); this.stays.forEach(g => { if (!GUS.includes(g)) L.push(g); }); return L; }
+  check() { const L = [], p = n => { if (!ATTR[n] || !META[n] || !COORDS[n]) L.push(n); }; Object.keys(this.icons).forEach(p); Object.values(this.vibe).forEach(s => s.split("|").forEach(p)); this.stays.forEach(g => { if (!GUS.includes(g)) L.push(g); }); GUS.forEach(g => { if (!this.areas[g]) L.push("동네 이름 없음: " + g); }); return L; }
 };
 ADG_REGION.apply();

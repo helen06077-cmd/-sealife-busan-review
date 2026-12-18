@@ -39,7 +39,9 @@ HOOKS = [
     ('  function xgRouteBtns(){\n', '  function xgRouteBtns(){ return;\n'),
     # 갈림길(trail.js): 장소 하나를 바꿔도 다녀온 순서를 잃지 않게 하고, 지금 몇 번째인지 알려 준다
     ("if(s&&s.sig===sig&&Number.isInteger(s.done)) routeDone=Math.min(Math.max(s.done,0),routeStops.length);}catch{}", "if(s&&s.sig===sig&&Number.isInteger(s.done)) routeDone=Math.min(Math.max(s.done,0),routeStops.length);}catch{}\n      if(window.ADG_KEEP!=null){ routeDone=Math.min(window.ADG_KEEP,routeStops.length); window.ADG_KEEP=null; saveRoute(); }"),
-    ("window.ADG_LOC={navOn:", "window.ADG_LOC={stops:()=>routeStops,done:()=>routeDone,navOn:"),
+    ("window.ADG_LOC={navOn:", "window.ADG_LOC={stops:()=>routeStops,done:()=>routeDone,again:()=>{ if(liveMe()&&NV) reroute(); else { if(NV) stopNav(true); quickNav(); } },navOn:"),
+    # 사업성 분석 5.2(2026-12-18): 앱의 구 고르기 단추도 동네 이름(좁아서 '광안리'처럼 앞 이름 하나)을 먼저, 구 이름은 작게(region.js의 areas)
+    ('<span class="nm">${E(GN(g))}</span>', '<span class="nm">${E(ADG_REGION.areaShort(g))}</span><small class="a-gun">${E(GN(g))}</small>'),
     # 인터넷에서 받던 글꼴 표(galmuri.css)가 올 때까지 뒤 화면 전체가 멈췄다 → 기다리지 않게 한다(2026-12-17)
     ('<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css">', '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css" media="print" onload="this.media=\'all\'">'),
     # 게임 층이 쓰는 손잡이
@@ -178,7 +180,7 @@ def add(s):
                    for f, w in (("Galmuri11.woff2", 400), ("Galmuri11-Bold.woff2", 700)))
     ars = json.dumps(json.loads((ROOT / "web/numbers.json").read_text(encoding="utf8"))["ars"])   # 정류장 번호(기준 파일보다 새것)
     # 도트 글꼴: Galmuri 2.40.3 (SIL OFL 1.1, web/game/Galmuri-LICENSE.txt)
-    tail = f'{MARK}\n<style id="game-style">\n{font}{(GAME / "game.css").read_text(encoding="utf8")}</style>\n<script id="game-map">\n{js("track.js")}{js("map.js")}Object.assign(BUS_ARS,{ars});</script>\n<script id="game-music">\n{js("music.js")}</script>\n<script id="game-trail">\n{js("voice.js")}{js("trail.js")}{js("life.js")}</script>\n<script id="game-js">\n{js("game.js")}</script>\n'
+    tail = f'{MARK}\n<style id="game-style">\n{font}{(GAME / "game.css").read_text(encoding="utf8")}</style>\n<script id="game-map">\n{js("track.js")}{js("map.js")}Object.assign(BUS_ARS,{ars});</script>\n<script id="game-music">\n{js("music.js")}</script>\n<script id="game-trail">\nwindow.ADG_HANT_TAB={(GAME / "hant.json").read_text(encoding="utf8")};\n{js("help.js")}{js("voice.js")}{js("trail.js")}{js("life.js")}</script>\n<script id="game-js">\n{js("game.js")}</script>\n'
     i = s.rindex("</body>")
     s = s[:i] + tail + s[i:]
     if s[:300].count("<head>") != 1:
