@@ -58,12 +58,18 @@ HOOKS = [
     ('fam={ad:2,ch:fam.ch?1:0,se:0};', 'fam={ad:2,ch:fam.ch?1:0,se:fam.se?1:0};'),
     ('const rows=FAM_ROWS.filter(r=>r[0]==="ch").map(', 'const rows=FAM_ROWS.filter(r=>r[0]==="ch"||r[0]==="se").map('),
     ('계단·오르막이 많은 곳과 체험 활동은 빼요.","With <b>seniors</b>: slower walking, and we skip steep places and active experiences.","有<b>长者</b>同行：放慢步行速度，避开台阶多、坡陡的地方和体验活动。","<b>シニア</b>と一緒なので、歩く速さをゆっくりにして、階段・坂の多い場所や体験は外します。")',
-     '계단·오르막이 많은 곳과 체험 활동은 빼요. 10분 넘게 걸어야 하는 구간은 택시로 잡아요.","With <b>seniors</b>: slower walking, no steep places or active experiences, and a taxi wherever the walk is over 10 minutes.","有<b>长者</b>同行：放慢步行速度，避开台阶多、坡陡的地方和体验活动，步行超过10分钟的路段改坐出租车。","<b>シニア</b>と一緒なので、歩く速さをゆっくりにして、階段・坂の多い場所や体験は外し、10分以上歩く区間はタクシーにします。")'),
+     '계단·오르막이 많은 곳과 체험 활동은 빼요. 10분 넘게 걸어야 하는 구간에는 택시로 가는 단추를 보여 드려요.","With <b>seniors</b>: slower walking, no steep places or active experiences, and a taxi option wherever the walk is over 10 minutes.","有<b>长者</b>同行：放慢步行速度，避开台阶多、坡陡的地方和体验活动，步行超过10分钟的路段可以选择改坐出租车。","<b>シニア</b>と一緒なので、歩く速さをゆっくりにして、階段・坂の多い場所や体験は外し、10分以上歩く区間はタクシーも選べます。")'),
     ('실내·체험 장소를 먼저 넣어요.","With <b>kids</b>: slower walking, and indoor and hands-on places come first.","有<b>儿童</b>同行：放慢步行速度，优先安排室内和体验场所。","<b>子ども</b>と一緒なので、歩く速さをゆっくりにして、屋内・体験スポットを先に入れます。")',
-     '실내·체험 장소를 먼저 넣어요. 10분 넘게 걸어야 하는 구간은 택시로 잡아요.","With <b>kids</b>: slower walking, indoor and hands-on places first, and a taxi wherever the walk is over 10 minutes.","有<b>儿童</b>同行：放慢步行速度，优先安排室内和体验场所，步行超过10分钟的路段改坐出租车。","<b>子ども</b>と一緒なので、歩く速さをゆっくりにして、屋内・体験スポットを先に入れ、10分以上歩く区間はタクシーにします。")'),
+     '실내·체험 장소를 먼저 넣어요. 10분 넘게 걸어야 하는 구간에는 택시로 가는 단추를 보여 드려요.","With <b>kids</b>: slower walking, indoor and hands-on places first, and a taxi option wherever the walk is over 10 minutes.","有<b>儿童</b>同行：放慢步行速度，优先安排室内和体验场所，步行超过10分钟的路段可以选择改坐出租车。","<b>子ども</b>と一緒なので、歩く速さをゆっくりにして、屋内・体験スポットを先に入れ、10分以上歩く区間はタクシーも選べます。")'),
     ('M("아이와 함께 가면 위에서 골라 주세요. 걷는 속도와 장소를 맞춰 줘요."', 'M("아이나 어르신과 함께 가면 위에서 골라 주세요. 걷는 속도와 장소, 이동 방법을 맞춰 줘요."'),
     ('"Traveling with kids? Pick above and we\'ll adjust the pace and places.","如有儿童同行，请在上面选择，我们会调整步行速度和地点。","子どもと一緒なら上で選んでね。歩く速さと場所を合わせます。")', '"Traveling with kids or seniors? Pick above and we\'ll adjust the pace, places and rides.","如有儿童或长者同行，请在上面选择，我们会调整步行速度、地点和交通方式。","子どもやシニアと一緒なら上で選んでね。歩く速さ・場所・移動手段を合わせます。")'),
-    ('  /* v90: 기장군(오시리아) 장소끼리는 걷기만 */\n', '  /* v110: 어르신 · 아이와 함께면 걷기가 10분 넘는 구간(그냥 걷기, 또는 대중교통 앞뒤로 걷는 합)은 택시 */\n  if((state.type==="o"||state.type==="k")&&!g.hr){ const tw=g.rec==="walk"?walk.min:g.rec==="subway"?tripWalk(g.sub):g.rec==="bus"?tripWalk(g.bus):g.rec==="mix"?tripWalk(g.mix):g.rec==="stx"?tripWalk(g.stx):0; if(tw>10){ g.rec="taxi"; g.easyTaxi=1; } }\n  /* v90: 기장군(오시리아) 장소끼리는 걷기만 */\n'),
+    ('  /* v90: 기장군(오시리아) 장소끼리는 걷기만 */\n', '  /* v110: 어르신 · 아이와 함께면 걷기가 10분 넘는 구간(그냥 걷기, 또는 대중교통 앞뒤로 걷는 합)에 택시를 고를 수 있게 표시만 한다(바꾸는 건 손님, web/game/taxi.js) */\n  if((state.type==="o"||state.type==="k")&&!g.hr){ const tw=g.rec==="walk"?walk.min:g.rec==="subway"?tripWalk(g.sub):g.rec==="bus"?tripWalk(g.bus):g.rec==="mix"?tripWalk(g.mix):g.rec==="stx"?tripWalk(g.stx):0; if(tw>10&&g.taxi&&g.taxi.min!=null) g.easyTaxi=1; }\n  /* v90: 기장군(오시리아) 장소끼리는 걷기만 */\n'),
+    # v110: 손님이 🚕로 고른 구간만 택시(web/game/taxi.js의 ADG_TX). 일정표 · 시각 · 지도 · 실시간 안내가 모두 legPickRaw를 거친다
+    ('function legPickRaw(g,mv){\n', 'function legPickRaw(g,mv){\n  if(window.ADG_TX&&ADG_TX.on(g)) return ["taxi",g.taxi.min];   /* v110: 손님이 고른 택시 구간 */\n'),
+    ('function legInfoPt(P,b){ const B=COORDS[b]; if(!P||!B||!P.every(Number.isFinite)) return null; const r=ROAD_LIVE[\'@\'+P[0].toFixed(5)+\',\'+P[1].toFixed(5)+\'\\t\'+b+\'|f\']; return legCore(P,B,null,b,r&&r.d); }',
+     'function legInfoPt(P,b){ const B=COORDS[b]; if(!P||!B||!P.every(Number.isFinite)) return null; const r=ROAD_LIVE[\'@\'+P[0].toFixed(5)+\',\'+P[1].toFixed(5)+\'\\t\'+b+\'|f\']; const g=legCore(P,B,null,b,r&&r.d); if(g) g._to=b; return g; }'),
+    ('function usedDetail(m,g,a,b){\n', 'function usedDetail(m,g,a,b){\n  if(m==="taxi"&&window.ADG_TX&&ADG_TX.on(g)) return ADG_TX.why(g);\n'),
+    ('    + (used!=="walk"?`<div class="leg-detail">${esc(usedDetail(used,g,a,b))}</div>`:"")\n', '    + (used!=="walk"?`<div class="leg-detail">${esc(usedDetail(used,g,a,b))}</div>`:"")\n    + (window.ADG_TX?ADG_TX.btn(g,used):"")\n'),
     # 영 · 중 · 일 화면은 장소 · 길찾기 링크를 구글 지도로 먼저(카카오맵은 한국어 화면). 피칭 질문: 외국인은 카카오맵을 깔아야 하나
     ('const placeURL = n => KIDS[n] ?', 'const placeURL = n => state.lang!=="ko"&&COORDS[n] ? `https://www.google.com/maps/search/?api=1&query=${COORDS[n][0]},${COORDS[n][1]}` : KIDS[n] ?'),
     ('  links.push([`https://www.google.com/maps/dir/?api=1&origin=${E(gq(a))}&destination=${E(gq(b))}&travelmode=transit`, L("구글 지도","Google Maps")]);\n  return links;', '  links.push([`https://www.google.com/maps/dir/?api=1&origin=${E(gq(a))}&destination=${E(gq(b))}&travelmode=transit`, L("구글 지도","Google Maps")]);\n  if(state.lang!=="ko") links.unshift(links.pop());   /* v110: 영 · 중 · 일 화면은 구글 지도를 맨 앞에 */\n  return links;'),
@@ -193,7 +199,7 @@ def add(s):
     at = "\nconst BUS_CACHE={};"
     if s.count(at) != 1:
         sys.exit("[멈춤] 버스 표를 넣을 자리를 찾지 못했다")
-    s = s.replace(at, "\n" + (GAME / "bus.js").read_text(encoding="utf8") + "\n" + (GAME / "fix110.js").read_text(encoding="utf8") + at)   # v110: 걷는 거리 · 바뀐 정류장 이름 · 확인 안 된 역 번호
+    s = s.replace(at, "\n" + (GAME / "bus.js").read_text(encoding="utf8") + "\n" + (GAME / "fix110.js").read_text(encoding="utf8") + "\n" + (GAME / "taxi.js").read_text(encoding="utf8") + at)   # v110: 걷는 거리 · 바뀐 정류장 이름 · 확인 안 된 역 번호
     # 감천 정류장은 이제 '감정초등학교'가 아니라 '감천문화마을.부산교육역사관'으로 나온다(설명 글은 두 곳에 똑같이 들어 있다)
     for old, new in (("사하구1-1을 타고 감정초등학교에서 내려", "사하구1-1을 타고 감천문화마을.부산교육역사관에서 내려"),
                      ("Saha-gu 1-1 to Gamjeong Elementary School", "Saha-gu 1-1 to Gamcheon Culture Village / Busan Education History Museum"),
