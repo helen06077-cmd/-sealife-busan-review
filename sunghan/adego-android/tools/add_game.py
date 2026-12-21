@@ -37,6 +37,8 @@ HOOKS = [
     ('    if(pass && PASS[name]) score += ', '    if(a.icon) score += a.icon;\n    if(pass && PASS[name]) score += '),
     ('const cand=spots.filter(s=>s!==night && ', 'const cand=spots.filter(s=>s!==night && !s.a.dusk && '),
     ('if(s.a.manual) warn.push(', 'if(s.a.icon); else if(s.a.manual) warn.push('),
+    # v111(2026-12-21 덮어씀): 구 직접 고르기 단추 순서 — 서면·전포 같은 큰 동네 먼저(조원 요청): 서면 → 광안리 → 해운대 → 남포 → 영도 → 오륙도 → 송도 → 동래, 나머지는 원래 순서
+    ('const gusFor=()=>[...TOP8,...GUS.filter(g=>!TOP8.includes(g))];', 'const MAJOR_GU=["부산진구","해운대구","수영구","중구","영도구","남구","서구","동래구"];\nconst gusFor=()=>[...MAJOR_GU,...GUS.filter(g=>!MAJOR_GU.includes(g))];'),
     # 하단 탭 맨 앞에 '방'
     ('const TABS=[["route","🗺️"', 'const TABS=[["home","🏠",()=>M("방","Room","房间","部屋")],["route","🗺️"'),
     ('function go(t){\n', 'function go(t){\n  if(t==="home"){ if(dlg.open) closeLog(()=>window.ADG_GAME.home()); else window.ADG_GAME.home(); return; }\n'),
