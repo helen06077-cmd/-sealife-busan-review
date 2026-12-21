@@ -327,3 +327,167 @@ html.g-on:not(#z):not(#z) #hot-body :is(article,li,.hot-card){border-color:var(-
 #g-title .g-go .big{background:linear-gradient(#7fdcd3 0 3px,#3fb8af 3px calc(100% - 5px),#2a8c85 calc(100% - 5px));text-shadow:0 2px 0 #1d5e59;color:#fffdf2}
 #g-title .g-go .g-quick{background:linear-gradient(#ffc56a 0 3px,#f0a03a 3px calc(100% - 5px),#c27418 calc(100% - 5px));text-shadow:0 2px 0 #7a420c;color:#fffdf2}
 #g-title .g-go .g-sub{opacity:.92}
+
+/* ===== v111 계절 · 날씨 · 공휴일 테마(theme.js) ===== */
+#g-ban{max-width:calc(100% - 28px)}
+#g-ban .g-thn{white-space:normal;max-width:250px;margin-top:6px;padding-top:6px;border-top:2px dotted #c98248;line-height:1.45;color:#2f5f55}
+/* 앱 화면은 하단 탭 위 장식 줄과 고른 탭 색만 바뀐다(길 안내를 가리지 않게) */
+html.g-on .a-tabs::before{content:"";position:absolute;left:10px;right:10px;top:-9px;height:10px;pointer-events:none;display:none;
+  background-image:radial-gradient(circle at 5px 6px,var(--t1) 2.5px,transparent 3px),radial-gradient(circle at 17px 7px,var(--t2) 2.5px,transparent 3px),radial-gradient(circle at 29px 6px,var(--t3) 2.5px,transparent 3px),linear-gradient(#5b4334,#5b4334);
+  background-size:36px 10px,36px 10px,36px 10px,100% 1px;background-position:0 0,0 0,0 0,0 2px;background-repeat:repeat-x,repeat-x,repeat-x,no-repeat}
+html.g-on[data-th] .a-tabs::before{display:block}
+html.g-on[data-th=spring]{--t1:#ffc0d0;--t2:#fff0f4;--t3:#ff9ab0}
+html.g-on[data-th=summer]{--t1:#58c0b6;--t2:#ffdf6b;--t3:#8ed3e6}
+html.g-on[data-th=autumn]{--t1:#e2803a;--t2:#c9502e;--t3:#f2b040}
+html.g-on[data-th=winter]{--t1:#ffffff;--t2:#bfe8f0;--t3:#ffffff}
+html.g-on[data-thw=rain]{--t1:#8ed3e6;--t2:#bfe8f0;--t3:#58b4d1}
+html.g-on[data-thw=snow]{--t1:#ffffff;--t2:#dff3ff;--t3:#ffffff}
+html.g-on[data-th=xmas]{--t1:#e2475a;--t2:#4fbf6a;--t3:#ffdf6b;--ta:#ffd9cf}
+html.g-on[data-th=newyear]{--t1:#ffdf6b;--t2:#fff3b0;--t3:#ffc0d8;--ta:#fff0b8}
+html.g-on[data-th=seol],html.g-on[data-th=chu]{--t1:#d8323e;--t2:#3f63c8;--t3:#ffdf6b;--ta:#ffe1ea}
+html.g-on[data-th=buddha]{--t1:#ff9ab0;--t2:#ffdf6b;--t3:#8fd06a;--ta:#ffe9b8}
+html.g-on[data-th=kids]{--t1:#e2475a;--t2:#4fa8d0;--t3:#ffdf6b;--ta:#cfe8ff}
+html.g-on[data-th=samil],html.g-on[data-th=liber],html.g-on[data-th=gaech],html.g-on[data-th=hangul]{--t1:#d8323e;--t2:#fffaf0;--t3:#2f5fb8;--ta:#e3ebff}
+html.g-on[data-th=memorial] .a-tabs::before{display:none}
+html.g-on[data-th] .a-tabs button[aria-current]{background:var(--ta,#c5e59a)}
+/* v111 '⚡ 바로 코스 받기': 코스 카드 3장(옆으로 넘기기) → 이 코스로 출발 */
+#g-qk{position:fixed;inset:0;z-index:2147483600;display:flex;align-items:flex-end;justify-content:center;background:rgba(28,15,8,.55);font-family:var(--gf);color:#4a2612;-webkit-font-smoothing:none;user-select:none;-webkit-user-select:none}
+#g-qk[hidden]{display:none}
+#g-qk .qk-box{width:100%;max-width:440px;box-sizing:border-box;padding:14px 0 calc(14px + var(--sa-bottom,0px));background:#fdeecb;box-shadow:0 0 0 2px #5d3013,0 -5px 0 0 #c98248,0 -7px 0 0 #3a2113;animation:qkUp .28s ease-out}
+@keyframes qkUp{from{transform:translateY(40px);opacity:0}}
+#g-qk header{display:flex!important;flex-direction:row!important;gap:10px;align-items:center;padding:0 16px;margin:0;position:static;background:none;border:0;box-shadow:none;height:auto}#g-qk header>div{flex:1;min-width:0}
+#g-qk header canvas{width:56px;height:56px;image-rendering:pixelated;flex:none;background:#bfe2d4;box-shadow:0 0 0 2px #5d3013}
+#g-qk header b{font-size:14px}#g-qk header p{margin:4px 0 0;font-size:13px;line-height:1.45}
+#g-qk .qk-ctx{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px 2px}
+#g-qk .qk-ctx span{font-size:12px;padding:3px 8px;background:#fff8e6;box-shadow:inset 0 0 0 2px #c98248}
+#g-qk .qk-row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 16px 6px;scrollbar-width:none}
+#g-qk .qk-row::-webkit-scrollbar{display:none}
+#g-qk .qk-card{position:relative;flex:0 0 82%;scroll-snap-align:center;box-sizing:border-box;padding:14px 14px 12px;background:#fffaf0;box-shadow:inset 0 0 0 2px #5d3013,inset 0 -5px 0 #f0dcb4;display:flex;flex-direction:column;min-height:300px}
+#g-qk .qk-card em{position:absolute;right:10px;top:8px;font-style:normal;font-size:22px;color:#e9cfa0}
+#g-qk .qk-card h3{margin:0 26px 0 0;font-size:16px;line-height:1.35}
+#g-qk .qk-area{margin:4px 0 0;font-size:12px;color:#8f5228}
+#g-qk .qk-tag{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 0}
+#g-qk .qk-tag span{font-size:11.5px;padding:2px 6px;background:#dff3ec;color:#1f5f55}
+#g-qk .qk-card ol{list-style:none;margin:10px 0 0;padding:0;flex:1}
+#g-qk .qk-card li{display:flex;gap:6px;align-items:baseline;font-size:13px;line-height:1.35;padding:5px 0;border-bottom:2px dotted #ecd9b4}
+#g-qk .qk-card li i{font-style:normal;flex:none}
+#g-qk .qk-card .ez{display:flex;flex-wrap:wrap;gap:4px 10px;margin:8px 0 0;font-size:11.5px;color:#6b4a35}
+#g-qk .qk-go{margin-top:12px;min-height:48px;border:0;font:700 15px var(--gf);color:#fff;background:#3FB8AF;box-shadow:inset 0 0 0 2px #1f6f68,inset 0 -5px 0 #2f8f88;cursor:pointer}
+#g-qk .qk-go:active{transform:translateY(2px)}
+#g-qk .qk-go:disabled{opacity:.6}
+#g-qk .qk-card.sk{gap:10px;justify-content:flex-start}
+#g-qk .qk-card.sk i{display:block;height:14px;background:#f0dcb4;animation:qkSk 1s ease-in-out infinite alternate}
+#g-qk .qk-card.sk i:nth-child(1){width:70%;height:18px}#g-qk .qk-card.sk i:nth-child(2){width:45%}#g-qk .qk-card.sk i:nth-child(3){width:85%;height:120px}
+@keyframes qkSk{to{opacity:.45}}
+#g-qk .qk-none{margin:20px 16px;font-size:13px}
+#g-qk .qk-dots{display:flex;justify-content:center;gap:6px;padding:4px 0}
+#g-qk .qk-dots s{width:7px;height:7px;background:#e0c08a}#g-qk .qk-dots s.on{background:#5d3013}
+#g-qk footer{display:flex;gap:8px;padding:8px 16px 0}
+#g-qk footer button{flex:1;min-height:42px;border:0;font:700 13px var(--gf);color:#4a2612;background:#f6dca6;box-shadow:inset 0 0 0 2px #8f5228,inset 0 -4px 0 #dba85c;cursor:pointer}
+#g-qk footer button.sub{flex:0 0 auto;padding:0 16px;background:#efe3c8}
+@media (prefers-reduced-motion:reduce){#g-qk .qk-box,#g-qk .qk-card.sk i{animation:none}}
+
+/* v111 점검: 낮은 화면(360×640 등)에서 동네 고르기처럼 고를 것이 많으면 '이전 질문'이 잘리지 않게 단추를 조금 낮춘다 */
+@media (max-height:720px){.gd-ch{gap:6px}.gd-ch>button{min-height:38px;padding:5px 10px}.gd-ch>button small{margin-top:1px}.gd-box{max-height:min(70vh,520px)}}
+/* v111 쓰기 쉬움: 길에서 한 손으로 봐도 읽히게 작은 설명 글씨를 키우고, 일본어 · 중국어 굵은 글씨의 넓은 글자 사이를 좁힌다 */
+.g-sign small,.gd-ch>button small,#g-title .g-btn .g-sub,.g-tag{font-size:12px}
+#g-qk .qk-tag span,#g-qk .qk-card .ez,#g-qk .qk-area,#g-qk .qk-ctx span{font-size:12.5px}
+:is(:lang(ja),:lang(zh)) :is(#g,#g-dlg,#g-qk,#g-title) :is(button,h3,b){letter-spacing:-.12em}
+#g-qk .qk-ctx .qk-from{font:inherit;font-size:12.5px;padding:3px 8px;border:0;color:#4a2612;background:#fff8e6;box-shadow:inset 0 0 0 2px #3FB8AF;cursor:pointer}
+#g-qk .qk-ctx .qk-from u{margin-left:4px;text-decoration:none;color:#fff;background:#2f8f88;padding:1px 5px}
+#g-qk .qk-row.qk-fl{display:grid;grid-template-columns:1fr 1fr;gap:8px;overflow:visible;padding:4px 16px 8px;scroll-snap-type:none}
+#g-qk .qk-fl p{grid-column:1/-1;margin:0 0 2px;font-size:14px;font-weight:700}
+#g-qk .qk-fl button{min-height:46px;padding:6px 10px;border:0;text-align:left;font:inherit;font-size:14px;color:#4a2612;background:#f3d08e;box-shadow:inset 0 0 0 2px #b5713a,inset 0 -4px 0 #dba85c;cursor:pointer}
+#g-qk .qk-fl button[data-from="gps"]{grid-column:1/-1;background:#d8f1ee;box-shadow:inset 0 0 0 2px #3FB8AF,inset 0 -4px 0 #9fd8d2}
+/* 낮은 화면: 시트가 화면보다 길어 위(누가 말하는지)가 잘리지 않게 높이를 화면 안으로, 넘치면 시트 안에서 스크롤 */
+#g-qk .qk-box{max-height:calc(100dvh - 8px - var(--sa-top,0px));overflow-y:auto;scrollbar-width:none}
+@media (max-height:720px){#g-qk .qk-box{padding-top:10px}#g-qk .qk-card{min-height:0;padding:10px 12px}#g-qk .qk-row{padding-top:8px}#g-qk .qk-card ol{margin-top:6px}#g-qk .qk-card li{padding:3px 0}#g-qk header canvas{width:32px;height:32px}}
+/* v111 지도: 낮은 화면에서는 지도 칸이 짧아 '내 위치 찾기' · '실시간 안내' 두 단추가 핀(해운대 · 수영 쪽)을 많이 가렸다 → 단추를 낮고 좁게 */
+@media (max-height:720px){html.g-on #map-view :is(#locate-me,#nav-quick){height:36px!important;min-height:36px!important;padding:0 11px!important;font-size:13px!important}html.g-on #map-view #nav-quick{margin-top:-6px}}
+/* v111 경로 · 누구랑: '가족'을 고르면 아래 '누구와 함께 가요?' 칸이 열리며 네 카드가 20px로 눌려 그림 · 설명이 밖으로 삐져나왔다 → 그때는 카드를 한 줄짜리(그림 왼쪽 · 글 오른쪽)로 줄인다 */
+html.g-on #route-view[data-st="1"] .p64-card:has(.p64-who [data-w="fa"][aria-pressed="true"]) > .p64-who{flex:none!important;grid-template-rows:none!important;grid-auto-rows:auto!important}
+html.g-on #route-view[data-st="1"] .p64-card:has(.p64-who [data-w="fa"][aria-pressed="true"]) > .p64-who > button{display:grid!important;grid-template-columns:34px 1fr;grid-template-rows:auto auto;column-gap:6px;align-items:center;justify-items:start;align-content:center;text-align:left;min-height:56px!important;height:auto!important;padding:7px 10px!important}
+html.g-on #route-view[data-st="1"] .p64-card:has(.p64-who [data-w="fa"][aria-pressed="true"]) > .p64-who > button .em{grid-row:1/3;font-size:26px!important;line-height:1;margin:0!important}
+html.g-on #route-view[data-st="1"] .p64-card:has(.p64-who [data-w="fa"][aria-pressed="true"]) > .p64-who > button small{grid-column:2;margin:0!important;font-size:11.5px!important;line-height:1.3}
+/* 일정표 아래 '이동 시간은 추정이에요': 나무 바탕 위 옅은 갈색이라 거의 안 보였다 */
+html.g-on .a-res-note{color:#fff6dc!important;text-shadow:0 1px 0 #5d3013}
+html.g-on #route-view[data-st="1"] .p64-card:has(.p64-who [data-w="fa"][aria-pressed="true"]) > .p64-who > button small{text-align:left}
+/* 낮은 화면: 큰 카드 네 장 안에서 설명 글('Kids welcome' 등)이 카드 아래로 넘쳤다 → 그림을 조금 줄인다 */
+@media (max-height:720px){html.g-on #route-view[data-st="1"] .p64-who button .em{font-size:34px!important}html.g-on #route-view[data-st="1"] .p64-who button{padding:6px 4px!important;gap:2px!important}}
+/* '이날 자세히 보기' 등으로 화면이 옮겨 갈 때 제목이 위 상태 표시줄 밑에 숨지 않게 */
+html.g-on{scroll-padding-top:calc(var(--sa-top,0px) + 8px)}
+/* v111 뜨는 곳: 동네별로 묶으면 번호가 2 · 5 · 6 …으로 건너뛰어 '왜 2부터?' 싶었다 → 부산 전체 순위라는 걸 보이게 '#2' / '2위' */
+html.g-on .hot-rank::before{content:"#";font-size:.8em;opacity:.75}
+html.g-on:lang(ko) .hot-rank::before{content:none}
+html.g-on:lang(ko) .hot-rank::after{content:"위";font-size:.72em;margin-left:1px}
+html.g-on .hot-rank{width:auto!important;min-width:1.9em;padding:0 5px!important;box-sizing:border-box}
+html.g-on .hot-rank{display:inline-flex!important;flex-direction:row!important;align-items:baseline;justify-content:center;white-space:nowrap}
+/* v111 여행 기록 · 도감: '미방문' 11px → 12px */
+html.g-on .g-dex li small{font-size:12px}
+/* 일본어 · 중국어 대화 고르기 단추: 위의 -.12em 때문에 '釜山探検図鑑'처럼 굵은 한자가 서로 겹쳤다 */
+:is(:lang(ja),:lang(zh)) #g-dlg .gd-ch button{letter-spacing:-.02em}
+:is(:lang(ja),:lang(zh)) #g-dlg .gd-ch button small{letter-spacing:0}
+/* v111 방 · 좁은 폰(≤380px): 영어 상태판이 'Traveler's / Room ☂ / Quest… 3줄'로 늘어 방 윗줄(해리 · 뜨는 곳)을 덮었다 → 제목 한 줄, 할 일 두 줄까지 */
+@media (max-width:380px){#g-hud{gap:10px}.g-sign{padding:6px 8px}.g-sign b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}.g-sign small{margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.g-clock{padding:4px 7px;gap:5px}}
+/* v111 인트로 다시 보기: 시간대 · 날씨 알림 띠(42%)가 낮은 화면에서 우산 든 캐릭터들을 덮었다 → 인트로에선 도시 쪽(위)으로 */
+#g[data-s="intro"] #g-ban{top:31%}
+@media (max-height:700px){#g[data-s="intro"] #g-ban{top:27%}}
+/* 좁은 폰 영어: 'No questions · leave now'가 단추 양끝에 닿아 잘렸다 */
+@media (max-width:380px){#g-title .g-btn .g-sub{font-size:10.5px;letter-spacing:-.01em}#g-title .g-btn{padding-left:6px!important;padding-right:6px!important}}
+/* v111 지도 다시 보기(12-20): 장소 설명 창이 열리면 '내 위치 찾기' · '실시간 안내' 단추가 창의 설명 · 길찾기 단추를 덮었다 → 창이 열린 동안 잠깐 숨긴다 */
+html.g-on .map-canvas-wrap :is(#locate-me,#nav-quick,#adg-daylg,.leaflet-control-zoom){transition:opacity .18s}
+html.g-on .map-canvas-wrap:has(.leaflet-popup) :is(#locate-me,#nav-quick,#adg-daylg,.leaflet-control-zoom){opacity:0;pointer-events:none}
+/* 영 · 중 · 일 실시간 안내: 한글 이름 앞 '표지판 글자' 작은 표시 */
+html.g-on .lg-ko small{margin-right:7px;padding:1px 6px;border-radius:6px;background:#f1e6cf;color:#7a6650;font-size:11.5px;font-weight:700;vertical-align:2px}
+/* 목록 시트 스크롤 막대 · 체크 상자를 앱 종이색에 맞춤 */
+html.g-on #map-sidebar .sh66-body{scrollbar-width:thin;scrollbar-color:#e2cfa5 transparent}
+html.g-on #map-view input[type=checkbox]{accent-color:#3FB8AF}
+/* 낮은 화면(360×640 등): 장소 창이 아래 목록 시트에 반쯤 가려 설명 · 길찾기 단추가 안 보였다 → 사진을 낮게 */
+@media (max-height:700px){html.g-on .ph-pop img{height:96px;width:100%;object-fit:cover}}
+/* v111 경로 다시 보기(12-20): 영어 360폭에서 '일정 바꾸기' 알약 글자가 두 줄로 넘쳐 테두리 밖으로 삐져나왔다 → 높이를 글에 맞춤 */
+html.g-on #route-view .a-edit>summary{height:auto!important;min-height:40px;padding-top:6px!important;padding-bottom:6px!important;line-height:1.3;border-radius:18px!important;text-align:left}
+/* 좁은 폰 4단계: 'Follow on the map'이 두 줄로 꺾였다 → 글씨를 조금 줄인다 */
+@media (max-width:380px){html.g-on body[data-wz^="4"] #a-wz-bar .a-wz-next{font-size:15px;letter-spacing:-.02em}html.g-on body[data-wz="4d"] #a-wz-bar .a-wz-prev{flex:0 0 auto!important;width:auto!important;min-width:0!important;padding-left:12px!important;padding-right:12px!important}html.g-on body[data-wz="4d"] #a-wz-bar .a-wz-next{flex:1 1 auto!important}}
+/* v111 뜨는 곳 다시 보기(12-20): 종류 · 동네 단추가 여러 줄로 쌓여(영어 360폭은 동네가 한 줄에 하나) 첫 화면에 가게가 하나도 안 보였다 → 한 줄씩, 옆으로 밀기. 오른쪽 끝을 흐리게 해서 더 있다는 걸 보인다 */
+html.g-on #hot-view :is(#hot-cats,#hot-areas){flex-wrap:nowrap!important;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding-bottom:4px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+html.g-on #hot-view :is(#hot-cats,#hot-areas)::-webkit-scrollbar{display:none}
+html.g-on #hot-view :is(#hot-cats,#hot-areas)>*{flex:none!important;white-space:nowrap}
+html.g-on #hot-view :is(#hot-cats,#hot-areas)>:last-child{margin-right:24px}
+/* 일본어 · 중국어는 띄어쓰기가 없어 keep-all이면 문장 전체가 한 낱말이 되어 카드 밖으로 나갔다 */
+html.g-on #hot-view :is(p,h2,h3,small,span){overflow-wrap:anywhere}
+/* v111 여행 기록 다시 보기(12-20): 미니홈피를 내리면 맨 위 상태 표시줄 칸(--sa-top)으로 글이 비쳐 보였다('공유' 단추가 윗머리 위로 삐져나옴) → 윗머리가 그 칸까지 다른 탭과 같은 밤색으로 덮는다 */
+html.g-on dialog.tl-page .tl-pbar{box-shadow:0 calc(-1 * var(--sa-top,0px)) 0 0 #8f5228}
+/* v111 방 다시 보기(12-20): 영어 360폭에서 띠 제목('Afternoon · preview · Children’s Day')이 한 줄 고정이라 오른쪽으로 잘렸다 → 폭이 모자랄 때만 줄을 넘긴다 */
+#g-ban>span{min-width:0}#g-ban b,#g-ban small{white-space:normal;overflow-wrap:anywhere}
+/* v111 인트로 다시 보기(12-20): 좁은 폰에서 '바로 코스 받기'가 글이 더 긴데 폭은 더 좁아(시작하기 1.15배) 'Get a route now' · '질문 없이 · 지금 여기서 출발'이 단추 끝에 닿았다 → 400폭 이하는 두 단추를 같은 폭으로, 주황 단추 옆 여백을 줄인다 */
+@media (max-width:400px){#g-title .g-go .big{flex-grow:1}#g-title .g-go .g-quick{padding-left:5px!important;padding-right:5px!important}#g-title .g-go .g-quick .g-sub{font-size:11px}}
+@media (max-width:370px){#g-title .g-go .g-quick{font-size:13px}#g-title .g-go .g-quick .g-sub{font-size:10.5px}}
+/* v111 지도 다시 보기 3(12-20): 영어 도착 카드에서 'Naru · Discovery no. 1 today!' 글이 줄지 않아 '🙋 Help'가 카드 밖으로 잘렸다 → 글이 줄어들고(…) 도움 단추는 늘 보인다 */
+.g-trail{min-width:0;max-width:100%}.g-trail>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* 둘러보기 머리 안내 'Tap a pin, or pull up for t…'가 잘렸다 → 두 줄까지 */
+html.g-on #map-sidebar .pk-t>span:last-child{white-space:normal!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25}
+/* v111 경로 다시 보기 3(12-21): 낮은 화면(360×640 · 375×667)에서 3단계 '구로 직접 고르기' 칸이 판 높이에 맞춰 줄어 카드 글이 잘렸다('#OceanView s' · 'pa') → 카드는 제 높이를 지키고 판 안에서 내려 본다 */
+@media (max-height:760px){html.g-on #route-view[data-st="3"] #plan64 .p64-card.a-s3 .p64-gu{flex:none!important;grid-template-rows:none!important;grid-auto-rows:minmax(60px,auto)!important;overflow:visible!important;height:auto!important;max-height:none!important}}
+/* 일본어 · 중국어 긴 문장이 keep-all 때문에 카드 밖으로 나갔다(Plan B 설명 등) */
+html.g-on #route-view{overflow-wrap:break-word}
+/* 구 카드 해시태그가 '#' 뒤에서 꺾였다(일본어 '#\nビーチリゾート') → 태그 하나는 한 줄, 넘치면 그 안에서만 꺾음 */
+html.g-on .p64-gu .gh93 em{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+/* v111 뜨는 곳 다시 보기(12-21): '게시물 더 보기' 목록은 '게시물 2 · 3'으로 이름을 붙였으니 앞 번호(1. 2.)는 뺀다 */
+html.g-on .hot-more ol{list-style:none;padding-left:4px;display:flex;flex-wrap:wrap;gap:4px 12px}
+/* v111 인트로 다시 보기(12-21): 낮은 폰(360×640 등)에서 '바로 코스 받기' 카드가 길어 '이 코스로 출발' 단추가 화면 밑으로 숨었다 → 낮은 화면에선 카드를 촘촘히, 단추는 카드 아래에 붙여 늘 보이게 */
+@media (max-height:720px){
+#g-qk .qk-box{max-height:100dvh;overflow-y:auto}
+#g-qk header canvas{width:44px;height:44px}
+#g-qk header p{font-size:12.5px;line-height:1.35}
+#g-qk .qk-ctx{padding-top:6px}
+#g-qk .qk-row{padding-top:8px}
+#g-qk .qk-card{min-height:0;padding:10px 12px 0}
+#g-qk .qk-card h3{font-size:15px}
+#g-qk .qk-tag{margin-top:5px}
+#g-qk .qk-card ol{margin-top:6px}
+#g-qk .qk-card li{padding:2px 0;font-size:12.5px;line-height:1.3}
+#g-qk .qk-card .ez{margin-top:5px;gap:2px 8px}
+#g-qk .qk-go{position:sticky;bottom:0;margin:8px -12px 0;min-height:44px}
+}
+/* v111 경로 다시 보기(12-21): 마지막 날 끝 줄 '여행 끝! 기차·비행기 시간에 맞춰 출발하세요'가 '…'로 잘렸다 → 숙소 · 끝 줄은 두 줄까지 */
+html.g-on #route-view li.stay .nm b{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
