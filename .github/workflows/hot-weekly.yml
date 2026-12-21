@@ -53,7 +53,7 @@ jobs:
             echo "데이터가 바뀐 것 없음 (커밋 안 함)"
           else
             git add jiwon/hot/hot-data.js jiwon/hot/last-run.md
-            git commit -m "요즘 뜨는 곳 자동 갱신 ($(ls jiwon/요즘뜨는곳_CSV올리기/*.csv | sort | tail -1 | xargs basename .csv))"
+            git commit -m "요즘 뜨는 곳 자동 갱신 ($(ls jiwon/요즘뜨는곳_CSV올리기/*.csv | sort | tail -1 | xargs basename -s .csv))"
             git pull --rebase && git push
           fi
 
@@ -62,7 +62,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          latest=$(ls jiwon/요즘뜨는곳_CSV올리기/*.csv | sort | tail -1 | xargs basename .csv)
+          latest=$(ls jiwon/요즘뜨는곳_CSV올리기/*.csv | sort | tail -1 | xargs basename -s .csv)
           age=$(( ( $(date -u +%s) - $(date -u -d "$latest" +%s) ) / 86400 ))
           echo "가장 최근 CSV: $latest ($age일 전)"
           if [ "$age" -gt 7 ]; then
