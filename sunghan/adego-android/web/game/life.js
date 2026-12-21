@@ -10,7 +10,7 @@ const pick = a => a[Math.random() * a.length | 0], rnd = (a, b) => a + Math.rand
 const OWN = { butter: ["eat", "nap", "bounce", "dance", "stretch"], haeri: ["photo", "flap", "look", "dance", "spin"], naru: ["map", "bubble", "sing", "stretch", "look"] };
 const DUR = { eat: 3.2, nap: 5, bounce: 1.8, dance: 4, stretch: 1.8, photo: 2.4, flap: 1.98, look: 3, spin: 1.2, map: 3.6, bubble: 3, sing: 3, wave: 1.4, pet: 2.4 };
 function act(c, k, sec) { c.act = { k, t: 0, d: sec || DUR[k] || 2, s: 0 }; c.go = false; }
-const idle = c => { act(c, pick(OWN[c.who])); if (c.act.k === "photo") sfx("snap"); return c.act.d; };
+const idle = c => { act(c, pick(window.ADG_THEME ? ADG_THEME.acts(OWN[c.who]) : OWN[c.who]));   /* v111: 명절 · 현충일 · 비 오는 날에 따라 */ if (c.act.k === "photo") sfx("snap"); return c.act.d; };
 /* 그림 한 칸 · 높이(dy) · 윗몸 옮기기(k)를 정한다. 늘이기 · 돌리기는 도트가 깨져서 쓰지 않는다 */
 const hop = (t, p, h) => { const q = t % p / p; return q < .18 ? [0, -2] : q < .72 ? [-Math.sin((q - .18) / .54 * Math.PI) * h, 1] : q < .88 ? [0, -2] : [0, 0]; };   // 움츠렸다 뛰고 폭신하게 내려앉는다
 function pose(c) {
@@ -65,11 +65,13 @@ function drawFx(g, ox, oy, dt) {
 
 /* ================= 말풍선(누르지 않아도 저절로 사라진다) ================= */
 let bubs = [];
-function bub(c, s, sec) { if (!s) return; bubs.filter(b => b.c === c).forEach(drop); while (bubs.length > 1) drop(bubs[0]); const el = document.createElement("div"); el.className = "g-hint g-bub"; el.textContent = s; layer.appendChild(el); c.bub = 1; bubs.push({ c, el, t: sec || 2 + Math.min(3, [...s].length * .07) }); }
+function bub(c, s, sec) { if (!s) return; const dg = document.getElementById("g-dlg"); if (dg && !dg.hidden) return;   /* 대화 창 위로 말풍선이 겹치지 않게 */ bubs.filter(b => b.c === c).forEach(drop); while (bubs.length > 1) drop(bubs[0]); const el = document.createElement("div"); el.className = "g-hint g-bub"; el.textContent = s; layer.appendChild(el); c.bub = 1; bubs.push({ c, el, t: sec || 2 + Math.min(3, [...s].length * .07) }); }
 function drop(b) { b.el.remove(); b.c.bub = 0; bubs = bubs.filter(q => q !== b); }
 const hush = () => bubs.slice().forEach(drop);
 function drawBub(dt, cx, cy) {
-  const S = x.S(), W = x.W(); bubs.slice().forEach(b => { b.t -= dt; if (b.t < 0) return drop(b); const w = b.el.offsetWidth, h = b.el.offsetHeight, X = clamp((b.c.x - cx) * S - w / 2, 6, W * S - w - 6), Y = Math.max(4, (b.c.y - cy - 45 - (b.c.lift || 0)) * S - h); b.el.style.transform = `translate(${X | 0}px,${Y | 0}px)`; b.el.style.setProperty("--ax", clamp((b.c.x - cx) * S - X, 14, w - 14) + "px"); }); }
+  const S = x.S(), W = x.W(); const rt = document.getElementById("g"), rb = rt && rt.getBoundingClientRect(), hd = document.getElementById("g-hud"), ic = document.querySelector("#g .g-icons"), hb = hd && rb ? hd.getBoundingClientRect().bottom - rb.top : 0, ib = ic && ic.offsetParent && rb ? ic.getBoundingClientRect() : null;
+  /* v111: 말풍선이 위 상태판 밑으로 들어가거나 오른쪽 음악 · 가방 단추에 가려 잘렸다 → 그 아래 · 그 왼쪽까지만 */
+  bubs.slice().forEach(b => { b.t -= dt; if (b.t < 0) return drop(b); const w = b.el.offsetWidth, h = b.el.offsetHeight, Y = Math.max(4, hb + 4, (b.c.y - cy - 45 - (b.c.lift || 0)) * S - h), rR = ib && Y < ib.bottom - rb.top && Y + h > ib.top - rb.top ? ib.left - rb.left - 6 : W * S - 6, X = clamp((b.c.x - cx) * S - w / 2, 6, Math.max(6, rR - w)); b.el.style.transform = `translate(${X | 0}px,${Y | 0}px)`; b.el.style.setProperty("--ax", clamp((b.c.x - cx) * S - X, 14, w - 14) + "px"); }); }
 
 /* ================= 잠깐 켜지는 효과 ================= */
 const sp = {}, on = k => sp[k] > 0, tickSp = dt => { for (const k in sp) if (sp[k] > 0) sp[k] -= dt; };
@@ -105,6 +107,7 @@ function npc(n, k, dt) {
   if (far(P, n) < 40 && r < .5) { act(n, "wave"); return; }
   if (r < .42) trip(n);
   else if (r < .56 && k === "route" && chatty()) chatStart(n, x.NPC().log);
+  else if (window.ADG_THEME && chatty() && Math.random() < .3 && ADG_THEME.line(n.who)) { act(n, "wave"); bub(n, ADG_THEME.line(n.who)); spoke(); }   /* v111: 그날 분위기 한마디 */
   else { idle(n); const v = SAY[n.act.k]; if (v && chatty() && Math.random() < .5) { bub(n, vo(n.who, v)); spoke(); } }
 }
 function chatStart(a, b) {

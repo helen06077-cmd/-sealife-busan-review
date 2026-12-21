@@ -157,7 +157,9 @@ async function book(w) {
     <h4>${E(M("대표 명소", "Must-sees", "代表景点", "代表スポット"))}</h4><ol>${main.map(li).join("")}</ol>${more.length ? `<h4>${E(M("그 밖에 다녀온 곳", "Other places", "其他去过的地方", "ほかに行った場所"))}</h4><ol>${more.map(li).join("")}</ol>` : ""}
     <h4>${E(M("동네 배지", "Area badges", "区域徽章", "エリアバッジ"))}</h4><div class="g-badge">${gus.map(g => `<span class="${on.has(g) ? "ok" : ""}">${E(AN(g))}</span>`).join("")}</div>
     <p class="nt">${E(M("실시간 안내에서 도착으로 넘긴 곳이 남아요. 📍 = 그 자리에서 위치가 확인됨, ✋ = 직접 넘김", "Places you marked as arrived in live guidance. 📍 = location confirmed there, ✋ = marked by hand", "在实时导航中标记到达的地点会留在这里。📍 = 在现场确认了位置，✋ = 手动标记", "リアルタイム案内で到着にした場所が残るよ。📍 = その場で位置を確認、✋ = 手動"))}</p></div>`);
-  try { await say(w, got ? MV(w)(`벌써 ${got}곳이나 탐험했네!`, `${got} explored already!`, `已经探索了${got}个地方！`, `もう${got}か所も探検したね！`, `벌써 ${got}곳이나 탐험했네요!`, `もう${got}か所も探検しましたね！`) : MV(w)("아직 빈 도감이야. 안내를 따라 첫 곳에 도착해 보자!", "Still empty. Follow the guide to your first stop!", "图鉴还是空的，跟着导航去第一个地方吧！", "まだ空っぽ。案内について最初の場所へ行こう！", "아직 빈 도감이에요. 안내를 따라 첫 곳에 도착해 봐요!", "まだ空っぽです。案内について最初の場所へ行きましょう！"), { happy: 1, cancel: 0, choices: [{ v: 0, t: M("닫기", "Close", "关闭", "閉じる"), c: "sub" }] }); } finally { sheet(""); }
+  /* v111(12-21): 대표 명소 말고 다른 곳만 다녀왔어도 '빈 도감'이라고 하던 것 → 다녀온 곳 전부로 센다 */
+  const all = Object.keys(D).length;
+  try { await say(w, all ? MV(w)(`벌써 ${all}곳이나 탐험했네!`, `${all} explored already!`, `已经探索了${all}个地方！`, `もう${all}か所も探検したね！`, `벌써 ${all}곳이나 탐험했네요!`, `もう${all}か所も探検しましたね！`) : MV(w)("아직 빈 도감이야. 안내를 따라 첫 곳에 도착해 보자!", "Still empty. Follow the guide to your first stop!", "图鉴还是空的，跟着导航去第一个地方吧！", "まだ空っぽ。案内について最初の場所へ行こう！", "아직 빈 도감이에요. 안내를 따라 첫 곳에 도착해 봐요!", "まだ空っぽです。案内について最初の場所へ行きましょう！"), { happy: 1, cancel: 0, choices: [{ v: 0, t: M("닫기", "Close", "关闭", "閉じる"), c: "sub" }] }); } finally { sheet(""); }
 }
 
 /* ---------- 5.6 탄소 추정: 택시로만 다닐 때와 견준 값. 거리 = 장소 사이 직선거리 × 1.3 ----------

@@ -4,7 +4,7 @@
    - 그림은 art.js, 걷기 그림은 sprites/*.png(한 칸 40×40, 10칸). window.ADG_SPR에 들어 있다 */
 (() => {
 "use strict";
-const A = window.ADG_ART, APP = window.ADG_APP, SPR = window.ADG_SPR, { R, cv } = A;
+const A = window.ADG_ART, APP = window.ADG_APP, SPR = window.ADG_SPR, { R, cv } = A, TH = window.ADG_THEME;   /* v111 계절 · 날씨 · 공휴일(theme.js) */
 const $ = id => document.getElementById(id), H = document.documentElement, B = document.body, N = window.AdeApp || null;
 const HZ = s => window.ADG_HANT ? ADG_HANT.t(s) : s;   /* 번체(대만): help.js */
 const M = (ko, en, zh, ja) => state.lang === "zh" ? HZ(zh) : state.lang === "ja" ? ja : state.lang === "en" ? en : ko, L4 = a => M(...a);
@@ -26,18 +26,25 @@ const iris = document.createElement("canvas"); iris.id = "g-iris"; iris.hidden =
 B.append(root, dl, iris); H.classList.add("g-on");
 const cvs = $("g-cv"), g = cvs.getContext("2d"), tags = $("g-tags"), hud = $("g-hud"), title = $("g-title"), act = $("g-act"), joy = $("g-joy");
 let W = 195, HH = 422, S = 2, scene = "", tk = A.when(), T = 0;
-const img = {}, lit = {}, sil = {}; IDS.forEach(k => { img[k] = new Image(); img[k].onload = () => { sil[k] = A.grade(img[k], "#000000"); dress(); }; img[k].src = SPR[k]; });
+const img = {}, lit = {}, sil = {}; IDS.forEach(k => { img[k] = new Image(); img[k].onload = () => { sil[k] = A.grade(img[k], "#000000"); TH.scan(k, img[k]); dress(); }; img[k].src = SPR[k]; });
 /* 바깥에서는 캐릭터도 그 시간의 빛을 받는다 */
 function dress() { IDS.forEach(k => { if (img[k].width) lit[k] = A.grade(img[k], A.SKY[tk].tint); }); }
 /* ---------- 시간대: 휴대폰 시계를 따라 저절로 바뀐다. 시간 단추(인트로) · 시계(방) · 해를 누르면 다른 시간을 미리 본다 ---------- */
 const TN = { morning: ["아침", "Sunrise", "早晨", "朝"], am: ["오전", "Morning", "上午", "午前"], pm: ["오후", "Afternoon", "下午", "午後"], eve: ["저녁", "Evening", "傍晚", "夕方"], night: ["밤", "Night", "夜晚", "夜"] };
 const TM = { morning: ["아침 햇살이 바다 위로 번져요", "Morning light spreads over the sea", "晨光洒在海面上", "朝の光が海に広がります"], am: ["맑은 오전, 나서기 좋은 때예요", "A clear morning, good for heading out", "晴朗的上午，正适合出门", "さわやかな午前、出かけるのにぴったり"], pm: ["나른한 오후 햇살이 들어요", "Lazy afternoon sun pours in", "慵懒的午后阳光照进来", "のんびりした午後の日差しです"], eve: ["노을이 지고 불이 하나둘 켜져요", "The sun sets and the lights come on", "夕阳西下，灯光一盏盏亮起", "夕日が沈み、明かりがともります"], night: ["별이 뜬 부산의 밤이에요", "A starry night in Busan", "繁星点点的釜山之夜", "星が輝く釜山の夜です"] };
+const TMW = { rain: { d: ["창밖에 빗소리가 들려요", "You can hear the rain outside", "窗外传来雨声", "窓の外から雨の音が聞こえます"], n: ["비 내리는 부산, 불빛이 번져요", "Rainy Busan, the city lights blur", "雨中的釜山，灯光朦胧", "雨の釜山、明かりがにじみます"] }, snow: { d: ["창밖에 눈이 내려요", "Snow is falling outside", "窗外下着雪", "窓の外は雪です"], n: ["눈 내리는 부산의 밤이에요", "A snowy night in Busan", "下雪的釜山之夜", "雪の降る釜山の夜です"] } };
 let pin = false, snap = null, snapA = 0, TIN = {}; const ban = document.createElement("div"); ban.id = "g-ban"; ban.hidden = true; root.appendChild(ban);
 function setTk(k) {
   if (k === tk) return; if (!CALM && !root.hidden && cvs.width) { snap = cv(W, HH, q => q.drawImage(cvs, 0, 0)); snapA = 1; }   /* 앞 장면 위로 새 빛이 서서히 든다 */
   tk = k; H.dataset.tk = k; dress(); if (scene === "intro" || IN) IN = A.intro(W, HH, tk); base(); paintTitle(); hud._h = ""; paintHud(); bars(); if (!root.hidden) banner(); }
 function nextTk() { const k = A.TIMES[(A.TIMES.indexOf(tk) + 1) % A.TIMES.length]; pin = k !== A.when(); setTk(k); sfx("ok"); }
-let banT = 0; function banner() { ban.innerHTML = `<img src="${A.iconURL[tk === "am" ? "sun" : tk === "night" ? "moon" : tk]}" alt=""><span><b>${L4(TN[tk])}</b><small>${L4(TM[tk])}</small></span>`; ban.hidden = false; ban.style.animation = "none"; void ban.offsetWidth; ban.style.animation = ""; clearTimeout(banT); banT = setTimeout(() => { ban.hidden = true; }, 3400); }
+let banT = 0; function banner() { const n = TH.note(); ban.innerHTML = `<img src="${A.iconURL[tk === "am" ? "sun" : tk === "night" ? "moon" : tk]}" alt=""><span><b>${L4(TN[tk])}${n.pv ? ` · ${E(n.pv)}` : ""}</b><small>${L4((TMW[TH.now.wx] || {})[tk === "night" || tk === "eve" ? "n" : "d"] || TM[tk])}</small>${n.t ? `<small class="g-thn">${E(n.t).replace(/\n/g, "<br>")}</small>` : ""}</span>`; ban.hidden = false; ban.style.animation = "none"; void ban.offsetWidth; ban.style.animation = ""; clearTimeout(banT); banT = setTimeout(() => { ban.hidden = true; }, n.t ? 5600 : 3400); }
+/* v111: 테마가 바뀌면(날씨가 늦게 오거나 날짜가 바뀌면) 가구 · 알림을 다시 그린다 */
+function reskin() { const f = { plant: A.O.plant, crate: A.O.crate, tube: A.O.tube }; OBJ.forEach(o => { if (f[o.d]) { o.im = TH.obj(o.d) || f[o.d](); o.w = o.im.width; o.h = o.im.height; } }); }
+TH.on(() => { reskin(); hud._h = ""; paintHud(); if (!root.hidden && (scene === "intro" || scene === "room")) banner(); });
+/* 미리 보기: 시계(방) · 시간 단추(인트로)를 길게 누르면 다음 테마 */
+let lpT = 0, lpDone = false; const lpOn = e => { const b = e.target.closest('[data-h="time"],[data-ti="time"]'); if (!b) return; lpDone = false; clearTimeout(lpT); lpT = setTimeout(() => { lpDone = true; TH.preview(); sfx("win"); banner(); }, 650); }, lpOff = () => clearTimeout(lpT);
+addEventListener("pointerdown", lpOn, true); ["pointerup", "pointercancel", "pointerleave"].forEach(k => addEventListener(k, lpOff, true)); addEventListener("click", e => { if (lpDone && e.target.closest('[data-h="time"],[data-ti="time"]')) { lpDone = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 const clockOn = () => { if (!pin) setTk(A.when()); }; setInterval(clockOn, 15000); document.addEventListener("visibilitychange", () => { if (!document.hidden) { pin = false; clockOn(); } });
 /* 상태 표시줄 글자색(안드로이드) */
 const bars = () => { if (N && N.bars) N.bars(scene === "room" ? false : scene === "intro" ? !A.SKY[tk].lamp : true); };
@@ -63,7 +70,7 @@ function song() {
   if (scene === "bye") return ""; if ($("a-tgbig") && !$("a-tgbig").hidden) return "ride"; if (!root.hidden) return scene === "intro" ? "intro" : "room";
   if (document.querySelector("dialog.tl-page[open]")) return "log"; const n = $("lg72"); if (n && !n.hidden) return n.querySelector(".lg-now.k-bus,.lg-now.k-subway,.lg-now.k-taxi") ? "move" : "walk";
   return !$("map-view").hidden ? "map" : !$("hot-view").hidden ? "hot" : "route"; }
-setInterval(() => { const k = song(), r = k === "room" || k === "intro"; MU.mood(...(r ? MOOD[tk] : [0, 1])); MU.play(k); }, 400);
+setInterval(() => { const k = TH.song(song(), tk), r = k === "room" || k === "intro"; MU.mood(...(r ? MOOD[tk] : [0, 1])); MU.play(k); TH.rainSound(snd.c, snd.on && !root.hidden && scene !== "bye" && TH.now.wx === "rain"); }, 400);   /* v111: 공휴일 곡 · 빗소리 */
 document.addEventListener("visibilitychange", () => { if (snd.c) document.hidden ? snd.c.suspend() : snd.on && snd.c.resume(); });
 function sound(v) { snd.on = v; ls("adgSnd", v ? "1" : "0"); MU.on(v); if (v) { ac(); sfx("ok"); } else if (snd.c) snd.c.suspend(); paintHud(); paintTitle(); }
 addEventListener("pointerdown", () => { if (snd.on) ac(); }, true); addEventListener("keydown", () => { if (snd.on) ac(); }, true);
@@ -92,6 +99,7 @@ function drawW(c, ox, oy, q) {
   const k = Z ? Z.k : breathe ? -1 : 0, cut = k < 0 ? 30 - k : 30;
   G.save(); if (fl) { G.translate(x + 40, 0); G.scale(-1, 1); G.translate(-x, 0); }
   if (k) { G.drawImage(src, n * 40, cut, 40, hh - cut, x, y + cut, 40, hh - cut); for (let i = 0; i < k; i++) G.drawImage(src, n * 40, 29, 40, 1, x, y + 29 - i, 40, 1); G.drawImage(src, n * 40, 0, 40, 30, x, y - k, 40, 30); } else G.drawImage(src, n * 40, 0, 40, hh, x, y, 40, hh);
+  TH.wear(G, c.who, n, x, y - k, scene);   /* v111: 모자 · 우산 */
   if (Z) { G.restore(); G.save(); LIFE.held(c, G, x, y - k); }
   G.restore();
   if (c.emoT > 0 && c.emo) { const bx = x + 25, by = y - 9 - (c.emoT > 1.45 ? 2 : 0); A.box(G, bx, by, 14, 12, "#fffdf6"); R(G, A.OL, bx + 3, by + 11, 4, 3); R(G, "#fffdf6", bx + 4, by + 10, 2, 3); A.map(G, bx + 3, by + 3, EMO[c.emo], { a: "#3a2113", r: "#e2475a", b: "#2f8f88" }); }
@@ -109,11 +117,11 @@ function introStart() {
   camY = CALM ? 0 : -IN.UP; title.classList.remove("on"); mkLogo(); paintTitle(); pg = []; LIFE.hush();
 }
 /* 제목은 미리 그려 둔 그림(logo.json)을 쓴다. 맞는 크기가 없는 아주 낮은 화면에서만 새로 그린다 */
-const LG = {}; function mkLogo() { const mw = Math.min(178, W - 14, Math.round(HH * .41)), P0 = window.ADG_LOGO[state.lang] || window.ADG_LOGO.en, z = Object.keys(P0).map(Number).sort((a, b) => b - a).find(v => v <= mw), k = state.lang + z; if (z) { LOGO = LG[k]; if (!LOGO) { LOGO = LG[k] = new Image(); LOGO.src = P0[z]; } return; } try { LOGO = A.logo(M("어데GO", "Ade GO", "去哪GO", "どこGO"), '"Cafe24 Ssurround","Pretendard","Noto Sans SC","Noto Sans JP",sans-serif', mw); } catch (e) { LOGO = null; } }
+const LG = {}; function mkLogo() { const mw = Math.min(178, W - 14, Math.round(HH * (HH < 400 ? .33 : .41)))   /* v111: 낮은 화면(360×640 등)은 간판을 줄여 도시 · 부산타워를 덜 가린다 */, P0 = window.ADG_LOGO[state.lang] || window.ADG_LOGO.en, z = Object.keys(P0).map(Number).sort((a, b) => b - a).find(v => v <= mw), k = state.lang + z; if (z) { LOGO = LG[k]; if (!LOGO) { LOGO = LG[k] = new Image(); LOGO.src = P0[z]; } return; } try { LOGO = A.logo(M("어데GO", "Ade GO", "去哪GO", "どこGO"), '"Cafe24 Ssurround","Pretendard","Noto Sans SC","Noto Sans JP",sans-serif', mw); } catch (e) { LOGO = null; } }
 if (document.fonts) Promise.all([document.fonts.load('40px "Cafe24 Ssurround"', "어데GO"), document.fonts.load('12px "Galmuri11"', "가")]).catch(() => {}).then(() => scene === "intro" && mkLogo());
 function paintTitle() {
   if (scene !== "intro") return;
-  title.innerHTML = `<div class="g-go"><button type="button" class="g-btn big" data-ti="start"><i class="cur"></i>${M("시작하기", "Start", "开始", "はじめる")}<small class="g-sub">${M("가이드와 함께 코스 짜기", "Plan with a local guide", "和向导一起规划路线", "ガイドとコースづくり")}</small></button><button type="button" class="g-btn sm g-quick" data-ti="quick">⚡ ${M("바로 코스 받기", "Get a route now", "直接获取路线", "すぐにコース")}<small class="g-sub">${M("질문 3개, 1분이면 끝", "3 questions, 1 minute", "3个问题，1分钟", "質問3つ・1分")}</small></button></div>
+  title.innerHTML = `<div class="g-go"><button type="button" class="g-btn big" data-ti="start"><i class="cur"></i>${M("시작하기", "Start", "开始", "はじめる")}<small class="g-sub">${M("가이드와 함께 코스 짜기", "Plan with a local guide", "和向导一起规划路线", "ガイドとコースづくり")}</small></button><button type="button" class="g-btn sm g-quick" data-ti="quick">⚡ ${M("바로 코스 받기", "Get a route now", "直接获取路线", "今すぐコース")}<small class="g-sub">${M("질문 없이 · 지금 여기서 출발", "No questions · leave now", "无需提问 · 现在出发", "質問なし・今すぐ出発")}</small></button></div>
    <div class="g-lang" role="group" aria-label="Language">${LANGS.map(([k, t]) => `<button type="button" data-ti="l:${k}" aria-pressed="${langOn(k)}" lang="${k === "tw" ? "zh-Hant" : k}">${t}</button>`).join("")}</div>
    <div class="g-row"><button type="button" class="g-btn sm" data-ti="time" aria-label="${M("시간대 바꿔 보기", "Preview another time of day", "预览其他时段", "ほかの時間帯を見る")}"><img src="${A.iconURL[tk === "am" ? "sun" : tk === "night" ? "moon" : tk]}" alt="">${L4(TN[tk])}</button><button type="button" class="g-btn sm" data-ti="snd" aria-label="${M("소리", "Sound", "声音", "音")}">♪ ${snd.on ? M("켜짐", "On", "开", "オン") : M("꺼짐", "Off", "关", "オフ")}</button><button type="button" class="g-btn sm" data-ti="exit">${M("나가기", "Exit", "退出", "おわる")}</button></div>`;
 }
@@ -122,11 +130,85 @@ title.addEventListener("click", e => { const b = e.target.closest("[data-ti]"); 
 const LANGS = [["ko", "한국어"], ["en", "English"], ["zh", "中文"], ["tw", "繁體中文"], ["ja", "日本語"]];
 const langOn = k => k === "tw" ? state.lang === "zh" && ADG_HANT.on : k === "zh" ? state.lang === "zh" && !ADG_HANT.on : state.lang === k;
 function setLang4(k) { APP.setLang(k === "tw" ? "zh" : k); ADG_HANT.set(k === "tw"); }
-/* 빠른 여행 계획(사업성 분석 5.1): 방 · 대화 없이 앱의 단계 화면(누구랑 → 언제 → 어디로 → 결과)으로 바로. 일정이 있으면 결과부터 */
-async function quick() {
+/* v111 '⚡ 바로 코스 받기' = 지금 여기서 출발(2026-12-20 사용자 결정): 질문 없이 지금 시각 · 오늘 날씨 · 내 위치(못 찾으면 부산역)로
+   오늘 코스 카드 3장 → 하나 고르면 바로 실시간 안내. '시작하기'는 가이드와 날짜 · 며칠 · 동네를 미리 짜는 여행 계획.
+   - 코스는 앱의 추천 코스(APP.CC) 중 지금 자리에서 가까운 3곳을 앱이 원래 하던 계산(당일치기 · 오늘)으로 짠다. 새 계산 없음
+   - 비가 오면 앱의 '비 오는 날 모드'(그 날을 실내 장소로 다시 짜기)를 켠 채로 짠다
+   - 위치는 이 기기 안에서 거리만 견준다(밖으로 보내지 않는다) */
+const BSN = [35.1152, 129.0403];
+function qkHere() { return new Promise(r => { const no = { p: BSN, gps: 0 }; if (!navigator.geolocation) return r(no); let d = 0; const fin = v => { if (!d) { d = 1; r(v); } }; setTimeout(() => fin(no), 3500);
+  try { navigator.geolocation.getCurrentPosition(p => { const a = p.coords.latitude, b = p.coords.longitude; fin(a > 34.9 && a < 35.45 && b > 128.75 && b < 129.35 ? { p: [a, b], gps: 1 } : no); }, () => fin(no), { enableHighAccuracy: false, timeout: 3000, maximumAge: 6e5 }); } catch (e) { fin(no); } }); }
+const llOf = c => { const v = typeof COORDS !== "undefined" && COORDS[c.p]; return v ? (Array.isArray(v) ? v : [v.lat, v.lng]) : null; };
+/* v111(12-21): 밤늦게(21:30~)나 새벽(~6시)엔 '지금 출발'할 곳이 문을 닫았다 → 아침 출발 코스로 짜고 그렇게 알린다. 2 = 내일 아침, 1 = 오늘 아침 */
+const qkLate = () => { const d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return m >= 21 * 60 + 30 ? 2 : m < 6 * 60 ? 1 : 0; };
+function qkPick(here) { const late = (tk === "eve" || tk === "night") && !qkLate(), [a, b] = here.p;
+  return APP.CC.map(c => { const q = llOf(c), d = q ? Math.hypot(q[0] - a, (q[1] - b) * .82) : 9; return { c, d, s: d - (late && /night|야경/i.test(c.t[0] + c.t[1]) ? .04 : 0) }; }).sort((x, y) => x.s - y.s); }
+/* 지금 출발이라 남은 시간(밤 10시까지)에 다 못 가는 앞쪽 장소는 덜어 낸다: 앱의 조립(legoMark → legoList → render)과 같은 길. 적어도 2곳 */
+const hmM = s => { const m = /^(\d+):(\d+)/.exec(s || ""); return m ? +m[1] * 60 + +m[2] : null; };
+function qkTrim() {
+  const m = APP.resultModel(), d = m && m.days[0]; if (!d || typeof legoList !== "function") return 0; const st = d.stops.filter(s => s.kind !== "stay"), t = st.map(s => hmM(s.t)); if (t.some(v => v == null) || st.length < 3) return 0;
+  const now = new Date(), nm_ = now.getHours() * 60 + now.getMinutes(), left = 22 * 60 - nm_ - 20; if (nm_ < t[0] - 30) return 0;
+  let cut = st.findIndex((_, i) => t[t.length - 1] + 60 - t[i] <= left); if (cut < 0) cut = st.length - 2; cut = Math.min(cut, st.length - 2); if (cut <= 0) return 0;
+  legoMark(0, M("지금 출발", "Leave now", "现在出发", "今すぐ出発")); const L = legoList(0); if (!L || L.length !== st.length) { state.legoNote = null; return 0; } L.splice(0, cut); render(); return cut; }
+async function qkMake(g) {
+  A_.who = state.type || "c"; A_.len = 1; A_.date = day0(qkLate() === 2 ? 1 : 0); A_.gu = [g]; state.lego = {}; state.legoNote = null; /* v111(12-21): 전에 '남은 시간에 맞춰' 덜어 낸 목록이 남아 다음 코스도 2곳만 나오던 것 */ await apply();
+  if (TH.now.wx === "rain") { state.swaps = { ...(state.swaps || {}), [`1|${g}|rainday`]: "1" }; render(); await wait(40); }
+  let cut = 0; try { if (!qkLate()) cut = qkTrim(); } catch (e) { console.error("quick trim", e); } if (cut) await wait(40);
+  const m = APP.resultModel(); let c = m; try { c = m ? JSON.parse(JSON.stringify(m)) : null; } catch (e) {} if (c) c.qkCut = cut; return c; }
+const qk = document.createElement("div"); qk.id = "g-qk"; qk.hidden = true; qk.setAttribute("role", "dialog"); qk.setAttribute("aria-modal", "true"); B.appendChild(qk);
+let QK = [], QKH = null, QKTODAY = 0;
+const QW = { spot: "📍", meal: "🍚", cafe: "☕" };
+function qkHead(loading, here) {
+  const w = guideId(), lt = qkLate(), l = loading ? M("지금 갈 수 있는 코스 고르는 중…", "Picking routes you can start now…", "正在挑选现在就能出发的路线…", "今すぐ行けるコースを選んでいます…")
+    : lt ? (w === "naru" ? M(`지금은 늦은 시간이라 문 연 곳이 거의 없어요. 대신 ${lt === 2 ? "내일" : "오늘"} 아침에 출발하는 코스 3개를 골랐어요`, `It’s late, so most places are closed. Here are 3 routes that start ${lt === 2 ? "tomorrow" : "this"} morning instead.`, `现在太晚了，大部分地方都关门了。我挑了3条${lt === 2 ? "明天" : "今天"}早上出发的路线。`, `今は遅い時間なので、ほとんどのお店が閉まっています。かわりに${lt === 2 ? "明日の" : "今日の"}朝に出発するコースを3つ選びました`)
+      : M(`지금은 늦어서 문 연 데가 거의 없어. 대신 ${lt === 2 ? "내일" : "오늘"} 아침에 출발하는 코스 3개 골랐어!`, `It’s late, so most places are closed. Here are 3 routes that start ${lt === 2 ? "tomorrow" : "this"} morning instead!`, `现在太晚啦，大部分地方都关门了。我挑了3条${lt === 2 ? "明天" : "今天"}早上出发的路线！`, `もう遅いから、ほとんど閉まってるよ。かわりに${lt === 2 ? "明日の" : "今日の"}朝に出発するコースを3つ選んだよ！`))
+    : w === "naru" ? M("지금 바로 갈 수 있는 코스 3개를 골랐어요. 마음에 드는 걸로 출발해요", "I picked 3 routes you can start right now. Choose one and let’s go!", "挑了3条现在就能出发的路线，选一条出发吧！", "今すぐ行けるコースを3つ選びました。お好きなもので出発しましょう")
+    : M("지금 바로 갈 수 있는 코스 3개 골랐어! 마음에 드는 걸로 출발하자", "I picked 3 routes you can start right now. Choose one and let’s go!", "挑了3条现在就能出发的路线，选一条出发吧！", "今すぐ行けるコースを3つ選んだよ！好きなので出発しよう");
+  const d = new Date(), n = TH.now, wx = n.wx ? `${TH.ICON[n.wx]} ${TH.L4(TH.NAMES[n.wx])}` : `${TH.ICON[n.hol || n.sea]} ${TH.L4(TH.NAMES[n.hol || n.sea])}`;
+  return `<header><canvas width="40" height="40" aria-hidden="true"></canvas><div><b>${E(nm(w))}</b><p>${E(l)}</p></div></header>
+    <div class="qk-ctx"><span>🕒 ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}</span>${!loading && lt ? `<span>🌅 ${E(lt === 2 ? M("내일 아침 출발", "Starts tomorrow morning", "明天早上出发", "明日の朝に出発") : M("오늘 아침 출발", "Starts this morning", "今天早上出发", "今朝出発"))}</span>` : ""}<span>${E(wx)}${n.temp != null ? ` ${Math.round(n.temp)}°C` : ""}</span>${here ? `<button type="button" class="qk-from" data-q="from">📍 ${here.gps ? M("지금 위치 근처", "Near you", "你附近", "現在地の近く") : M(`${QH[here.hub].n[0]} 기준`, `From ${QH[here.hub].n[1]}`, `以${QH[here.hub].n[2]}为起点`, `${QH[here.hub].n[3]}から`)} <u>${M("바꾸기", "Change", "更改", "変更")}</u></button>` : ""}</div>`; }
+/* 위치를 못 찾거나 다른 곳에서 출발할 때 고르는 출발 기준(역 출구 근처 좌표, 부산역 · 김해공항은 앱의 ARR과 같은 자리) */
+const QH = { bsn: { c: [35.11573, 129.0399], n: ["부산역", "Busan Station", "釜山站", "釜山駅"] }, air: { c: [35.17191, 128.94855], n: ["김해공항", "Gimhae Airport", "金海机场", "金海空港"] }, smy: { c: [35.1578, 129.0593], n: ["서면역", "Seomyeon Station", "西面站", "西面駅"] },
+  hud: { c: [35.1634, 129.1588], n: ["해운대역", "Haeundae Station", "海云台站", "海雲台駅"] }, gwa: { c: [35.1575, 129.1131], n: ["광안역", "Gwangan Station", "广安站", "広安駅"] }, nmp: { c: [35.0977, 129.0347], n: ["남포역", "Nampo Station", "南浦站", "南浦駅"] } };
+function qkFromList() { const row = qk.querySelector(".qk-row"), dots = qk.querySelector(".qk-dots"); if (!row) return; if (dots) dots.innerHTML = "";
+  row.className = "qk-row qk-fl"; row.innerHTML = `<p>${M("어디서 출발해요?", "Where are you starting from?", "从哪里出发？", "どこから出発しますか？")}</p><button type="button" data-from="gps">🛰️ ${M("내 위치 다시 찾기", "Find my location again", "重新定位", "現在地をもう一度探す")}</button>${Object.keys(QH).map(k => `<button type="button" data-from="${k}">${k === "air" ? "✈️" : "🚉"} ${E(M(...QH[k].n))}</button>`).join("")}`; }
+/* 실시간 안내가 위치를 아직 못 받았을 때 '부산역' 대신 고른 곳에서 출발하는 길을 그린다(앱의 autoFrom, add_game.py HOOKS) */
+window.ADG_FROM = () => { const k = ls("adgQkFrom"); return k && QH[k] && window.ADG_QKNOW && ADG_QKNOW() ? { c: QH[k].c, n: [QH[k].n[0], M(...QH[k].n)] } : null; };   /* 두 번째 이름은 지금 언어로(앱이 영어 이름을 중 · 일로 바꾸는 표에 역 이름이 없어서) */
+function qkFace() { const c = qk.querySelector("header canvas"); if (!c) return; const q = c.getContext("2d"), w = guideId(); q.imageSmoothingEnabled = false; q.clearRect(0, 0, 40, 40); if (img[w].width) { q.drawImage(img[w], 9 * 40, 0, 40, 40, 0, 0, 40, 40); TH.wear(q, w, 9, 0, 0, "room"); } }
+function qkOpen() { qk.innerHTML = `<div class="qk-box">${qkHead(1)}<div class="qk-row load">${[0, 1, 2].map(() => `<article class="qk-card sk"><i></i><i></i><i></i></article>`).join("")}</div><footer><button type="button" data-q="close" class="sub">${M("닫기", "Close", "关闭", "閉じる")}</button></footer></div>`; qk.hidden = false; qkFace(); }
+function qkCards(L, here) {
+  const n = TH.now, late = (tk === "eve" || tk === "night") && !qkLate();
+  const card = (o, i) => { const d = o.m.days[0], st = d.stops.filter(s => s.kind !== "stay"), tags = [i === 0 ? `📍 ${M("가장 가까워요", "Closest", "最近", "いちばん近い")}` : "", n.wx === "rain" ? `☔ ${M("비가 와서 실내 위주", "Indoor picks for the rain", "下雨，以室内为主", "雨なので屋内中心")}` : "", late && /night|야경/i.test(o.c.t[0] + o.c.t[1]) ? `🌙 ${M("야경까지", "Ends with night views", "可看夜景", "夜景まで")}` : ""].filter(Boolean);
+    if (o.m.qkCut) tags.push(`⏱ ${M(`남은 시간에 맞춰 ${st.length}곳만`, `${st.length} stops to fit the time left`, `按剩余时间只去${st.length}个地方`, `残り時間に合わせて${st.length}か所`)}`);
+    const an = HP.AN(o.c.g), ttl = n.wx === "rain" ? M(`${an} 실내 코스`, `${an} indoor route`, `${an} 室内路线`, `${an} 屋内コース`) : L4(o.c.t);
+    return `<article class="qk-card"><em>${i + 1}</em><h3>${E(ttl)}</h3><p class="qk-area">${E(HP.AN(o.c.g))} · ${E(M(`${st.length}곳`, `${st.length} stops`, `${st.length}个地点`, `${st.length}か所`))}</p>${tags.length ? `<p class="qk-tag">${tags.map(t => `<span>${E(t)}</span>`).join("")}</p>` : ""}
+      <ol>${st.map(s => `<li><i>${QW[s.kind] || "📍"}</i>${E(s.name)}</li>`).join("")}</ol>${easy(o.m)}<button type="button" class="qk-go" data-go="${i}">${qkLate() ? M("이 코스로 할래 →", "Pick this route →", "就选这条 →", "このコースにする →") : M("이 코스로 출발 →", "Start this route →", "就走这条 →", "このコースで出発 →")}</button></article>`; };
+  qk.innerHTML = `<div class="qk-box">${qkHead(0, here)}<div class="qk-row">${L.length ? L.map(card).join("") : `<p class="qk-none">${E(vo(guideId(), "fail"))}</p>`}</div><div class="qk-dots">${L.map((_, i) => `<s${i ? "" : ' class="on"'}></s>`).join("")}</div>
+    <footer><button type="button" data-q="plan">${M("날짜 · 동네를 직접 정할래", "I’d rather plan it myself", "我想自己规划", "自分で計画したい")}</button><button type="button" data-q="close" class="sub">${M("닫기", "Close", "关闭", "閉じる")}</button></footer></div>`;
+  qkFace(); const row = qk.querySelector(".qk-row"); row.addEventListener("scroll", () => { const k = Math.round(row.scrollLeft / (row.firstElementChild ? row.firstElementChild.offsetWidth + 12 : 1)); qk.querySelectorAll(".qk-dots s").forEach((e, i) => e.classList.toggle("on", i === k)); }, { passive: true }); }
+/* 둘러보기만 하고 닫으면 원래 일정(여러 날 계획 등)을 그대로 되돌린다 */
+let qkKeep = null;
+function qkRestore(k) { if (!k) return; try { const o = JSON.parse(k.st); delete o.lang; Object.keys(state).forEach(x => { if (x !== "lang" && !(x in o)) delete state[x]; }); Object.assign(state, o); render(); if (k.made == null) localStorage.removeItem("made72"); else ls("made72", k.made); } catch (e) { console.error("quick restore", e); } }
+/* 계산하는 동안 닫으면 계산이 끝난 뒤 quick()이 되돌린다 */
+function qkClose(keep) { qk.hidden = true; qk.innerHTML = ""; if (keep) { qkKeep = null; return; } if (!busy) { const k = qkKeep; qkKeep = null; qkRestore(k); } }
+async function quick(from) {
   if (busy) return; busy = true; LIFE.hush(); hintHide(); sfx("door");
-  try { await irisTo(0, innerWidth / 2, innerHeight * .6); title.classList.remove("on"); title.innerHTML = ""; if (!$("intro").hidden) $("intro-start").click();
-    scene = "app"; bars(); root.hidden = true; H.classList.remove("g-cover"); APP.go("route"); APP.wzGo(ls("made72") && APP.resultModel() ? 4 : 1); await wait(60); await irisTo(1, innerWidth / 2, innerHeight / 2); } finally { busy = false; } }
+  const k = qkKeep = { st: JSON.stringify(state), made: ls("made72") }, gone = () => { if (!qk.hidden) return false; qkKeep = null; qkRestore(k); return true; };
+  try { qkOpen(); let here = from && QH[from] ? { p: QH[from].c, hub: from } : await qkHere(); if (!here.gps && !here.hub) here = { ...here, hub: "bsn" }; QKH = here; if (gone()) return; const L = [];
+    /* 가까운 순으로 짜 보고, 앞 카드와 장소가 절반 넘게 겹치면(비 오는 날 이웃 동네 실내 장소를 빌려 올 때) 건너뛴다 */
+    for (const o of qkPick(here)) { if (L.length >= 3) break; const m = await qkMake(o.c.g); if (gone()) return; const nmz = m && m.days && m.days[0] ? m.days[0].stops.filter(s => s.kind !== "stay").map(s => s.name) : [];
+      if (nmz.length && !L.some(x => { const q = x.m.days[0].stops.map(s => s.name); return nmz.filter(v => q.includes(v)).length * 2 > nmz.length; })) L.push({ ...o, m }); }
+    QK = L; qkCards(L, here); sfx(L.length ? "win" : "no"); } finally { busy = false; } }
+async function qkGo(i) {
+  const o = QK[i]; if (!o || busy) return; busy = true; sfx("ok");
+  try { qk.querySelectorAll("button").forEach(b => b.disabled = true); await qkMake(o.c.g); ls("adgQkNow", qkSig()); ls("adgQkFrom", QKH && !QKH.gps ? QKH.hub : ""); qkClose(1); await irisTo(0, innerWidth / 2, innerHeight * .6); title.classList.remove("on"); title.innerHTML = ""; if (!$("intro").hidden) $("intro-start").click();
+    scene = "app"; bars(); root.hidden = true; H.classList.remove("g-cover"); await openMap(); await wait(60); await irisTo(1, innerWidth / 2, innerHeight / 2);
+    if (qkLate()) return;   /* 밤 · 새벽: 아침 출발 코스라 실시간 안내는 켜지 않고 지도의 일정만 보여 준다 */
+    for (let k = 0; k < 30; k++) { const lg = $("lg72"); if (lg && !lg.hidden) break; if ($("nav-quick") && !$("map-view").hidden && k % 6 === 2) startNav(); await wait(160); } } finally { busy = false; } }
+/* 지금 출발로 짠 일정인지: 고를 때 남긴 표시가 지금 일정(날짜 · 동네 · 며칠)과 같으면 */
+const qkSig = () => `${state.start}|${(state.days || [])[0]}|${state.dur}`;
+window.ADG_QKNOW = () => ls("adgQkNow") === qkSig();
+qk.addEventListener("click", e => { const b = e.target.closest("button"); if (!b || b.disabled) return; if (b.dataset.go) return qkGo(+b.dataset.go); if (b.dataset.q === "from") { sfx("ok"); return qkFromList(); } if (b.dataset.from) { const f = b.dataset.from; qkClose(); return quick(f === "gps" ? undefined : f); } if (b.dataset.q === "close") { sfx("no"); qkClose(); } else if (b.dataset.q === "plan") { qkClose(); enter(); } });
 /* 친구를 누르면 여행지 귀띔(앱의 추천 코스 글을 그대로 쓴다) */
 let hintN = Math.random() * 5 | 0;
 function hintOf(c) { const x = APP.CC[hintN++ % APP.CC.length]; ls("adgHint", x.g); c.path = null; c.go = false; c.back = false; c.rest = 6; c.jump = .45; c.happy = 1.2; sfx("ok");
@@ -141,10 +223,11 @@ function introTick(dt) {
   const oy = Math.round(camY);
   g.drawImage(I.sky, 0, -I.UP - oy);
   /* 해 · 달 (누르면 낮 · 노을 · 밤이 바뀐다) */
-  const [, , sr, sh] = t.sun, sx = sunX(), sy = sunY() - oy; for (let i = sh; i > 0; i--) { g.globalAlpha = .13; const r = sr + i * (t.lamp || t.mist ? 7 : 4) + ((T * 2 | 0) % 2); A.disc(g, t.orb2, sx, sy, r, r * (t.sun[1] ? .8 : 1) | 0); } g.globalAlpha = 1; A.disc(g, t.orb2, sx, sy, sr, sr); A.disc(g, t.orb, sx - 1, sy - 1, sr - 2, sr - 2); if (tk === "night") { A.disc(g, "#e3d9aa", sx - 3, sy + 2, 2, 2); A.disc(g, "#e3d9aa", sx + 4, sy - 3, 1, 1); }
+  const [, , sr, sh] = t.sun, sx = sunX(), sy = sunY() - oy; if (!TH.now.wx) { for (let i = sh; i > 0; i--) { g.globalAlpha = .13; const r = sr + i * (t.lamp || t.mist ? 7 : 4) + ((T * 2 | 0) % 2); A.disc(g, t.orb2, sx, sy, r, r * (t.sun[1] ? .8 : 1) | 0); } g.globalAlpha = 1; A.disc(g, t.orb2, sx, sy, sr, sr); A.disc(g, t.orb, sx - 1, sy - 1, sr - 2, sr - 2); if (tk === "night") { A.disc(g, "#e3d9aa", sx - 3, sy + 2, 2, 2); A.disc(g, "#e3d9aa", sx + 4, sy - 3, 1, 1); } }   /* v111: 비 · 눈 오는 날은 해 · 달을 구름이 가린다 */
   sky2(I, t, oy, dt);
   I.clouds.forEach((c, i) => { const v = [3, 4.5, 2.2, 6][i], w = c.width, x = ((T * v + i * 71 + 30) % (W + w + 20)) - w - 10; g.drawImage(c, x | 0, [22, 72, -40, 100][i] - Math.round(oy * .8)); if (camY < 0) g.drawImage(c, ((x + 100) % (W + w)) - w | 0, -90 + i * 22 - Math.round(oy * .9)); });
-  g.drawImage(I.back, 0, -oy);
+  TH.introSky(g, I, oy, T, W, tk, sunX(), sunY());   /* v111: 흐린 하늘 · 보름달 · 연 · 풍선 · 불꽃 */
+  g.drawImage(I.back, 0, -oy); TH.introVeil(g, I, oy, W);
   LIFE.introAdd(g, I, oy, dt, T);
   /* 광안대교 불빛 */
   if (t.lamp) I.gw.pts.forEach(([x, y]) => { if (x % 4 === 0) R(g, ["#7df0ff", "#b7a0ff", "#ff9ad0", "#ffe08a"][(x / 4 + (T * 5 | 0)) & 3], x, y - oy, 1, 1); });
@@ -172,14 +255,16 @@ function introTick(dt) {
   g.drawImage(A.bench, W * .56 | 0, I.PY - 2 - oy);
   /* 벤치 위 동네 고양이: 밤에는 잔다 */
   g.drawImage(A.cat[2], (W * .56 | 0) + 7, I.PY - 11 - oy); if (t.k > .3 && !LIFE.on("bcat")) { const p = (T * .5) % 1; g.globalAlpha = 1 - p; A.map(g, (W * .56 | 0) + 20 + p * 5 | 0, I.PY - 17 - p * 9 - oy | 0, ["aaa", ".a.", "aaa"], { a: "#fffaf0" }); g.globalAlpha = 1; } else if ((T % 3) < .3) R(g, "#f2a04a", (W * .56 | 0) + 21, I.PY - 5 - oy, 2, 1);
+  TH.introFront(g, I, oy, T, W, tk);   /* v111: 줄 장식 · 태극기 · 눈 · 물웅덩이 */
   birds(dt, oy);
   /* 세 친구: 걷다가 잠깐 멈춘다. 출발 · 쉬는 시간이 서로 다르다 */
   const [a, b] = laneY(); fr.forEach(c => { if (!c.path && !keys.any && !c.act) { c.rest -= dt; if (c.rest < 0) { c.rest = 1.2 + Math.random() * 3.6; if (Math.random() < .6) { const q = roam(c, a, b); if (q) { c.path = [q]; c.go = true; } else c.rest = LIFE.idle(c) + .5; } else if (Math.random() < .25) { c.jump = .45; emote(c, pick(["n", "v", "!"])); } else c.rest = LIFE.idle(c) + .5; } } if (c === hero && keys.any) { c.path = null; c.rest = 3; moveK(c, dt, 14, W - 14, a, b); } stepW(c, dt); });
   LIFE.introTick(fr, dt); fr.slice().sort((p, q) => p.y - q.y).forEach(c => drawW(c, 0, oy)); LIFE.introFx(g, oy, dt); LIFE.drawBub(dt, 0, oy);
   /* 반딧불(밤) · 꽃잎(낮) */
-  if (tk === "night") for (let i = 0; i < 14; i++) { const x = (i * 47 + Math.sin(T * .6 + i) * 14 + W) % W, y = I.PY + 62 + (i * 29) % Math.max(20, HH - I.PY - 70) + Math.cos(T * .8 + i * 2) * 6, a = .5 + .5 * Math.sin(T * 2.4 + i * 1.7); g.globalAlpha = a * .35; A.disc(g, "#d8ff8a", x | 0, y - oy | 0, 2, 2); g.globalAlpha = a; R(g, "#f4ffb8", x | 0, y - oy | 0, 1, 1); g.globalAlpha = 1; }
+  if (TH.fx(g, oy, dt, W, HH, T)) {}   /* v111: 비 · 눈 · 벚꽃 · 단풍이 내리면 동백 꽃잎 · 반딧불 대신 */
+  else if (tk === "night") for (let i = 0; i < 14; i++) { const x = (i * 47 + Math.sin(T * .6 + i) * 14 + W) % W, y = I.PY + 62 + (i * 29) % Math.max(20, HH - I.PY - 70) + Math.cos(T * .8 + i * 2) * 6, a = .5 + .5 * Math.sin(T * 2.4 + i * 1.7); g.globalAlpha = a * .35; A.disc(g, "#d8ff8a", x | 0, y - oy | 0, 2, 2); g.globalAlpha = a; R(g, "#f4ffb8", x | 0, y - oy | 0, 1, 1); g.globalAlpha = 1; }
   else petals.forEach(p => { p.y += p.v * dt; p.x += Math.sin(T + p.p) * 8 * dt + 5 * dt; if (p.y > HH) { p.y = -4; p.x = Math.random() * W; } R(g, "#e2475a", p.x, p.y, 2, 1); R(g, "#ff9aa6", p.x + (Math.sin(T * 3 + p.p) > 0 ? 1 : 0), p.y + 1, 1, 1); });
-  if (LOGO && LOGO.width && title.classList.contains("on")) { const e = 1 - Math.pow(1 - drop, 3), bob = drop >= 1 ? Math.round(Math.sin(T * 1.5)) : 0, x = (W - LOGO.width) / 2 | 0, y = -LOGO.height + (LOGO.height + Math.max(22, HH * .058)) * e + (drop < 1 ? Math.sin(drop * 9) * 4 * (1 - drop) : 0) + bob | 0; R(g, "#4a2612", x + 22, 0, 2, y + 8); R(g, "#c98248", x + 22, 0, 1, y + 8); R(g, "#4a2612", x + LOGO.width - 24, 0, 2, y + 8); R(g, "#c98248", x + LOGO.width - 24, 0, 1, y + 8); g.drawImage(LOGO, x, y); }
+  if (LOGO && LOGO.width && title.classList.contains("on")) { const e = 1 - Math.pow(1 - drop, 3), bob = drop >= 1 ? Math.round(Math.sin(T * 1.5)) : 0, x = (W - LOGO.width) / 2 | 0, y = -LOGO.height + (LOGO.height + (HH < 400 ? 10 : Math.max(22, HH * .058))) * e + (drop < 1 ? Math.sin(drop * 9) * 4 * (1 - drop) : 0) + bob | 0; R(g, "#4a2612", x + 22, 0, 2, y + 8); R(g, "#c98248", x + 22, 0, 1, y + 8); R(g, "#4a2612", x + LOGO.width - 24, 0, 2, y + 8); R(g, "#c98248", x + LOGO.width - 24, 0, 1, y + 8); g.drawImage(LOGO, x, y); }
   if (hint) { hint.t -= dt; const el = tags.firstChild; if (hint.t < 0 || !el) hintHide(); else { const w = el.offsetWidth, x = clamp(hint.c.x * S - w / 2, 8, W * S - w - 8); el.style.transform = `translate(${x | 0}px,${(hint.c.y - 46) * S - el.offsetHeight | 0}px)`; el.style.setProperty("--ax", clamp(hint.c.x * S - x, 18, w - 18) + "px"); } }
 }
 /* 하늘에 떠다니는 것: 비행기(낮) · 별똥별과 불꽃(밤) */
@@ -206,7 +291,9 @@ function introTap(x, y) {
   const c = fr.slice().sort((p, q) => q.y - p.y).find(f => Math.abs(x - f.x) < 17 && y < f.y + 5 && y > f.y - 38); if (c) return hintOf(c); if (LIFE.introTap(x, y)) return hintHide();
   hintHide(); if (y > IN.PY - 4 && y < IN.PY + 60) { const [a, b] = laneY(); hero.path = [[clamp(x, 14, W - 14), clamp(y, a, b)]]; hero.rest = 4; emote(hero, "!", .7); }
 }
-async function enter() { LIFE.hush(); hintHide(); sfx("door"); await irisTo(0, hero.x * S, (hero.y - 16) * S); title.classList.remove("on"); title.innerHTML = ""; if (!$("intro").hidden) $("intro-start").click(); roomStart(true); await irisTo(1, sx_(P.x), sy_(P.y - 16)); }
+async function enter() { LIFE.hush(); hintHide(); sfx("door"); await irisTo(0, hero.x * S, (hero.y - 16) * S); title.classList.remove("on"); title.innerHTML = ""; if (!$("intro").hidden) $("intro-start").click(); roomStart(true); await irisTo(1, sx_(P.x), sy_(P.y - 16));
+  /* v111: '시작하기' = 가이드와 코스 짜기. 아직 짠 일정이 없으면 방에서 누구를 눌러야 할지 찾지 않게 나루가 먼저 말을 건다 */
+  if (!(ls("made72") && APP.resultModel())) setTimeout(() => { const o = OBJ.find(q => q.id === "route"); if (scene === "room" && !busy && o) { const sp = spotOf(o); goTo(sp[0], sp[1], () => use(o)); } }, 500); }
 
 /* 동그랗게 닫히고 열리는 화면 전환 */
 async function irisTo(open, cx, cy) {
@@ -224,7 +311,7 @@ function buildRoom() {
   const a = A.O, I = (id, x, y, im, spot, label, go, up) => ({ id, x, y, im, w: im.width, h: im.height, base: y + im.height, spot, label, go, up }), D = (d, x, y, im, spot) => ({ ...I("", x, y, im, spot), d });   /* D = 꾸밈 물건: 누르면 반응한다(life.js) */
   OBJ = [I("map", 65, 9, a.map(), [104, 100], () => M("지도", "Map", "地图", "地図"), talkMap, 1), I("hot", 8, 98, a.cart(), [86, 172], () => M("뜨는 곳", "Trending", "热门", "人気"), talkHot), I("log", 138, 96, a.desk(), [146, 186], () => "", talkLog, 1), I("route", 70, 206, a.table(), [142, 262], () => "", talkRoute),
     I("me", 8, 186, a.mirror(), [23, 261], () => M("거울", "Mirror", "镜子", "かがみ"), talkMirror), I("ride", 162, 192, a.stop(), [178, 264], () => M("타는 법", "Transit", "乘车", "乗り方"), talkRide), I("rest", 8, 270, a.sofa(), [86, 312], () => "", talkSofa), I("snd", 154, 274, a.radio(), [142, 318], () => M("라디오", "Radio", "收音机", "ラジオ"), talkRadio),
-    I("lang", 166, 328, a.globe(), [150, 346], () => M("언어", "Language", "语言", "言語"), talkLang), D("crate", 119, 84, a.crate(), [126, 112]), D("umb", 77, 80, a.umb(), [96, 112]), D("plant", 6, 326, a.plant(), [46, 334]), D("bags", 44, 338, a.bags(), [90, 352]), D("tube", 128, 350, a.tube(), [114, 366]), { id: "exit", x: 84, y: 364, w: 40, h: 36, base: 0, spot: [104, 374], label: () => M("나가기", "Exit", "出口", "出口"), go: talkExit, door: 1 }];
+    I("lang", 166, 328, a.globe(), [150, 346], () => M("언어", "Language", "语言", "言語"), talkLang), D("crate", 119, 84, TH.obj("crate") || a.crate(), [126, 112]), D("umb", 77, 80, a.umb(), [96, 112]), D("plant", 6, 326, TH.obj("plant") || a.plant(), [46, 334]), D("bags", 44, 338, a.bags(), [90, 352]), D("tube", 128, 350, TH.obj("tube") || a.tube(), [114, 366]), { id: "exit", x: 84, y: 364, w: 40, h: 36, base: 0, spot: [104, 374], label: () => M("나가기", "Exit", "出口", "出口"), go: talkExit, door: 1 }];
   const gi = guideId(), lo = logId(); NPC = { route: walker(gi, 142, 244, { home: [142, 244], rest: 3 }), log: walker(lo, 166, 178, { home: [166, 178], rest: 5, flip: false }) }; CAT = { x: 100, y: 330, t: 0, dir: 1, st: 2, rest: 4, path: null };
 }
 function base() { if (!BASE || BASE.tk !== tk) { BASE = { tk, c: A.roomBase(tk), l: A.lightMap(tk) }; wins = [[12, A.windowArt(tk, 46, 46)], [150, A.windowArt(tk, 46, 46)]]; } }
@@ -233,6 +320,7 @@ function roomStart(fresh) {
   size(); if (!OBJ.length || fresh) buildRoom(); if (!P || fresh) P = walker(me, 104, 372, { spd: 74 }); P.act = null; for (const k in NPC) { LIFE.stop(NPC[k]); NPC[k].talk = false; } LIFE.enter(); P.who = me; P.path = null; P.go = false;
   if (fresh) { P.back = true; P.path = [[104, 336]]; P.then = () => { P.back = false; if (!ls("adgMet")) setTimeout(() => emote(NPC.route, "!", 4), 200); }; busy = false; }
   paintTags(); paintHud(); camSet(1);
+  { const k = new Date().toDateString() + TH.now.key + TH.now.wx; if (fresh && ls("adgThSeen") !== k && TH.note().t) { ls("adgThSeen", k); setTimeout(() => { if (scene === "room") banner(); }, 900); } }   /* v111: 그날 처음 방에 들어오면 오늘 분위기를 알려 준다 */
 }
 function paintTags() {
   if (scene !== "room") return;
@@ -242,7 +330,7 @@ function paintTags() {
 let tagEl = [], LM = null;
 function paintHud() {
   if (scene !== "room") return; const d = new Date(), wd = d.getDay(), hh = d.getHours(), mm = String(d.getMinutes()).padStart(2, "0"), has = !!ls("made72");
-  const h = `<div class="g-sign"><b>${M("여행자의 방", "Traveler’s Room", "旅人的房间", "旅人の部屋")}</b><small>${has ? M("할 일: 지도에서 일정 따라가기", "Quest: follow your plan on the map", "任务：在地图上跟着行程走", "クエスト：地図で予定をたどる") : M(`할 일: ${nm(guideId())}에게 추천 경로 받기`, `Quest: ask ${nm(guideId())} for a route`, `任务：向${nm(guideId())}要推荐路线`, `クエスト：${nm(guideId())}にルートを聞く`)}</small></div>
+  const h = `<div class="g-sign"><b>${M("여행자의 방", "Traveler’s Room", "旅人的房间", "旅人の部屋")} ${TH.ICON[TH.now.key] || ""}</b><small>${has ? M("할 일: 지도에서 일정 따라가기", "Quest: follow your plan on the map", "任务：在地图上跟着行程走", "クエスト：地図で予定をたどる") : M(`할 일: ${nm(guideId())}에게 추천 경로 받기`, `Quest: ask ${nm(guideId())} for a route`, `任务：向${nm(guideId())}要推荐路线`, `クエスト：${nm(guideId())}にルートを聞く`)}</small></div>
    <button type="button" class="g-clock" data-h="time" aria-label="${M("시간대 바꿔 보기", "Preview another time of day", "预览其他时段", "ほかの時間帯を見る")}"><img src="${A.iconURL[tk === "am" ? "sun" : tk === "night" ? "moon" : tk]}" alt=""><span><b>${d.getMonth() + 1}/${d.getDate()} ${M("일월화수목금토"[wd], ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][wd], "日一二三四五六"[wd], "日月火水木金土"[wd])} ${pin ? "" : `${hh}:${mm}`}</b><small>${L4(TN[tk])}${pin ? ` · ${M("미리 보기", "preview", "预览", "プレビュー")}` : ""}</small><u class="dial" style="--p:${(((pin ? { morning: 7, am: 10.5, pm: 14.5, eve: 18.5, night: 0.5 }[tk] : hh + d.getMinutes() / 60) + 19) % 24 / 24 * 100).toFixed(1)}%"><i></i></u></span></button>
    <div class="g-icons"><button type="button" data-h="snd" aria-pressed="${snd.on}" aria-label="${M("소리", "Sound", "声音", "音")}"><img src="${A.iconURL.note}" alt=""></button><button type="button" data-h="bag" aria-label="${M("바로 가기", "Shortcuts", "快捷方式", "ショートカット")}"><img src="${A.iconURL.bag}" alt=""></button></div>`;
   if (hud._h !== h) { hud._h = h; hud.innerHTML = h; }
@@ -251,7 +339,7 @@ function paintHud() {
 let hudB = 0;
 setInterval(() => { if (scene === "room") paintHud(); }, 15000);
 hud.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b || busy) return; b.dataset.h === "snd" ? sound(!snd.on) : b.dataset.h === "time" ? nextTk() : talkBag(); });
-function camSet(k) { const tx = W >= A.RW ? (A.RW - W) / 2 : clamp(P.x - W / 2, 0, A.RW - W), top = Math.ceil((hudB || 82) / S), lo = A.RH - HH + 10, ty = HH >= A.RH + top ? (A.RH - HH - top) / 2 : HH > A.RH - 30 ? (P.y > 346 ? lo : -top) : clamp(P.y - HH * .52, -top, lo); camX += (tx - camX) * k; camR += (ty - camR) * k; }
+function camSet(k) { const tx = W >= A.RW ? (A.RW - W) / 2 : clamp(P.x - W / 2, 0, A.RW - W), top = Math.ceil((hudB || 82) / S), lo = A.RH - HH + 10, ty = HH >= A.RH + top ? (A.RH - HH - top) / 2 : clamp(P.y - HH * .52, -top, lo);   /* v111: 예전엔 거의 들어가는 화면(390×844 등)에서 아래 37줄이 늘 잘렸다 */ camX += (tx - camX) * k; camR += (ty - camR) * k; }
 /* 길 찾기: 6도트 칸으로 넓게 찾고, 막히지 않으면 곧게 편다 */
 function route(x0, y0, x1, y1) {
   const C = 6, nx = Math.ceil(A.RW / C), ny = Math.ceil(A.RH / C), id = (i, j) => j * nx + i, cx = i => i * C + 3; let bi = -1, bd = 1e9, st = -1, sd = 1e9;
@@ -280,10 +368,10 @@ function roomTick(dt) {
   for (const k in NPC) { const n = NPC[k]; LIFE.npc(n, k, dt); stepW(n, dt); if (n.flash > 0) n.flash -= dt; }
   LIFE.roomTick(dt); const C = CAT; C.t += dt; if (C.path) { const [tx, ty] = C.path[0], dx = tx - C.x, dy = ty - C.y, d = Math.hypot(dx, dy); C.st = 0; if (d < 1) { C.path.shift(); if (!C.path.length) { C.path = null; C.st = 2; } } else { C.x += dx / d * 24 * dt; C.y += dy / d * 24 * dt; if (Math.abs(dx) > .5) C.dir = dx > 0 ? 1 : -1; } } else { C.rest -= dt; const zz = tk === "night" || tk === "pm", at = Math.hypot(C.x - 104, C.y - 153) < 4; if (zz && at) { C.rest = 2; C.z = 1; } else C.z = 0; if (C.rest < 0 && zz && !at) { C.rest = 2; C.path = route(C.x, C.y, 104, 153); } else if (C.rest < 0) { C.rest = 4 + Math.random() * 6; C.path = route(C.x, C.y, 24 + Math.random() * 160, 180 + Math.random() * 190); } }
   camSet(Math.min(1, dt * 6)); const ox = Math.round(camX), oy = Math.round(camR);
-  g.fillStyle = "#23130a"; g.fillRect(0, 0, W, HH); g.drawImage(BASE.c, -ox, -oy); wins.forEach(([x, c], i) => { g.drawImage(c, x - ox, 12 - oy); view(x - ox, 12 - oy, i); }); LIFE.floorFx(g, ox, oy, T);
+  g.fillStyle = "#23130a"; g.fillRect(0, 0, W, HH); g.drawImage(BASE.c, -ox, -oy); wins.forEach(([x, c], i) => { g.drawImage(c, x - ox, 12 - oy); view(x - ox, 12 - oy, i); TH.win(g, x - ox, 12 - oy, i, T, tk); }); LIFE.floorFx(g, ox, oy, T);
   /* 문 앞 · 고를 수 있는 자리 빛 */
   const pul = (T * 2.4 | 0) % 2; g.globalAlpha = .55; A.disc(g, "#ffe98a", 104 - ox, 374 - oy, 15 + pul, 4 + pul); g.globalAlpha = 1; A.disc(g, "#2f8f88", 104 - ox, 374 - oy, 12, 2);
-  const L = OBJ.filter(o => o.im).map(o => [o.id === "map" ? 0 : o.base - 3, () => { LIFE.drawObj(g, o, ox, oy); live(o, ox, oy); }]).concat(LIFE.items(g, ox, oy));
+  const L = OBJ.filter(o => o.im).map(o => [o.id === "map" ? 0 : o.base - 3, () => { LIFE.drawObj(g, o, ox, oy); live(o, ox, oy); }]).concat(LIFE.items(g, ox, oy), TH.items(g, ox, oy, T));
   L.push([P.y, () => drawW(P, ox, oy)], [CAT.y, () => { const s = A.cat[C.st === 2 ? 2 : (C.t * 6 | 0) % 2], x = C.x - ox - 11 | 0; R(g, "rgba(40,22,10,.25)", x + 3, C.y - oy - 1, 16, 2); g.save(); if (C.dir < 0) { g.translate(x + 22, 0); g.scale(-1, 1); g.drawImage(s, 0, C.y - oy - 10 | 0); } else g.drawImage(s, x, C.y - oy - 10 | 0); g.restore(); if (CAT.z) { const p = (T * .5) % 1; g.globalAlpha = 1 - p; A.map(g, x + 14 + p * 5 | 0, C.y - oy - 14 - p * 10 | 0, ["aaa", ".a.", "aaa"], { a: "#fffaf0" }); g.globalAlpha = 1; } }]);
   for (const k in NPC) L.push([NPC[k].y, () => { const n = NPC[k]; drawW(n, ox, oy); if (n.flash > 0) { g.globalAlpha = .7; A.disc(g, "#ffffff", n.x - ox + (n.flip ? -4 : 4) | 0, n.y - oy - 12 | 0, 7, 7); g.globalAlpha = 1; } }]);
   dust = dust.filter(d => (d.t -= dt) > 0); dust.forEach(d => { if (d.r) { g.globalAlpha = d.t * 1.6; const r = 9 - d.t * 12 | 0; R(g, "#fffaf0", d.x - ox - r, d.y - oy, 2, 1); R(g, "#fffaf0", d.x - ox + r, d.y - oy, 2, 1); R(g, "#fffaf0", d.x - ox, d.y - oy - r / 2, 1, 1); R(g, "#fffaf0", d.x - ox, d.y - oy + r / 2, 1, 1); g.globalAlpha = 1; } else { g.globalAlpha = d.t; R(g, "#f7dcb4", d.x - ox - 1, d.y - oy - (.35 - d.t) * 9, 3, 2); g.globalAlpha = 1; } });
@@ -291,12 +379,15 @@ function roomTick(dt) {
   /* 빛: 어두운 시간은 등불 둘레만 환하고, 창가에는 먼지가 햇살에 떠다닌다 */
   const t = A.SKY[tk]; if (BASE.l) { let m = BASE.l, x = -ox, y = -oy;
     if (t.lamp) { /* 사람 둘레는 조금 더 밝게 */ if (!LM || LM.width !== W || LM.height !== HH) LM = cv(W, HH); const q = LM.getContext("2d"); q.globalAlpha = 1; R(q, t.room, 0, 0, W, HH); q.drawImage(BASE.l, -ox, -oy); [P, NPC.route, NPC.log].forEach(c => [26, 19, 12].forEach(r => { q.globalAlpha = .26; A.disc(q, "#fff0d4", c.x - ox | 0, c.y - 16 - oy | 0, r, r); })); m = LM; x = y = 0; }
-    g.globalCompositeOperation = "multiply"; g.drawImage(m, x, y); g.globalCompositeOperation = "source-over"; }
-  if (t.lamp || LIFE.on("lights")) bulbs(ox, oy); mood(ox, oy); if (tk !== "night") { const [c, , sl, len] = t.beam; for (let i = 0; i < 22; i++) { const p = (T * .05 + i * .137) % 1, yy = p * len * .9, x = (i % 2 ? 158 : 20) + (i * 13) % 34 + yy * sl + Math.sin(T * .7 + i) * 3; if (x < 7 || x > A.RW - 7) continue; g.globalAlpha = (.35 + .35 * Math.sin(T * 1.6 + i * 2)) * (1 - p); R(g, c, x - ox, 80 + yy - oy, 1, 1); } g.globalAlpha = 1; }
+    if (TH.now.wx && !t.lamp) { g.globalCompositeOperation = "multiply"; R(g, TH.now.wx === "snow" ? "#e4e6ee" : "#d2d6e0", 0, 0, W, HH); g.globalCompositeOperation = "source-over"; } else { g.globalCompositeOperation = "multiply"; g.drawImage(m, x, y); g.globalCompositeOperation = "source-over"; } }   /* v111: 흐린 날엔 햇살 줄기 없이 */
+  const tb = TH.bulbs(g, ox, oy, T, !!t.lamp); if (t.lamp || LIFE.on("lights")) bulbs(ox, oy, !tb); mood(ox, oy);   /* v111: 공휴일엔 줄전구 자리에 장식 */ if (tk !== "night" && !TH.now.wx) { const [c, , sl, len] = t.beam; for (let i = 0; i < 22; i++) { const p = (T * .05 + i * .137) % 1, yy = p * len * .9, x = (i % 2 ? 158 : 20) + (i * 13) % 34 + yy * sl + Math.sin(T * .7 + i) * 3; if (x < 7 || x > A.RW - 7) continue; g.globalAlpha = (.35 + .35 * Math.sin(T * 1.6 + i * 2)) * (1 - p); R(g, c, x - ox, 80 + yy - oy, 1, 1); } g.globalAlpha = 1; }
   /* 가까운 것 */
   near = null; if (!busy) { let bd = 24; OBJ.forEach(o => { if (!o.go) return; const s = spotOf(o), d = Math.hypot(P.x - s[0], P.y - s[1]); if (d < bd) { bd = d; near = o; } }); }
   if (!!near !== !act.hidden || (near && act._o !== near.id + state.lang)) { act.hidden = !near; if (near) { act._o = near.id + state.lang; const n = npcOf(near.id); act.innerHTML = `<i></i>${n ? M(`${nm(n.who)}에게 말 걸기`, `Talk to ${nm(n.who)}`, `和${nm(n.who)}说话`, `${nm(n.who)}と話す`) : E(near.label() || M("쉬어 가기", "Take a rest", "休息一下", "ひと休み"))}`; } }
-  tagEl.forEach(el => { let x, y; if (el.dataset.n) { const n = NPC[el.dataset.n]; x = n.x; y = n.y - 42 - (n.lift || 0); el.style.opacity = n.bub ? 0 : 1; } else if (el.classList.contains("me")) { x = P.x; y = P.y - 41; el.style.opacity = P.bub ? 0 : 1; } else { const o = OBJ.find(q => q.id === el.dataset.o); x = o.x + o.w / 2; y = o.door ? 356 : o.y - 1; if (o.id === "map") y = o.y + 8; } el.style.transform = `translate(${sx_(x) | 0}px,${sy_(y) | 0}px) translate(-50%,-100%)`; });
+  const ic = document.querySelector("#g .g-icons"), ib = ic && ic.offsetParent && ic.getBoundingClientRect(), rb = root.getBoundingClientRect();
+  const PL = [], dlT = dl && !dl.hidden ? dl.getBoundingClientRect().top - rb.top : null; tagEl.forEach(el => { let x, y; if (el.dataset.n) { const n = NPC[el.dataset.n]; x = n.x; y = n.y - 42 - (n.lift || 0); el.style.opacity = n.bub ? 0 : 1; } else if (el.classList.contains("me")) { x = P.x; y = P.y - 41; el.style.opacity = P.bub ? 0 : 1; } else { const o = OBJ.find(q => q.id === el.dataset.o); x = o.x + o.w / 2; y = o.door ? 356 : o.y - 1; if (o.id === "map") y = o.y + 8; } const hw = (el.offsetWidth || 60) / 2 + 3; let X = clamp(sx_(x), hw, W * S - hw); const under = ib && X + hw > ib.left - rb.left && sy_(y) > ib.top - rb.top && sy_(y) - (el.offsetHeight || 16) < ib.bottom - rb.top;   /* 오른쪽 음악 · 가방 단추 밑에 깔린 이름표도 */
+    if ((under || sy_(y) - (el.offsetHeight || 16) < (hudB || 82)) && !el.dataset.n && !el.classList.contains("me")) el.style.opacity = 0; else if (!el.dataset.n && !el.classList.contains("me")) el.style.opacity = "";   /* 위 상태판 밑으로 들어간 물건 이름표는 감춘다(반쯤 삐져나오지 않게) */ let Y = sy_(y); if (el.dataset.n || el.classList.contains("me")) { const th = (el.offsetHeight || 16) + 2; if (Y - th < (hudB || 82)) Y = sy_(y + 46) + th; if (ib && Y > ib.top - rb.top && Y - th < ib.bottom - rb.top && X + hw > ib.left - rb.left) X = Math.max(hw, ib.left - rb.left - hw);   /* 오른쪽 단추 밑에 깔리면 왼쪽으로 */   /* 머리 위 이름표가 위 상태판 밑에 깔리면 발밑으로 */ for (let k = 0; k < 3; k++) { const hit = PL.find(q => Math.abs(q.X - X) < q.hw + hw && Math.abs(q.Y - Y) < th); if (!hit) break; Y = hit.Y - th; } if (dlT != null && Y > dlT + 2) el.style.opacity = 0; if (el.style.opacity !== "0") PL.push({ X, Y, hw }); }   /* v111(12-21 방 다시 보기): 대화창 뒤에 깔린 캐릭터 이름표가 말하는 사람 이름 옆으로 삐져나와 'But Butter'처럼 보였다 → 대화창에 가린 이름표는 감춘다 */   /* v111: 캐릭터끼리 가까우면 이름표가 겹쳤다 → 뒤엣것을 위로 비켜 쌓는다 */
+    el.style.transform = `translate(${X | 0}px,${Y | 0}px) translate(-50%,-100%)`; });   /* v111: 화면 가장자리에서 이름표가 잘리지 않게 */
 }
 /* 창밖: 지나가는 배와 갈매기 */
 function view(x, y, i) {
@@ -311,15 +402,15 @@ function mood(ox, oy) {
   else if (tk === "night") { for (let i = 0; i < 26; i++) { const x = 8 + (i * 53 + T * 1.6) % 192, y = 12 + (i * 29) % 52, a = .35 + .45 * Math.sin(T * 1.1 + i * 1.9); if (a < .05 || (x > 10 && x < 60 && y > 10) || (x > 148 && x < 198 && y > 10)) continue; g.globalAlpha = a; R(g, i % 4 ? "#cfe0ff" : "#ffe9a8", x - ox, y - oy, i % 5 ? 1 : 2, i % 5 ? 1 : 2); } g.globalAlpha = 1; }
 }
 /* 저녁부터 벽 줄전구와 탁자 등잔에 불이 든다 */
-function bulbs(ox, oy) {
-  for (let i = 0; i < 14; i++) { const x = 8 + i * 14.6 - ox | 0, y = 11 + Math.round(Math.abs(Math.sin(i * 1.57)) * 3) - oy, c = ["#ffdf6b", "#ff9a7a", "#9fe8dc", "#ffc0d8"][i % 4], on = Math.sin(T * 1.8 + i * 1.3) > -.75; if (on) { g.globalAlpha = .28; A.disc(g, c, x + 1, y + 1, 4, 4); g.globalAlpha = 1; } R(g, A.OL, x, y - 2, 2, 1); R(g, on ? c : "#8f6a3c", x, y - 1, 2, 3); R(g, on ? "#fffbe0" : "#b08850", x, y - 1, 1, 1); }
+function bulbs(ox, oy, str) {
+  if (str) for (let i = 0; i < 14; i++) { const x = 8 + i * 14.6 - ox | 0, y = 11 + Math.round(Math.abs(Math.sin(i * 1.57)) * 3) - oy, c = ["#ffdf6b", "#ff9a7a", "#9fe8dc", "#ffc0d8"][i % 4], on = Math.sin(T * 1.8 + i * 1.3) > -.75; if (on) { g.globalAlpha = .28; A.disc(g, c, x + 1, y + 1, 4, 4); g.globalAlpha = 1; } R(g, A.OL, x, y - 2, 2, 1); R(g, on ? c : "#8f6a3c", x, y - 1, 2, 3); R(g, on ? "#fffbe0" : "#b08850", x, y - 1, 1, 1); }
   const f = (T * 7 | 0) % 3; [[114, 204], [187, 112]].forEach(([x, y], i) => { g.globalAlpha = .2; A.disc(g, "#ffd98a", x - ox, y - oy, 9 + (f === 1 ? 1 : 0), 8); g.globalAlpha = 1; if (!i) { R(g, "#ffb54a", x - 1 - ox, y - 2 - oy - (f ? 1 : 0), 3, 4); R(g, "#fff6c8", x - ox, y - oy, 1, 2); } });
 }
 /* 움직이는 물건: 김 나는 어묵 · 반짝이는 핀 · 라디오 음표 */
 function live(o, ox, oy) {
   const x = o.x - ox, y = o.y - oy;
   if (o.id === "hot") for (let i = 0; i < 3; i++) { const p = (T * .7 + i * .33) % 1; g.globalAlpha = .6 * (1 - p); R(g, "#ffffff", x + 12 + i * 6 + Math.sin(T * 3 + i) * 2, y + 36 - p * 12, 2, 3); g.globalAlpha = 1; }
-  else if (o.id === "route") { const m = A.meal[tk]; g.drawImage(m, x + 1, y + 8 - m.height + 4); if (tk !== "pm" && tk !== "am") for (let i = 0; i < 2; i++) { const p = (T * .5 + i * .5) % 1; g.globalAlpha = .55 * (1 - p); R(g, "#fff", x + 4 + i * 2 + Math.sin(T * 2.6 + i * 2) * 1.5, y - p * 10, 1, 3); } g.globalAlpha = 1; R(g, A.OL, x + 42, y - 1, 5, 9); R(g, "#ffdf6b", x + 43, y, 3, 2); R(g, "#c98248", x + 43, y + 5, 3, 2); R(g, "#fff6dc", x + 43, y + 2, 3, 3); }
+  else if (o.id === "route") { const m = TH.meal(tk) || A.meal[tk]; g.drawImage(m, x + 1, y + 8 - m.height + 4); if (tk !== "pm" && tk !== "am") for (let i = 0; i < 2; i++) { const p = (T * .5 + i * .5) % 1; g.globalAlpha = .55 * (1 - p); R(g, "#fff", x + 4 + i * 2 + Math.sin(T * 2.6 + i * 2) * 1.5, y - p * 10, 1, 3); } g.globalAlpha = 1; R(g, A.OL, x + 42, y - 1, 5, 9); R(g, "#ffdf6b", x + 43, y, 3, 2); R(g, "#c98248", x + 43, y + 5, 3, 2); R(g, "#fff6dc", x + 43, y + 2, 3, 3); }
   else if (o.id === "me") { /* 거울: 바로 앞(아래쪽)에 선 친구만, 선 자리 그대로 비친다. 멀어지면 뒤로 물러나 작은 칸 밖으로 사라진다. 거울을 보면 얼굴, 등지면 뒷모습 */
     const fy = o.y + 56, L = [P, ...Object.values(NPC)].filter(c => c && !c.lift && Math.abs(c.x - o.x - 15) < 14 && c.y > fy && c.y < fy + 44).sort((p, q) => q.y - p.y); if (!L.length) return;
     g.save(); g.beginPath(); for (let j = -15; j <= 15; j++) { const w = Math.round(8 * Math.sqrt(1 - j * j / 240)); g.rect(x + 15 - w, y + 23 + j, w * 2 + 1, 1); } g.clip();
@@ -337,7 +428,7 @@ function setK(x, y) { const was = keys.any; keys.x = x; keys.y = y; keys.any = M
 const KM = { ArrowLeft: "l", a: "l", ArrowRight: "r", d: "r", ArrowUp: "u", w: "u", ArrowDown: "d", s: "d" };
 function keyMove() { const d = keys.d; setK((d.r ? 1 : 0) - (d.l ? 1 : 0), (d.d ? 1 : 0) - (d.u ? 1 : 0)); }
 addEventListener("keydown", e => {
-  if (!dl.hidden) { dlgKey(e); return; } if (root.hidden || !bye.hidden) return; const k = KM[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+  if (!qk.hidden) { if (e.key === "Escape") qkClose(); return; } if (!dl.hidden) { dlgKey(e); return; } if (root.hidden || !bye.hidden) return; const k = KM[e.key.length === 1 ? e.key.toLowerCase() : e.key];
   if (k) { e.preventDefault(); keys.d[k] = 1; keyMove(); } else if ((e.key === " " || e.key === "Enter") && scene === "room" && near && !busy) { e.preventDefault(); use(near); } else if (e.key === "Enter" && scene === "intro" && !busy && title.classList.contains("on") && !(document.activeElement && title.contains(document.activeElement))) enter();
 });
 addEventListener("keyup", e => { const k = KM[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (k) { keys.d[k] = 0; keyMove(); } });
@@ -352,11 +443,11 @@ act.addEventListener("click", () => use(near));
 /* ================= 대화 상자 ================= */
 const dt_ = dl.querySelector(".gd-tx"), dch = dl.querySelector(".gd-ch"), dfc = dl.querySelector(".gd-face canvas"), dnm = dl.querySelector(".gd-face b"), dsc = dl.querySelector(".gd-scroll"), dbx = dl.querySelector(".gd-box");
 const D = { typing: 0, full: "", res: null, opt: null, who: null, i: 0 };
-function face(t) { if (dl.hidden || !D.who) return; const q = dfc.getContext("2d"); q.clearRect(0, 0, 40, 40); if (D.who === "cat") { q.imageSmoothingEnabled = false; q.drawImage(A.cat[2], 2, 0, 12, 10, 2, 6, 36, 30); return; } q.drawImage(img[D.who], (D.typing && (t * 9 | 0) % 2 ? 5 : D.opt && D.opt.happy ? 9 : (t % 3) < .14 ? 4 : 0) * 40, 0, 40, 40, 0, 0, 40, 40); }
+function face(t) { if (dl.hidden || !D.who) return; const q = dfc.getContext("2d"); q.clearRect(0, 0, 40, 40); if (D.who === "cat") { q.imageSmoothingEnabled = false; q.drawImage(A.cat[2], 2, 0, 12, 10, 2, 6, 36, 30); return; } const fn = D.typing && (t * 9 | 0) % 2 ? 5 : D.opt && D.opt.happy ? 9 : (t % 3) < .14 ? 4 : 0; q.drawImage(img[D.who], fn * 40, 0, 40, 40, 0, 0, 40, 40); TH.wear(q, D.who, fn, 0, 0, "room"); }
 function hideDlg() { clearInterval(D.typing); D.typing = 0; dl.hidden = true; dsc.hidden = true; dsc.innerHTML = ""; D.res = null; D.who = null; Object.values(NPC).forEach(n => n.talk = false); if (P) P.talk = false; }
 function done() { clearInterval(D.typing); D.typing = 0; dt_.textContent = D.full; dl.classList.add("ready"); Object.values(NPC).forEach(n => n.talk = false); }
 /* 말하기. 고를 것이 없으면 누를 때 넘어가고, 있으면 고른 값을 돌려준다 */
-function say(who, text, o) {
+function say(who, text, o) { LIFE.hush();
   o = o || {}; clearInterval(D.typing); D.opt = o; D.who = who; D.full = text; dl.hidden = false; dl.classList.remove("ready"); dl.classList.toggle("ask", !!(o.choices || o.html)); dl.classList.toggle("on-map", scene === "app");
   dnm.textContent = who === "cat" ? M("고양이", "Cat", "猫", "ねこ") : nm(who); dt_.textContent = ""; dch.className = "gd-ch" + (o.grid ? " grid" : ""); dch.innerHTML = o.html || (o.choices || []).map((c, i) => `<button type="button" data-i="${i}" class="${c.c || ""}"><i></i><span>${E(c.t)}${c.s ? `<small>${E(c.s)}</small>` : ""}</span></button>`).join(""); dch.scrollTop = 0;
   const np = Object.values(NPC).find(n => n.who === who); Object.values(NPC).forEach(n => n.talk = n === np && scene === "room"); if (P && who === P.who && scene === "room") P.talk = true;
@@ -386,15 +477,17 @@ async function logHub(by) {
   const v = await say(w, vo(w, "log"), { choices: [
     ...(r ? [{ v: 2, t: M("🖼️ 여행 카드 만들기", "🖼️ Make my trip card", "🖼️ 制作旅行卡", "🖼️ 旅カードを作る"), s: M("사진으로 저장해서 SNS에 올려요", "Save as a picture for social media", "存成图片发到社交网络", "画像で保存してSNSへ") }] : []),
     { v: 3, t: M("📖 부산 탐험 도감", "📖 Busan Explorer Book", "📖 釜山探险图鉴", "📖 釜山探検図鑑"), s: M("다녀온 명소 · 동네 배지", "Places visited · area badges", "去过的景点 · 街区徽章", "行った名所・エリアバッジ") },
-    { v: 1, t: M("📒 미니홈피 · 기록장", "📒 Mini homepage & log board", "📒 迷你主页 · 记录板", "📒 ミニホームページ・記録帳"), s: M("다른 여행자의 길 보기 · 내 길 올리기", "See others’ routes · share yours", "看看别人的路线 · 分享我的", "ほかの旅人のルート・自分のルートを投稿") },
+    { v: 1, t: M("📒 미니홈피 · 기록장", "📒 Minihompy & Trip Board", "📒 迷你小窝 · 记录墙", "📒 ミニホムピ・みんなの記録"), s: M("다른 여행자의 길 보기 · 내 길 올리기", "See others’ routes · share yours", "看看别人的路线 · 分享我的", "ほかの旅人のルート・自分のルートを投稿") },
     { v: 0, t: M("다음에 볼게", "Maybe later", "下次再看", "また今度"), c: "sub" }] });
   if (v === 2) await TR.show(r, false, w);
   else if (v === 3) await HP.book(w);
   else if (v === 1) { const open = () => { window.ADG_LOGDIRECT = 1; APP.go("log"); }; if (inRoom) await leave("log", async () => open()); else { hideDlg(); open(); } }
 }
 async function talkLog() { await logHub(); }
-async function talkSofa() { const c = pick(APP.CC); P.jump = .45; LIFE.react("rest"); await say(me, vo(me, "sofa")); await say(me, `${L4(c.t)}… ${L4(c.w)}`); }
-async function talkCat() { const c = pick(APP.CC); sfx("ok"); const a = await say("cat", M("야옹. (뭔가 알고 있는 눈빛이다)", "Meow. (It looks like it knows something.)", "喵。（它好像知道些什么）", "ニャー。（何か知っていそうな目だ）"), { choices: [{ t: M("귀띔해 줘", "Give me a tip", "给点提示", "ヒントちょうだい"), v: 1 }, { t: M("쓰다듬기", "Pet the cat", "摸摸它", "なでる"), v: 2 }] }); if (a === 1) { ls("adgHint", c.g); await say("cat", `${M("야옹!", "Meow!", "喵！", "ニャ！")} ${L4(c.t)}. ${L4(c.w)}`); } else { emote(P, "v"); LIFE.act(P, "pet"); await say("cat", M("골골골…", "Purrrr…", "呼噜呼噜……", "ゴロゴロ…")); await say(me, vo(me, "cat")); } }
+/* v111(12-21 방 다시 보기): 코스 귀띔의 설명은 코스 전체가 아니라 대표 장소(c.h) 설명이라 '송도 바다 · 케이블카 코스 — 송도 옆 절벽 공원…'처럼 어긋나 보였다 → 장소 이름을 앞에 붙인다 */
+const CW = c => (c.h ? L4(c.h) + M(": ", ": ", "：", "：") : "") + L4(c.w);
+async function talkSofa() { const c = pick(APP.CC); P.jump = .45; LIFE.react("rest"); await say(me, vo(me, "sofa")); /* v111(12-21): 코스 이름 뒤에 첫 장소 설명이 '…'로 바로 붙어 무슨 말인지 몰랐다 → '이런 코스 어때?' */ await say(me, `${M("이런 코스 어때? ", "How about this course? ", "这条路线怎么样？", "このコースはどう？")}‘${L4(c.t)}’ — ${CW(c)}`); }
+async function talkCat() { const c = pick(APP.CC); sfx("ok"); const a = await say("cat", M("야옹. (뭔가 알고 있는 눈빛이다)", "Meow. (It looks like it knows something.)", "喵。（它好像知道些什么）", "ニャー。（何か知っていそうな目だ）"), { choices: [{ t: M("귀띔해 줘", "Give me a tip", "给点提示", "ヒントちょうだい"), v: 1 }, { t: M("쓰다듬기", "Pet the cat", "摸摸它", "なでる"), v: 2 }] }); if (a === 1) { ls("adgHint", c.g); await say("cat", `${M("야옹!", "Meow!", "喵！", "ニャ！")} ${L4(c.t)}. ${CW(c)}`); } else { emote(P, "v"); LIFE.act(P, "pet"); await say("cat", M("골골골…", "Purrrr…", "呼噜呼噜……", "ゴロゴロ…")); await say(me, vo(me, "cat")); } }
 async function talkRadio() { sound(!snd.on); await say(me, snd.on ? vo(me, "radioOn") : vo(me, "radioOff")); }
 async function talkLang() { const v = await say(me, "Language · 언어 · 语言 · 言語", { grid: 1, choices: LANGS.map(([v, t]) => ({ v, t, c: langOn(v) ? "on" : "" })), cancel: 0 }); if (v) { setLang4(v); await wait(40); paintTags(); hud._h = ""; paintHud(); act._o = ""; } }
 async function talkMirror() {
@@ -420,8 +513,8 @@ const A_ = { who: null, len: 0, date: null, gu: [] };
 async function talkRoute() {
   const w = NPC.route.who, has = !!ls("made72") && !!APP.resultModel(); if (!ls("adgMet")) { ls("adgMet", "1"); await say(w, vo(w, "met"), { happy: 1 }); }
   for (;;) {
-    const v = await say(w, vo(w, "hi_" + tk) + " " + vo(w, has ? "plan1" : "plan0"), { choices: [{ v: 1, t: has ? M("새 추천 경로 받기", "Get a new route", "重新推荐路线", "新しいルートをもらう") : M("좋아, 물어봐!", "Sure, ask away!", "好，问吧！", "いいよ、聞いて！") }, ...(has ? [{ v: 2, t: M("지난번 일정 보여 줘", "Show my last plan", "看看上次的行程", "前の予定を見せて") }] : []), { v: 3, t: M("여행지 귀띔만 듣기", "Just give me a tip", "只听听推荐景点", "おすすめだけ聞く") }, { v: 0, t: M("다음에 올게", "See you later", "下次再来", "また来るね") }] });
-    if (!v) return; if (v === 3) { const c = pick(APP.CC); ls("adgHint", c.g); await say(w, `${vo(w, "tip")} ${L4(c.t)}! ${L4(c.w)}`, { happy: 1 }); continue; }
+    const v = await say(w, (TH.line(w) ? TH.line(w) : vo(w, "hi_" + tk)) + " " + vo(w, has ? "plan1" : "plan0"), { choices: [{ v: 1, t: has ? M("새 추천 경로 받기", "Get a new route", "重新推荐路线", "新しいルートをもらう") : M("좋아, 물어봐!", "Sure, ask away!", "好，问吧！", "いいよ、聞いて！") }, ...(has ? [{ v: 2, t: M("지난번 일정 보여 줘", "Show my last plan", "看看上次的行程", "前の予定を見せて") }] : []), { v: 3, t: M("여행지 귀띔만 듣기", "Just give me a tip", "只听听推荐景点", "おすすめだけ聞く") }, { v: 0, t: M("다음에 올게", "See you later", "下次再来", "また来るね") }] });
+    if (!v) return; if (v === 3) { const c = pick(APP.CC); ls("adgHint", c.g); await say(w, `${vo(w, "tip")} ${L4(c.t)}! ${CW(c)}`, { happy: 1 }); continue; }
     if (v === 2) return showPlan(w); if (await quiz(w)) return showPlan(w, true);
   }
 }
@@ -434,8 +527,12 @@ async function quiz(w) {
     async () => { for (;;) { const v = await askGu(w, day); if (v === "back") { if (day > 0) { day--; A_.gu.length = day; continue; } return v; } if (v === "auto") { const own = A_.gu.filter(Boolean), rest = guOrder(own[0]).map(x => x.g).filter(x => !own.includes(x)); while (A_.gu.length < A_.len) A_.gu.push(rest.shift() || own[0]); return 1; } A_.gu[day] = v; if (++day >= A_.len) return 1; } }
   ];
   while (i < steps.length) { if (i === 3) { day = 0; A_.gu = []; } const r = await steps[i](); if (r === "back") { if (!i) return false; i--; } else i++; }
+  try { localStorage.removeItem("adgQkNow"); } catch (e) {}
   await say(w, vo(w, "ok_" + (["s", "f", "fa", "c"].includes(A_.who) ? A_.who : "x"))); emote(NPC.route, "z", 3); NPC.route.jump = .45;
-  const typing = say(w, vo(w, "think")); await apply(); await Promise.race([typing, wait(2600)]); return true;
+  const typing = say(w, vo(w, "think")); await apply();
+  /* v111: 오늘 출발인데 이미 늦은 시각이면(저녁에 '오늘'을 고른 경우) 1일차는 바로 코스 받기처럼 밤 10시까지 갈 수 있는 곳만 남긴다 */
+  if (A_.date && +A_.date === +day0(0)) { try { const c = qkTrim(); if (c) { await wait(40); QKTODAY = c; } } catch (e) { console.error("today trim", e); } }
+  await Promise.race([typing, wait(2600)]); return true;
 }
 /* 취향: 추천 코스 5개 + '다른 동네'(16개 구). 방금 귀띔으로 들은 코스는 맨 위로 */
 const STAYS = RG.stays;
@@ -469,7 +566,8 @@ async function showPlan(w, fresh) {
   const m = APP.resultModel(); if (!m) { await say(w, vo(w, "fail")); return; }
   if (fresh) { sfx("win"); emote(NPC.route, "v", 2); NPC.route.jump = .45; hud._h = ""; paintHud(); }
   dsc.innerHTML = scrollHTML(m); dsc.hidden = false; dsc.scrollTop = 0;
-  const v = await say(w, fresh ? vo(w, "done") : vo(w, "old"), { happy: 1, grid: 1, cancel: 0, choices: [{ v: 1, t: M("지도로 가자!", "To the map!", "去地图！", "地図へ！") }, { v: 2, t: M("일정 자세히 보기", "See details", "查看详情", "くわしく見る") }, { v: 3, t: M("다시 고를래", "Choose again", "重新选择", "選び直す") }, { v: 0, t: M("방에 더 있을래", "Stay here", "留在房间", "部屋にいる") }] });
+  const tdy = !(fresh && QKTODAY) ? "" : w === "naru" ? M("오늘은 시간이 얼마 안 남아서 아직 갈 수 있는 곳만 남겼어요. ", "It’s getting late, so I kept only places you can still reach today. ", "今天时间不多了，只留下还来得及去的地方。", "今日はもう遅いので、まだ間に合う場所だけ残しました。") : M("오늘은 시간이 얼마 안 남아서 아직 갈 수 있는 곳만 남겼어! ", "It’s getting late, so I kept only places you can still reach today! ", "今天时间不多了，只留下还来得及去的地方！", "今日はもう遅いから、まだ間に合う場所だけ残したよ！"); QKTODAY = 0;
+  const v = await say(w, tdy + (fresh ? vo(w, "done") : vo(w, "old")), { happy: 1, grid: 1, cancel: 0, choices: [{ v: 1, t: M("지도로 가자!", "To the map!", "去地图！", "地図へ！") }, { v: 2, t: M("일정 자세히 보기", "See details", "查看详情", "くわしく見る") }, { v: 3, t: M("다시 고를래", "Choose again", "重新选择", "選び直す") }, { v: 0, t: M("방에 더 있을래", "Stay here", "留在房间", "部屋にいる") }] });
   dsc.hidden = true; dsc.innerHTML = "";
   if (v === 1) { await leave("map", openMap); await mapTalk(w, m); } else if (v === 2) await leave("route", async () => { APP.go("route"); APP.wzGo(4); }); else if (v === 3) { if (await quiz(w)) return showPlan(w, true); }
 }
@@ -546,7 +644,7 @@ let last = 0; function loop(t) {
   requestAnimationFrame(loop); const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; T += dt; face(T); if (document.hidden || root.hidden) return; if (scene === "intro") introTick(dt); else if (scene === "room") roomTick(dt); if (snap) { snapA -= dt / 1.1; if (snapA <= 0 || snap.width !== W || snap.height !== HH) snap = null; else { g.globalAlpha = snapA; g.drawImage(snap, 0, 0); g.globalAlpha = 1; } } }
 let rz = 0; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { size(); if (scene === "intro") { mkLogo(); const [a, b] = laneY(); fr.forEach(c => { c.x = clamp(c.x, 14, W - 14); c.y = clamp(c.y, a, b); c.path = null; }); } }, 120); });
 const oldBack = window.appBack;
-window.appBack = () => { if (dlgBack()) return true; if (!bye.hidden || scene === "going") return true; if (APP.rideClose()) return true; if (scene === "intro") { askExit(); return true; } if (scene === "room") { if (!busy) { busy = true; talkExit().finally(() => { busy = false; hideDlg(); }); } return true; } if (oldBack()) return true; home(); return true; };
+window.appBack = () => { if (!qk.hidden) { qkClose(); return true; } if (dlgBack()) return true; if (!bye.hidden || scene === "going") return true; if (APP.rideClose()) return true; if (scene === "intro") { askExit(); return true; } if (scene === "room") { if (!busy) { busy = true; talkExit().finally(() => { busy = false; hideDlg(); }); } return true; } if (oldBack()) return true; home(); return true; };
 /* 옛 '처음으로' 단추는 방으로 */
 document.addEventListener("click", e => { if (e.target.closest("#go-intro")) { e.preventDefault(); e.stopImmediatePropagation(); home(); } }, true);
 window.ADG_GAME = { logHub() { if (busy || scene !== "app") return; busy = true; logHub().catch(e => console.error("log", e)).finally(() => { busy = false; hideDlg(); }); }, get trail() { return TR; }, get objs() { return OBJ; }, cam: () => [camX, camR], home, life: LIFE, room: roomTap, intro: introTap, get npc() { return NPC; }, get near() { return near; }, get in0() { return IN; }, get scene() { return scene; }, get me() { return P; }, use: id => use(OBJ.find(o => o.id === id)), say, time: k => { pin = k !== A.when(); setTk(k); } };
@@ -563,4 +661,10 @@ let synced = 0; function introSync() {
 /* 첫 그림이 나온 뒤에 시작 덮개를 걷는다(add_game.py의 BOOT). 그전에 걷으면 옛 인트로가 잠깐 보인다 */
 requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(bootOff))); setTimeout(bootOff, 1500);
 function bootOff() { introSync(); window.ADG_BOOT && ADG_BOOT(); }
+/* v111(12-21 지도 다시 보기): 실시간 안내에서 '전체 단계'를 누르면 목록이 카드 아래(화면 밖)에 펼쳐져 아무 일도 안 일어난 것처럼 보였다 → 펼친 목록이 보이게 카드를 내려 준다 */
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("#lg72 .lg-acts button:not(.main)"); if (!b) return;
+  setTimeout(() => { const c = document.querySelector("#lg72 .lg-card"), a = c && c.querySelector(".lg-all"); if (!a || !a.offsetHeight) return; const r = a.getBoundingClientRect(), cr = c.getBoundingClientRect(); const amt = Math.min(r.bottom - cr.bottom + 8, r.top - cr.top - 40); if (amt > 20) c.scrollTo({ top: c.scrollTop + amt, behavior: "smooth" }); }, 120); }, true);
+/* v111(12-21 지도 다시 보기): 폰에서 실시간 안내를 켜면 지도가 전체 화면(.map-canvas-wrap)이 되는데, 게임 대화창 · 바로 코스 창은 body에 있어 그 밑에 가려졌다(🙋 도움을 눌러도 아무것도 안 뜸) → 전체 화면인 동안은 그 안으로 옮기고, 끝나면 되돌린다 */
+const fsMove = () => { const fe = document.fullscreenElement || document.webkitFullscreenElement; ["g-dlg", "g-qk", "g-iris"].forEach(id => { const el = document.getElementById(id); if (!el) return; const to = fe && !fe.contains(el) ? fe : !fe && el.parentElement !== document.body ? document.body : null; if (to) to.appendChild(el); }); };
+document.addEventListener("fullscreenchange", fsMove); document.addEventListener("webkitfullscreenchange", fsMove);
 })();

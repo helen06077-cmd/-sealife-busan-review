@@ -14,6 +14,23 @@ GAME = ROOT / "web/game"
 MARK = "<!-- adego-game -->"
 
 HOOKS = [
+    # v111(12-20) 여행 기록: 게임 층이 앱보다 먼저 일정을 만들어 첫 일정이 늘 'v36에서 넘어온 일정'으로 잡혀 'v37 전 일정'이 붙었다(손님에겐 뜻 없는 말) → 안 보인다
+    ('x.old?L("v37 전 일정","From before v37"):""', '""'),
+    # 첫 실행에 routeState가 이미 있으면(앱 기본값 · 게임 층이 먼저 씀) 'v36에서 넘어온 일정'으로 보고 기록을 하나 만들었다 → 처음 쓰는 손님 기록장에 만든 적 없는 '수영구 · 연인' 일정이 떴다. 이 앱엔 v36 사용자가 없으니 옮기지 않는다(빈 목록만 만들고, 있는 기록은 그대로)
+    ('if(had) remember(true); else save([]);', 'if(localStorage.getItem("busanTripLog")==null) save([]);'),
+    # '⚡ 바로 코스 받기'는 누구랑을 묻지 않아 속 값 '연인'이 기록에 찍혔다 → 바로 코스로 만든 기록은 '⚡ 바로 코스'로
+    ('x.rec.done=Math.max(x.rec.done||0,r.done); x.rec.at=r.at;', 'x.rec.done=Math.max(x.rec.done||0,r.done); x.rec.at=r.at; x.rec.qk=r.qk;'),
+    ('return {v:1,at,s,d,done,total};', 'return {v:1,at,s,d,done,total,qk:(window.ADG_QKNOW&&ADG_QKNOW())?1:0};'),
+    ('ty=TYPES.find(t=>t[0]===(r.s||{}).type);', 'ty=r.qk?null:TYPES.find(t=>t[0]===(r.s||{}).type);'),
+    ('r.total?`${L("다녀옴","Visited")} ${r.done||0}/${r.total}`:"",', 'r.qk?L("⚡ 바로 코스","⚡ Quick course"):"", r.total?`${L("다녀옴","Visited")} ${r.done||0}/${r.total}`:"",'),
+    # v111: 뜨는 곳 '＋ 내 경로에 넣기'가 중 · 일 화면에서 영어로 나왔다(앱 번역표에 없음)
+    ('${LL("＋ 내 경로에 넣기","＋ Add to my route")}</button>', '${state.lang==="ja"?"＋ ルートに追加":state.lang==="zh"?(window.ADG_HANT?ADG_HANT.t("＋ 加入我的路线"):"＋ 加入我的路线"):LL("＋ 내 경로에 넣기","＋ Add to my route")}</button>'),
+    # v111(12-20): 뜨는 곳 카드의 두 번째 분류(카카오맵 '디저트카페' 등)가 영 · 중 · 일 화면에도 한글로 나왔다 → web/game/kc.json. 없는 말은 앱 CAT_EN, 그래도 없으면 한글
+    ('(k=>isKo()?k:LL(k,k))', '(k=>{ if(isKo()) return k; const x=(' + (GAME / "kc.json").read_text(encoding="utf8").replace("\n", "") + ')[k], l=state.lang; return x?(l==="zh"?(window.ADG_HANT?ADG_HANT.t(x[1]):x[1]):l==="ja"?x[2]:x[0]):LL(k,(typeof CAT_EN!=="undefined"&&CAT_EN[k])||k); })'),
+    # v111(2026-12-20): 영 · 중 · 일 화면에 한글 이름만 나오던 식당 · 카페 121곳에 영문 이름(web/game/food-en.json), 그래도 없는 곳은 로마자(roma.js)
+    ('const FN = n => L(n, FOOD_EN[n] || n);', 'Object.assign(FOOD_EN, ' + (GAME / "food-en.json").read_text(encoding="utf8").strip() + ');\n' + (GAME / "roma.js").read_text(encoding="utf8") + '\nconst FN = n => L(n, FOOD_EN[n] || ADG_ROMA(n));'),
+    # v111(2026-12-20): '⚡ 바로 코스 받기'로 지금 출발한 일정은 일정표 시각과 견주지 않는다(시각은 앱이 하루 일정으로 잡은 값이라 '늦음'이 잘못 뜬다). game.js의 ADG_QKNOW
+    ('if(plan!=null&&isToday(t)){', 'if(plan!=null&&isToday(t)&&!(window.ADG_QKNOW&&ADG_QKNOW())){'),
     # 여행 카드를 보낼 때 소개 글도 함께 간다(2026-12-17). 예전에는 그림만 갔다
     ('N.shareImage(await b64(d.files[0]),d.title||"어데GO"); return;', 'const im=await b64(d.files[0]); if(d.text&&N.shareImageText) N.shareImageText(im,d.title||"어데GO",d.text); else N.shareImage(im,d.title||"어데GO"); return;'),
     # 처음 온 20~30대 타겟(2026-12-17): 대표 명소에 점수를 더하고, 그곳에는 '검색 순위에 없어 직접 넣은 곳'을 붙이지 않는다(region.js)
@@ -208,12 +225,157 @@ def add(s):
             sys.exit(f"[멈춤] 감천 설명 글이 두 번이 아니라 {s.count(old)}번 있음: {old}")
         s = s.replace(old, new)
     s = patch(s)
+    # v111(12-20): 지도 탭을 처음 열 때 지도 칸 크기가 정해지기 전에 '부산 전체' 핀 맞추기(fitPins)가 돌아, 백양산 숲 한가운데 14단계로 확대된 채 시작했다(핀도 안 보임). 크기가 잡힌 뒤 처음 한 번만 다시 맞춘다
+    at = "if(showMap){initMap();updateItinerary();filter();requestAnimationFrame(()=>map?.invalidateSize());"
+    if s.count(at) != 1:
+        sys.exit("[멈춤] 지도 탭 여는 곳(showMap)을 찾지 못했다")
+    s = s.replace(at, at + "if(map&&!map._adgFit){ map._adgFit=1; setTimeout(()=>{ if(!map||byId('map-view').hidden) return; map.invalidateSize(); if(!userMoved&&!selected&&mapMode()==='explore'){ const pts=visible.map(p=>p.coords), mr=byId('busan-map').getBoundingClientRect(), sb=byId('map-sidebar').getBoundingClientRect(), over=sb.width>=mr.width*.9?Math.max(0,mr.bottom-sb.top):0; if(pts.length) map.fitBounds(Leaf.latLngBounds(pts),{paddingTopLeft:[24,64],paddingBottomRight:[24,over+16],maxZoom:detailZoom(14),animate:false}); if(pts.length&&map.getZoom()<10) map.setZoomAround(Leaf.point(mr.width/2,(64+mr.height-over-16)/2),10,{animate:false}); } },350); }   /* 작은 화면에서 10단계보다 멀어지면 섬 마을 숲 그림이 사라져 빈 지도가 된다 → 10단계에서 멈춤 */   /* 아래 목록 시트에 가리지 않는 칸 안에 부산이 들어오게 */")
+    # v111(12-20 지도 다시 보기): 영 · 중 · 일 실시간 안내의 한글 역 · 정류장 이름은 표지판과 맞춰 보라고 일부러 두는데, 설명 없이 굵게 나와 번역이 빠진 것처럼 보였다 → 앞에 작게 '표지판 글자' 표시
+    at = 'if(ko) info+=`<span class="lg-ko" lang="ko">${html(ko)}</span>`;'
+    if s.count(at) != 3:
+        sys.exit(f"[멈춤] 실시간 안내의 한글 이름 줄이 3번이 아니라 {s.count(at)}번 있음")
+    s = s.replace(at, 'if(ko) info+=`<span class="lg-ko" lang="ko">${G(\'\',\'<small lang="en">On signs</small>\',\'<small lang="zh">标牌上写</small>\',\'<small lang="ja">看板の表記</small>\')}${html(ko)}</span>`;')
+    # 영 · 중 · 일 화면의 장소 창 링크는 구글 지도로 열리는데(placeURL 훅) 단추 이름은 'Kakao Map'으로 남아 있었다
+    at = "<span>${T('카카오맵','Kakao Map')}</span>${EXT_IC}</a><a class=\"map-btn\" href=\"https://www.google.com/maps/dir/"
+    if s.count(at) != 1:
+        sys.exit(f"[멈춤] 장소 창 지도 링크 이름을 찾지 못했다({s.count(at)}번)")
+    s = s.replace(at, at.replace("${T('카카오맵','Kakao Map')}", "${/google\\.com/.test(p.url||'')?T('구글 지도','Google Maps'):T('카카오맵','Kakao Map')}"))
+    # v111(12-20 사용자 결정): 팀 자료의 '(설명 [확인 필요])' 꼬리표는 손님 화면에서 숨긴다(자료 속 chk 표시는 그대로)
+    for at, to in (('(META[n].chk ? L(" (설명 [확인 필요])"," (description unverified)") : "")', '""'),
+                   ("+(META[name].chk?' (설명 [확인 필요])':'')", ""),
+                   ("+(META[name].chk?' (description unverified)':'')", ""),
+                   ('${x.chk?L(" · 설명 [확인 필요]"," · description unverified"):""}', ""),
+                   ("${h.chk?T(' · 설명 [확인 필요]',' · description unverified'):''}", ""),
+                   ("미디어아트 상영 (지금 운영 시간 [확인 필요])", "미디어아트 상영 (지금 운영 시간은 현장에서 확인)")):
+        if s.count(at) != 1:
+            sys.exit(f"[멈춤] '확인 필요' 꼬리표 자리가 한 번이 아니라 {s.count(at)}번 있음: {at[:50]}")
+        s = s.replace(at, to)
+    # v111(12-20 사용자 결정): 맛집 줄의 '→ 믿음 점수 4.70'(영 trust · 중 信任分 · 일 信頼スコア)은 손님 화면에서 숨긴다. 고르는 계산(trustScore)은 그대로
+    for at, to in ((" → 믿음 점수 ${trustScore(r).toFixed(2)}", ""),
+                   (" reviews → trust ${trustScore(r).toFixed(2)} · Sign:", " reviews · Sign:"),
+                   (r"\\ reviews\\ →\\ trust\\ ([\\s\\S]*?)\\ ·\\ Sign:", r"\\ reviews\\ ·\\ Sign:"),
+                   ("评价{2}条 → 信任分{3} · 招牌：{4} · 地址：{5}{6}", "评价{2}条 · 招牌：{3} · 地址：{4}{5}"),
+                   ("口コミ{2}件 → 信頼スコア{3} · 看板：{4} · 住所：{5}{6}", "口コミ{2}件 · 看板：{3} · 住所：{4}{5}"),
+                   (" · 믿음 점수 ${trustScore(p).toFixed(2)}", ""),
+                   (" · trust ${trustScore(p).toFixed(2)}", "")):
+        if s.count(at) != 1:
+            sys.exit(f"[멈춤] 믿음 점수 표시 자리가 한 번이 아니라 {s.count(at)}번 있음: {at[:50]}")
+        s = s.replace(at, to)
+    # v111(12-20 여행 기록 다시 보기): 중 · 일 미니홈피에서 별명 기본값 'Ade-GO traveller'와 오늘 기분('excited ♡' 등)이 영어로 남았고, 일본어 · 중국어 안내가 '이 휴대폰' 대신 '이 브라우저'라고 했다
+    at = '"Trip Board":["旅行记录墙","旅の記録ボード"],'
+    if s.count(at) != 1:
+        sys.exit("[멈춤] 미니홈피 번역표 자리를 찾지 못했다")
+    s = s.replace(at, at + '"Ade-GO traveller":["去哪GO旅行者","どこGO旅人"],"excited ♡":["心动 ♡","わくわく ♡"],"thrilled ★":["超兴奋 ★","ノリノリ ★"],"happy ♪":["幸福 ♪","しあわせ ♪"],"chill ~":["悠闲 ~","のんびり ~"],"hungry 🍜":["饿了 🍜","はらぺこ 🍜"],"tired ㅠ":["累了 💦","へとへと 💦"],"sea mood 🌊":["想看海 🌊","海気分 🌊"],')
+    for at, to in (("在这个浏览器里做的行程", "在这部手机里做的行程"), ("このブラウザで作った旅", "このスマホで作った旅")):
+        if s.count(at) != 2:
+            sys.exit(f"[멈춤] '{at}'이 두 번이 아니라 {s.count(at)}번 있음")
+        s = s.replace(at, to)
+    # v111(12-20 지도 다시 보기 3): 지도 일정 목록 · 실시간 안내의 '명소 · 저녁' 꼬리말은 저장된 일정에 만든 때 언어로 박혀 있어서, 일본어로 짠 뒤 한국어로 바꾸면 '18:00 · 夕食'처럼 남았다 → 보여 줄 때 지금 언어로 다시 고친다
+    at = "routeStops.push({p,q:it.q,day:di,gu:day.gu,kind:it.kind,t:it.t,label:it.label});"
+    if s.count(at) != 1:
+        sys.exit("[멈춤] 지도 일정 목록(syncRoute)의 꼬리말 자리를 찾지 못했다")
+    s = s.replace(at, at.replace("label:it.label", 'label:(l=>{ if(typeof l!=="string") return l; for(const [k,e] of [["명소","Sight"],["맛집","Restaurant"],["카페","Cafe"],["점심","Lunch"],["저녁","Dinner"],["숙소","Stay"],["귀가","Return"],["☔ 비 피하기 카페","☔ Rainy-day cafe"]]){ const x=(typeof I18N_X!=="undefined"&&I18N_X[e])||[]; const h=window.ADG_HANT&&ADG_HANT.t?[x[0]&&ADG_HANT.t(x[0])]:[]; if(l===k||l===e||l===x[0]||l===x[1]||(h[0]&&l===h[0])) return L(k,e); } return l; })(it.label)'))
+    # 도착 카드 '17:33에 나서면 다음 ○○(18:00)에 맞아요'가 그 시각이 이미 지났어도 나왔다(밤 12시에 '17:33에 나서면') → 지났으면 '지금 나서면 다음 ○○까지'
+    at = "const go=pm-L0.min; tip=G(`${minClock(go)}에 나서면"
+    if s.count(at) != 1:
+        sys.exit("[멈춤] 도착 카드의 '나서면' 줄을 찾지 못했다")
+    s = s.replace(at, "const go=pm-L0.min, nowM=(d=>d.getHours()*60+d.getMinutes())(new Date()); tip=nowM>go?G(`지금 나서면 다음 ${nameOf(nx.p)}까지`,`Head to ${nameOf(nx.p)} next`,`接下来去${nameOf(nx.p)}`,`次は${nameOf(nx.p)}へ`):G(`${minClock(go)}에 나서면")
+    # 일 · 중 장소 창의 '길찾기' 단추가 'Directions'로 남았다(번역표에 없음)
+    at = '"Google Maps": ["谷歌地图", "Googleマップ"],'
+    if s.count(at) != 1:
+        sys.exit(f"[멈춤] 번역표의 Google Maps 줄이 {s.count(at)}번 있음")
+    s = s.replace(at, at + ' "Directions": ["路线", "経路"],')
+    # v111(12-21 경로 다시 보기 3): 맛집 종류 20가지가 번역표(CAT_EN)에 없어 영 · 중 · 일 화면에 '삼겹살 · ★4.9'처럼 한글로 나왔다. '가게마다 달라요'의 영어도 중 · 일 번역이 없었다
+    CATS = [("종교", "Religious site", "宗教场所", "宗教施設"), ("패밀리레스토랑", "Family restaurant", "家庭餐厅", "ファミリーレストラン"),
+            ("일본식라면", "Japanese ramen", "日式拉面", "ラーメン"), ("관광명소", "Attraction", "景点", "観光スポット"), ("북카페", "Book café", "书店咖啡馆", "ブックカフェ"),
+            ("레저/스포츠", "Leisure & sports", "休闲运动", "レジャー・スポーツ"), ("순대", "Sundae (Korean blood sausage)", "韩式血肠", "スンデ"),
+            ("놀거리", "Things to do", "游玩", "遊び"), ("문화생활시설", "Culture venue", "文化设施", "文化施設"), ("기사식당", "Taxi drivers' diner", "司机食堂", "運転手食堂"),
+            ("죽", "Rice porridge (juk)", "粥", "お粥"), ("쌈밥", "Ssambap (leaf wraps)", "包饭", "サムパプ"), ("해장국", "Haejangguk (hangover soup)", "解酒汤", "ヘジャンクク"),
+            ("게,대게", "Crab", "螃蟹", "カニ"), ("추어", "Loach soup (chueotang)", "泥鳅汤", "ドジョウ汁"), ("해산물뷔페", "Seafood buffet", "海鲜自助", "シーフードビュッフェ"),
+            ("삼겹살", "Pork belly (samgyeopsal)", "五花肉", "サムギョプサル"), ("직접 추가", "Added by you", "自己添加", "自分で追加"),
+            ("스테이크,립", "Steak & ribs", "牛排·肋排", "ステーキ・リブ"), ("전통찻집", "Traditional tea house", "传统茶馆", "伝統茶房")]
+    at = "const CAT_EN = {"
+    if s.count(at) != 1:
+        sys.exit("[멈춤] 맛집 종류 번역표(CAT_EN)를 찾지 못했다")
+    s = s.replace(at, at + "".join(f'"{k}":"{e}",' for k, e, z, j in CATS))
+    at = '"Google Maps": ["谷歌地图", "Googleマップ"],'
+    if s.count(at) != 1:
+        sys.exit("[멈춤] 번역표의 Google Maps 줄을 찾지 못했다(종류 번역)")
+    s = s.replace(at, at + "".join(f' "{e}": ["{z}", "{j}"],' for k, e, z, j in CATS) + ' "varies by stall": ["各摊位不同", "店ごとに違います"], "varies by shop": ["各店不同", "店ごとに違います"],')
+    # v111(12-21 뜨는 곳 다시 보기): 중 · 일 화면 해시태그가 영어로(#BurrataSandwich), '몇 일차에 넣을까요?' 창이 영어 + 'Closest駅移動'처럼 섞여 나왔다 → 네 언어
+    tj = json.dumps(json.loads((ROOT / "web/game/hot-tags-cjk.json").read_text(encoding="utf8")), ensure_ascii=False)
+    H4 = 'const H4=(k,e,z,j)=>state.lang==="zh"?z:state.lang==="ja"?j:LL(k,e);'
+    for a, b in [
+        ("(isKo()||!Array.isArray(it.te)?it.tg:it.te).map(", "(isKo()||!Array.isArray(it.te)?it.tg:(state.lang===\"zh\"||state.lang===\"ja\")?it.tg.map((t,i)=>(HOT_TJ[t]||[])[state.lang===\"zh\"?0:1]||it.te[i]||t):it.te).map("),
+        ("const best=rows.slice().sort((a,b)=>a.extra-b.extra)[0];", "const best=rows.slice().sort((a,b)=>a.extra-b.extra)[0]; " + H4),
+        ('${esc(LL(`‘${nm}’ 몇 일차에 넣을까요?`,`Which day for ‘${nm}’?`))}', '${esc(H4(`‘${nm}’ 몇 일차에 넣을까요?`,`Which day for ‘${nm}’?`,`把“${nm}”加到第几天？`,`「${nm}」を何日目に入れますか？`))}'),
+        ('${LL("그날 장소들 사이에서 가장 덜 돌아가는 자리에 끼워요. 시각·이동은 다시 계산돼요.","It goes where it adds the least detour that day. Times and travel are recalculated.")}', '${H4("그날 장소들 사이에서 가장 덜 돌아가는 자리에 끼워요. 시각·이동은 다시 계산돼요.","It goes where it adds the least detour that day. Times and travel are recalculated.","会插在当天绕路最少的位置，时间和交通会重新计算。","その日いちばん遠回りにならない場所に入れます。時間と移動は計算し直します。")}'),
+        ('${LL(`${r.i+1}일차`,`Day ${r.i+1}`)}', '${H4(`${r.i+1}일차`,`Day ${r.i+1}`,`第${r.i+1}天`,`${r.i+1}日目`)}'),
+        ('${LL("넣기 →","Add →")}', '${H4("넣기 →","Add →","加入 →","入れる →")}'),
+        ('${esc(LL(`가장 가까운 곳: ${SN_(r.near)} (직선 ${hotKm(r.km)})`,`Closest stop: ${SN_(r.near)} (${hotKm(r.km)})`))}', '${esc(H4(`가장 가까운 곳: ${SN_(r.near)} (직선 ${hotKm(r.km)})`,`Closest stop: ${SN_(r.near)} (${hotKm(r.km)})`,`最近的地点：${SN_(r.near)}（直线 ${hotKm(r.km)}）`,`いちばん近い場所：${SN_(r.near)}（直線 ${hotKm(r.km)}）`))}'),
+        ('${LL("덜 돌아가요 · 추천","Least detour · suggested")}', '${H4("덜 돌아가요 · 추천","Least detour · suggested","绕路最少 · 推荐","遠回りが少ない · おすすめ")}'),
+        ('🔥 ${LL("요즘 뜨는 곳","Trending")}</span><h3 id="dlgtitle">', '🔥 ${H4("요즘 뜨는 곳","Trending","热门地点","いま話題")}</span><h3 id="dlgtitle">')]:
+        if s.count(a) != 1:
+            sys.exit("[멈춤] 뜨는 곳 글이 1번이 아니라 %d번: %s" % (s.count(a), a[:60]))
+        s = s.replace(a, b)
+    at = "const best=rows.slice()"
+    i = s.index("<script>")
+    s = s[:i] + "<script>window.HOT_TJ=" + tj + ";</script>" + s[i:]
+    # v111(12-21 뜨는 곳): '게시물 더 보기' 목록이 주소 꼬리('/p/DUKOryqAXSE/')로 나왔다 → '게시물 2 · 게시물 3'. 영어 'Map'은 무슨 지도인지 몰라 'Kakao Map'
+    for a, b in [
+        ('${esc(u.replace("https://www.instagram.com",""))}</a></li>`).join("")}', '${esc(state.lang==="zh"?`帖子 ${k+2}`:state.lang==="ja"?`投稿 ${k+2}`:LL(`게시물 ${k+2}`,`Post ${k+2}`))}</a></li>`).join("")}'),
+        ('${extra.map(u=>`<li><a href="${esc(u)}"', '${extra.map((u,k)=>`<li><a href="${esc(u)}"'),
+        ('it.ku?"🗺️ Map":"🗺️ Find on map")', 'it.ku?(state.lang==="zh"?"🗺️ Kakao地图":state.lang==="ja"?"🗺️ カカオマップ":"🗺️ Kakao Map"):"🗺️ Find on map")')]:
+        if s.count(a) != 1:
+            sys.exit("[멈춤] 뜨는 곳 글이 1번이 아니라 %d번: %s" % (s.count(a), a[:60]))
+        s = s.replace(a, b)
+    # v111(12-21 여행 기록 다시 보기): 중 · 일 화면 미니홈피 프로필 수정 · 공유 창 · 기록 줄이 영어였다. 중국어 '기록장' 탭은 버스 '타기(Board)' 번역 '乘车'로 나왔다
+    LOGX = [("All areas", "全部街区", "全エリア"), ("Nickname", "昵称", "ニックネーム"), ("My character", "我的角色", "わたしのキャラ"), ("Today's mood", "今天的心情", "今日の気分"), ("About me (up to 3 lines)", "自我介绍（最多3行）", "自己紹介（3行まで）"),
+            ("Saved in this phone only. No real names or contacts.", "只保存在这部手机里。请不要写真名和联系方式。", "このスマホにだけ保存されます。本名や連絡先は書かないでね。"),
+            ("Off to see the Busan sea~", "去釜山看海啦~", "釜山の海を見に行こう~"),
+            ("Send your minihompy to a friend", "把我的迷你小窝发给朋友", "ミニホムピを友だちに送る"), ("Send this post to a friend", "把这条发给朋友", "この投稿を友だちに送る"),
+            ("Share from phone", "用手机分享", "スマホで共有"), ("KakaoTalk, Instagram, messages…", "KakaoTalk · Instagram · 短信等", "カカオトーク・Instagram・メッセージなど"),
+            ("Instagram image", "Instagram 图片", "Instagram用の画像"), ("Saves your minihompy as a picture. Pick a shape", "把迷你小窝保存成图片，请选择形状", "ミニホムピを画像で保存します。形を選んでね"),
+            ("Portrait", "竖版", "縦"), ("Phone layout · for Stories", "手机画面 · 适合快拍", "スマホ画面 · ストーリー用"), ("Landscape", "横版", "横"), ("PC layout · for posts", "电脑画面 · 适合帖子", "PC画面 · 投稿用"),
+            ("For KakaoTalk, pick it in ‘Share from phone’ or paste the copied URL into a chat.", "KakaoTalk 请在“用手机分享”里选择，或复制网址贴到聊天室。", "カカオトークは「スマホで共有」で選ぶか、URLをコピーしてトークに貼ってね。"),
+            ("⚡ Quick course", "⚡ 快速路线", "⚡ すぐコース")]
+    at = '"Google Maps": ["谷歌地图", "Googleマップ"],'
+    if s.count(at) != 1:
+        sys.exit("[멈춤] 번역표의 Google Maps 줄을 찾지 못했다(기록)")
+    s = s.replace(at, at + "".join(" %s: %s," % (json.dumps(e, ensure_ascii=False), json.dumps([z, j], ensure_ascii=False)) for e, z, j in LOGX))
+    for a, b in [('const meta=[r.at, L(`${r.d.length}일`,`${r.d.length} day${r.d.length>1?"s":""}`)', 'const meta=[r.at, (typeof state!=="undefined"&&state.lang==="zh")?`${r.d.length}天`:(typeof state!=="undefined"&&state.lang==="ja")?`${r.d.length}日間`:L(`${r.d.length}일`,`${r.d.length} day${r.d.length>1?"s":""}`)')]:
+        if s.count(a) != 1:
+            sys.exit("[멈춤] 기록 글이 1번이 아니라 %d번: %s" % (s.count(a), a[:60]))
+        s = s.replace(a, b)
+    a = '${esc2(L("기록장","Board"))}'
+    if s.count(a) < 2:
+        sys.exit("[멈춤] 미니홈피 기록장 글을 찾지 못했다")
+    s = s.replace(a, '${esc2((typeof state!=="undefined"&&state.lang==="zh")?"记录墙":L("기록장","Board"))}')
+    # v111(12-21 경로 다시 보기): 휴관일 · 운영 시간 알림이 이름이 '처음 나오는' 카드에 붙었다. 자갈치시장 카드의 '비 오면? 실내 플랜 B'에 부산영화체험박물관이 적혀 있어 박물관 월요일 휴관 알림이 자갈치시장 카드에 들어갔다 → 카드 머리(이름 줄)로 찾는다
+    a = "lis.find(x=>x.textContent.includes(it.name))"
+    if s.count(a) != 2:
+        sys.exit("[멈춤] 휴관 · 운영 시간 카드 찾기가 2번이 아니라 %d번" % s.count(a))
+    s = s.replace(a, "(lis.find(x=>(x.querySelector('.li-head')||x).textContent.includes(it.name))||lis.find(x=>!x.querySelector('.li-head')&&x.textContent.includes(it.name)))")
+    # v111(12-21 여행 기록 다시 보기): 기록장 글 줄이 중 · 일에서 '2 days', '10駅移動 · 10站'(버스 '정거장' 번역이 붙음), 장소 이름은 영어로 나왔다
+    ZJ = '(typeof state!=="undefined"&&state.lang)'
+    for a, b, n in [
+        ('state.lang==="ko"?x[2]:(x[3]||x[2])', 'state.lang==="ko"?x[2]:(typeof SN==="function"&&typeof META!=="undefined"&&META[x[2]]?SN(x[2]):(x[3]||x[2]))', 4),
+        ('L(`${stops}곳`,`${stops} stops`)', '(' + ZJ + '==="zh"?`${stops}个地点`:' + ZJ + '==="ja"?`${stops}か所`:L(`${stops}곳`,`${stops} stops`))', 1),
+        ('return [L(`${r.d.length}일`,`${r.d.length} day${r.d.length>1?"s":""}`)', 'return [(' + ZJ + '==="zh"?`${r.d.length}天`:' + ZJ + '==="ja"?`${r.d.length}日間`:L(`${r.d.length}일`,`${r.d.length} day${r.d.length>1?"s":""}`))', 1)]:
+        if s.count(a) != n:
+            sys.exit("[멈춤] 기록장 글 줄이 %d번이 아니라 %d번: %s" % (n, s.count(a), a[:50]))
+        s = s.replace(a, b)
+    # v111: 위치를 못 받은 실시간 안내는 '바로 코스 받기'에서 고른 출발 기준(서면역 · 해운대역 등)에서 길을 그린다. 고른 게 없으면 원래대로 부산역(game.js의 ADG_FROM). 지도 코드(map_hooks)가 들어간 뒤라 여기서 바꾼다
+    at = "const c=stCoordOf('부산역'); return c?{c,n:['부산역','Busan Station']}:null;"
+    if s.count(at) != 1:
+        sys.exit("[멈춤] 실시간 안내의 출발 기준(autoFrom)을 찾지 못했다")
+    s = s.replace(at, "const F=window.ADG_FROM&&ADG_FROM(); if(F) return F; " + at)
     pre = f'\n<script id="game-art">{art_js()}\ntry{{if(!(parent!==window&&parent.ADG_PRE_OFF)){{performance.mark("pre0");const e=ADG_PRE(document.documentElement);performance.mark("pre1");e.style.position="fixed";requestAnimationFrame(()=>requestAnimationFrame(()=>{{performance.mark("pre2");try{{window.AdeApp&&AdeApp.ready()}}catch(x){{}}}}))}}}}catch(x){{console.error("pre",x)}}</script>\n'
     font = "".join(f'@font-face{{font-family:"Galmuri11";font-weight:{w};src:url(data:font/woff2;base64,{b64(GAME / f)}) format("woff2");font-display:swap}}\n'
                    for f, w in (("Galmuri11.woff2", 400), ("Galmuri11-Bold.woff2", 700)))
     ars = json.dumps(json.loads((ROOT / "web/numbers.json").read_text(encoding="utf8"))["ars"])   # 정류장 번호(기준 파일보다 새것)
     # 도트 글꼴: Galmuri 2.40.3 (SIL OFL 1.1, web/game/Galmuri-LICENSE.txt)
-    tail = f'{MARK}\n<style id="game-style">\n{font}{(GAME / "game.css").read_text(encoding="utf8")}</style>\n<script id="game-map">\n{js("track.js")}{js("map.js")}Object.assign(BUS_ARS,{ars});</script>\n<script id="game-music">\n{js("music.js")}</script>\n<script id="game-trail">\nwindow.ADG_HANT_TAB={(GAME / "hant.json").read_text(encoding="utf8")};\n{js("help.js")}{js("voice.js")}{js("trail.js")}{js("life.js")}</script>\n<script id="game-js">\n{js("game.js")}</script>\n'
+    tail = f'{MARK}\n<style id="game-style">\n{font}{(GAME / "game.css").read_text(encoding="utf8")}</style>\n<script id="game-map">\n{js("track.js")}{js("map.js")}Object.assign(BUS_ARS,{ars});</script>\n<script id="game-music">\n{js("music.js")}</script>\n<script id="game-trail">\nwindow.ADG_HANT_TAB={(GAME / "hant.json").read_text(encoding="utf8")};\n{js("help.js")}{js("voice.js")}{js("trail.js")}{js("life.js")}</script>\n<script id="game-js">\n{js("theme.js")}{js("game.js")}</script>\n'
     i = s.rindex("</body>")
     s = s[:i] + tail + s[i:]
     if s[:300].count("<head>") != 1:
@@ -222,7 +384,13 @@ def add(s):
     if s.count(VIEW) != 1:
         sys.exit("[멈춤] 첫 그림을 넣을 자리(viewport)를 찾지 못했다")
     s = s.replace(VIEW, VIEW + pre, 1)   # 화면 폭이 정해진 뒤라야 크기를 바로 잰다
-    return strip_sources(s)   # 화면 속 출처를 지운다(no_source.py)
+    s = strip_sources(s)   # 화면 속 출처를 지운다(no_source.py)
+    # v111(12-21): 시장 영업 시간 메모 '가게마다 달라요'가 중 · 일 화면에 영어로 나왔다(두 언어만 넘김) → 네 언어
+    for a, b in [('"varies by stall"]', '"varies by stall","各摊位不同","店ごとに違います"]'), ('"varies by shop"]', '"varies by shop","各店不同","店ごとに違います"]'), ("M(c.note[0],c.note[1])", "M(c.note[0],c.note[1],c.note[2],c.note[3])")]:
+        if s.count(a) < 1:
+            sys.exit("[멈춤] 영업 시간 메모를 찾지 못했다: " + a)
+        s = s.replace(a, b)
+    return s
 
 
 def main():
