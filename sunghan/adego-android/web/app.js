@@ -293,12 +293,21 @@ const dayBase=i=>M(`${i+1}일차 기준`,`Day ${i+1}`,`第${i+1}天`,`${i+1}日�
 function resLeg(a,b,mv){ const g=legInfo(a,b); if(!g) return null; const r=legPick(g,mv); return r&&r[1]!=null?{mode:r[0],min:r[1]}:null; }
 function resDate(i){ const d=new Date((state.start||new Date().toISOString().slice(0,10))+"T00:00:00"); if(isNaN(d)) throw new Error("날짜를 읽지 못함"); d.setDate(d.getDate()+i); const w=d.getDay(), md=`${d.getMonth()+1}/${d.getDate()}`;
   return M(`${md} (${"일월화수목금토"[w]})`,`${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][w]} ${md}`,`${md}（周${"日一二三四五六"[w]}）`,`${md}(${"日月火水木金土"[w]})`); }
+/* 2027년 1월 입장객 안내: 사용자가 고른 3곳만. 판정 근거는 sunghan/analytics/model_eval.md 6번(2026년 1월 값과 2025년 한 달 평균을 견줌).
+   한 달 값이라 그날 붐비는지는 모른다. 그래서 2027년 1월에 가는 날에만 보이고, 날짜를 모르면 보이지 않는다 */
+const VISIT_YM="2027-01", VISIT_JAN={"아홉산숲":"less","용두산공원":"less","다이아몬드타워":"less","부산타워 전망대":"less","누리마루 APEC하우스":"same"};   /* 자료 이름은 '용두산공원(부산타워)' */
+function visitNote(q,i){
+  const k=Object.hasOwn(VISIT_JAN,q)?VISIT_JAN[q]:"", d=new Date((state.start||"")+"T00:00:00"); if(!k||isNaN(d)) return "";
+  d.setDate(d.getDate()+i); if(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`!==VISIT_YM) return "";
+  return k==="less"?M("1월 입장객은 평소 달보다 적은 편이에요 (2026년 1월 값으로 예상)","January is expected to have fewer visitors than an average month (estimate from January 2026)","1月的入场人数比平时的月份偏少（按2026年1月数据预计）","1月の入場者数は普段の月より少なめです（2026年1月の値から予想）")
+    :M("1월 입장객은 평소 달과 비슷해요 (2026년 1월 값으로 예상)","January is expected to have about as many visitors as an average month (estimate from January 2026)","1月的入场人数与平时的月份差不多（按2026年1月数据预计）","1月の入場者数は普段の月と同じくらいです（2026年1月の値から予想）");
+}
 function resultModel(){
   try{
     const trip=typeof CUR_TRIP==="undefined"?null:CUR_TRIP; if(!Array.isArray(trip)||!trip.length||!trip.some(d=>d.items&&d.items.length)) return null;
     const n=trip.length, arr=ARR[arrNow()]||null;
     const days=trip.map((d,i)=>{
-      const stops=d.items.map((it,idx)=>({idx,t:it.t,kind:it.kind,label:it.label,icon:KIND_IC[it.kind]||"📍",name:it.name,q:it.q||null})), legs=[];
+      const stops=d.items.map((it,idx)=>({idx,t:it.t,kind:it.kind,label:it.label,icon:KIND_IC[it.kind]||"📍",name:it.name,q:it.q||null,visit:it.kind==="spot"?visitNote(it.q,i):""})), legs=[];
       d.items.forEach((it,k)=>{ if(!it.q) return; const j=d.items.findIndex((x,y)=>y>k&&x.q); if(j<0) return; const l=resLeg(it.q,d.items[j].q,d.mv); if(l) legs.push({fromIdx:k,toIdx:j,...l}); });
       const walk=legs.filter(l=>l.mode==="walk").map(l=>l.min), walkMin=walk.reduce((a,b)=>a+b,0), walkMax=Math.max(0,...walk);
       return {no:i+1,gu:GN(d.gu),dateText:resDate(i),count:stops.filter(x=>x.kind!=="stay").length,stops,legs,arrive:null,back:null,
@@ -445,12 +454,12 @@ function wzRes(R){
   if(!R) return `<div class="a-res-none"><p>${M("일정을 불러오지 못했어요. 다시 골라 주세요.","We couldn’t load your plan. Please choose again.","无法加载行程，请重新选择。","プランを読み込めませんでした。もう一度選んでください。")}</p><button type="button" class="a-res-more" data-re="1">✏️ ${M("다시 고르기","Change","重新选择","選び直す")}</button></div>`;
   const ic=m=>({bus:"🚌",subway:"🚇",walk:"🚶",mix:"🚌",stx:"🚇",taxi:"🚕"})[m]||"➜", L2=p=>L(...ICON_NAME[p]);
   const mv=l=>l?`<li class="mv m-${l.mode}"><span>${ic(l.mode)} ${E(`${L2(l.mode)} ${fmtMin(l.min)}`)}</span></li>`:"";
-  const row=(c,at,t,n,nm,sm,go)=>`<li class="${c}"><button type="button"${at}><span class="t">${E(t)}</span><span class="n"><i>${E(n)}</i></span><span class="nm"><b>${E(nm)}</b>${sm?`<small>${E(sm)}</small>`:""}</span>${go?`<span class="go" aria-hidden="true">›</span>`:""}</button></li>`;
+  const row=(c,at,t,n,nm,sm,go,vs)=>`<li class="${c}"><button type="button"${at}><span class="t">${E(t)}</span><span class="n"><i>${E(n)}</i></span><span class="nm"><b>${E(nm)}</b>${sm?`<small>${E(sm)}</small>`:""}${vs?`<em class="a-res-visit">${E(vs)}</em>`:""}</span>${go?`<span class="go" aria-hidden="true">›</span>`:""}</button></li>`;
   const dayBox=(d,i)=>{ let h="", n=0; const bk=d.back;
     if(d.arrive) h+=row("arr","","",d.arrive.icon,d.arrive.name)+mv(d.arrive.leg);
     d.stops.forEach((x,k)=>{ const at=` data-rr="${i}:${k}"`;
       if(bk&&bk.replace&&k===d.stops.length-1){ h+=mv(bk.leg)+row("stay",at,x.t,x.icon,bk.name); return; }
-      h+=x.kind==="stay"?row("stay",at,x.t,x.icon,x.name):row(x.kind==="spot"?"spot":"",at,x.t,++n,x.name,`${x.icon} ${x.label}`,1);
+      h+=x.kind==="stay"?row("stay",at,x.t,x.icon,x.name):row(x.kind==="spot"?"spot":"",at,x.t,++n,x.name,`${x.icon} ${x.label}`,1,x.visit);
       h+=mv(d.legs.find(l=>l.fromIdx===k)); });
     if(bk&&!bk.replace) h+=mv(bk.leg)+row("arr","","",bk.icon,bk.name);
     return `<section class="a-res-day"><header><b>${E(M(`${d.no}일차`,`DAY ${d.no}`,`第${d.no}天`,`${d.no}日目`))}</b><span>${E(d.gu)}</span><small>${E(d.dateText)} · ${E(M(`${d.count}곳`,`${d.count} stops`,`${d.count}处`,`${d.count}か所`))}</small></header>
