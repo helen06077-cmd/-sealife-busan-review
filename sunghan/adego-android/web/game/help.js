@@ -1,5 +1,5 @@
 /* 사업성 분석 5번 '현재 앱의 보완 과제'(2026-12-18)를 한곳에 모은 파일. game.js가 ADG_HELP(도구)로 부른다.
-   5.2 관광객에게 익숙한 동네 이름 · 5.3 여행 중 일정 바뀜 · 5.4 기사님께 보여 주기 · 교통카드 · 번체 · 5.5 탐험 도감 · 5.6 탄소 추정
+   5.2 관광객에게 익숙한 동네 이름 · 5.3 여행 중 일정 바뀜 · 5.4 기사님께 보여 주기 · 교통카드 · 번체 · 5.5 탐험 도감
    새 화면 · 새 탭은 없다. 실시간 안내 카드의 단추 하나, 방 안 캐릭터 대화의 선택지만 늘었다 */
 
 /* ---------- 번체(대만) 중국어: 간체 글을 화면에 그릴 때 바꾼다. 표는 tools/make_hant.py(OpenCC s2tw)가 만든 web/game/hant.json ----------
@@ -162,23 +162,13 @@ async function book(w) {
   try { await say(w, all ? MV(w)(`벌써 ${all}곳이나 탐험했네!`, `${all} explored already!`, `已经探索了${all}个地方！`, `もう${all}か所も探検したね！`, `벌써 ${all}곳이나 탐험했네요!`, `もう${all}か所も探検しましたね！`) : MV(w)("아직 빈 도감이야. 안내를 따라 첫 곳에 도착해 보자!", "Still empty. Follow the guide to your first stop!", "图鉴还是空的，跟着导航去第一个地方吧！", "まだ空っぽ。案内について最初の場所へ行こう！", "아직 빈 도감이에요. 안내를 따라 첫 곳에 도착해 봐요!", "まだ空っぽです。案内について最初の場所へ行きましょう！"), { happy: 1, cancel: 0, choices: [{ v: 0, t: M("닫기", "Close", "关闭", "閉じる"), c: "sub" }] }); } finally { sheet(""); }
 }
 
-/* ---------- 5.6 탄소 추정: 택시로만 다닐 때와 견준 값. 거리 = 장소 사이 직선거리 × 1.3 ----------
-   1km당 1인 배출: 승용차(택시) 210g · 버스 27.7g · 지하철 1.53g. 그린피스 코리아 글에 실린 값이며 원출처는 확인하지 못했다(README) */
-const CO2 = { taxi: 210, stx: 210, bus: 27.7, mix: 27.7, subway: 1.53, walk: 0 };
-function carbon(m) {
-  let km = 0, g = 0; m.days.forEach(d => d.legs.forEach(l => { const a = d.stops[l.fromIdx], b = d.stops[l.toIdx], A = a && COORDS[a.q], B = b && COORDS[b.q]; if (!A || !B) return; const k = kmBetween(A, B) * 1.3; km += k; g += k * (CO2[l.mode] ?? 210); }));
-  const save = (km * 210 - g) / 1000; return km && save >= .1 ? { save: save.toFixed(1), km: km.toFixed(0) } : null;
-}
-const carbonTx = m => { const c = carbon(m); return c ? `🌱 ${M(`택시로만 다닐 때보다 CO₂ 약 ${c.save}kg 덜 나와요(추정)`, `About ${c.save} kg less CO₂ than taxis only (estimate)`, `比只坐出租车少排放约${c.save}kg CO₂（估算）`, `タクシーだけより CO₂ 約${c.save}kg 少ない（目安）`)}` : ""; };
-const carbonNote = () => M("탄소는 장소 사이 직선거리×1.3과 1km당 1인 배출 승용차 210g · 버스 27.7g · 지하철 1.53g으로 어림한 값이에요", "CO₂ uses straight-line distance ×1.3 and per-person g/km: car 210, bus 27.7, subway 1.53", "碳排放按直线距离×1.3及每人每公里：汽车210g·公交27.7g·地铁1.53g估算", "CO₂は直線距離×1.3と1人1kmあたり乗用車210g・バス27.7g・地下鉄1.53gで概算");
-
 /* ---------- 5.4 교통카드 · 1회권 (타는 법) ---------- */
 const cardTip = w => MV(w)("교통카드(티머니 · 캐시비 같은 카드)는 편의점에서 사고, 편의점이나 지하철역 충전기에서 현금으로 충전해. 지하철만 탈 거면 역 발매기에서 1회권을 사도 돼. 갈아탈 때는 같은 카드를 계속 찍어야 해.",
   "Get a transit card (like T-money or Cashbee) at a convenience store and top it up with cash there or at a subway-station machine. For the subway only, a single-ride ticket from the station machine also works. Keep tapping the same card when you transfer.",
   "交通卡（T-money、Cashbee等）可以在便利店购买，在便利店或地铁站充值机用现金充值。只坐地铁的话，也可以在车站售票机买单程票。换乘时要一直刷同一张卡。",
   "交通カード（T-money・Cashbeeなど）はコンビニで買って、コンビニや地下鉄駅のチャージ機で現金チャージしてね。地下鉄だけなら駅の券売機で1回券も買えるよ。乗り換えるときは同じカードをタッチし続けてね。", "교통카드(티머니 · 캐시비 같은 카드)는 편의점에서 사고, 편의점이나 지하철역 충전기에서 현금으로 충전해요. 지하철만 탈 거면 역 발매기에서 1회권을 사도 돼요. 갈아탈 때는 같은 카드를 계속 찍어야 해요.", "交通カード（T-money・Cashbeeなど）はコンビニで買って、コンビニや地下鉄駅のチャージ機で現金チャージしてください。地下鉄だけなら駅の券売機で1回券も買えます。乗り換えるときは同じカードをタッチし続けてください。");
 
-return { AN, AX, sos, sosBtn, track, book, carbonTx, carbonNote, cardTip, _: { target, drop, nearFood, carbon, late } };
+return { AN, AX, sos, sosBtn, track, book, cardTip, _: { target, drop, nearFood, late } };
 };
 
 /* v110 기록장 '🚩 신고 · 숨기기': 한 번 더 눌러야 숨긴다(확인 창 없이). 이 기기에서 숨기고(localStorage adgHide), DB에 trip_reports 표가 있으면 신고도 남긴다 */
