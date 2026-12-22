@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>어데GO 기능명세서 · 5조</title>
+<style>
+  :root{--ink:#3a2113;--sub:#6b5444;--line:#d9c7ae;--cream:#fffaf0;--paper:#fff;--green:#4f8f3a;--coral:#d9604a;--sky:#3f8fa3;--soft:#f6eedd}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#e9e3d6;color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;font-size:10pt;line-height:1.5;letter-spacing:-.01em}
+  .page{width:297mm;height:210mm;margin:12px auto;padding:12mm 14mm;background:var(--paper);box-shadow:0 2px 10px rgba(58,33,19,.15);overflow:hidden;position:relative;display:flex;flex-direction:column}
+  .foot{position:absolute;left:14mm;right:14mm;bottom:6mm;display:flex;justify-content:space-between;font-size:8pt;color:var(--sub)}
+  h1,h2,h3{margin:0;line-height:1.25}
+  h2{font-size:16pt}
+  .kicker{font-size:9pt;font-weight:700;color:var(--coral);letter-spacing:.04em}
+  .chk{display:inline-block;padding:0 .45em;border-radius:4px;background:#fde7c8;color:#8a4b12;font-size:8pt;font-weight:700;white-space:nowrap}
+  .est{display:inline-block;padding:0 .45em;border-radius:4px;background:#e2eef2;color:#2c5f6c;font-size:8pt;font-weight:700;white-space:nowrap}
+
+  /* 표지 */
+  .cover{justify-content:center;background:var(--cream)}
+  .cover h1{font-size:40pt;letter-spacing:0}
+  .cover .en{font-size:13pt;color:var(--sub);margin-top:4px}
+  .cover .ttl{font-size:22pt;font-weight:800;margin-top:18mm}
+  .cover dl{display:grid;grid-template-columns:32mm 1fr;gap:3mm 6mm;margin:12mm 0 0;font-size:11pt}
+  .cover dt{color:var(--sub)} .cover dd{margin:0;font-weight:600}
+  .cover .rule{margin-top:12mm;font-size:9pt;color:var(--sub);border-top:1px solid var(--line);padding-top:4mm;max-width:200mm}
+
+  /* 흐름 그림 */
+  .flow svg{width:100%;height:auto;margin-top:5mm}
+  .flow .legend{display:flex;gap:8mm;font-size:8.5pt;color:var(--sub);margin-top:3mm}
+
+  /* 화면 쪽 */
+  .scr-head{display:flex;align-items:baseline;gap:5mm;border-bottom:2px solid var(--ink);padding-bottom:2.5mm}
+  .scr-head .id{font-size:18pt;font-weight:800;color:var(--coral)}
+  .scr-head .nm{font-size:16pt;font-weight:800}
+  .addr{font-size:8.5pt;color:var(--sub);margin-top:2mm}
+  .addr code{font-family:inherit;background:var(--soft);padding:0 .35em;border-radius:3px;color:var(--ink)}
+  .body{display:flex;gap:7mm;margin-top:4mm;flex:1;min-height:0}
+  .shot{flex:0 0 auto;height:150mm;aspect-ratio:390/844;position:relative;border:1.5px dashed #b9a27f;border-radius:4mm;background:repeating-linear-gradient(45deg,#faf5ea 0 6px,#f4ecdb 6px 12px);overflow:hidden}
+  .shot .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:8.5pt;color:var(--sub);padding:6mm}
+  .shot .ph b{font-size:10pt;color:var(--ink)}
+  .shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .pin{position:absolute;transform:translate(-50%,-50%);width:6mm;height:6mm;border-radius:50%;background:var(--coral);color:#fff;font-size:8pt;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 1.4px #fff,0 1px 3px rgba(0,0,0,.35);z-index:2}
+  .desc{flex:1;min-width:0;display:flex;flex-direction:column;gap:3mm}
+  .desc h3{font-size:10.5pt;margin-bottom:1mm}
+  ol.marks{list-style:none;margin:0;padding:0;display:grid;gap:1.3mm;font-size:9pt}
+  ol.marks li{display:grid;grid-template-columns:6mm 1fr;gap:2mm;align-items:start}
+  ol.marks li i{font-style:normal;width:5mm;height:5mm;border-radius:50%;background:var(--coral);color:#fff;font-size:7.5pt;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:.4mm}
+  table{width:100%;border-collapse:collapse;font-size:8.5pt}
+  th,td{border:1px solid var(--line);padding:1.2mm 2mm;text-align:left;vertical-align:top}
+  th{background:var(--soft);font-weight:700;white-space:nowrap}
+  td:first-child,td:nth-child(3){white-space:nowrap}
+  td.n{white-space:nowrap}
+  .note{font-size:8pt;color:var(--sub)}
+
+  .fn .ft{font-size:8pt;line-height:1.38}
+  .fn .ft td{padding:1.2mm 1.8mm}
+  .fn .ft td.n{white-space:nowrap}
+  .fn code,.addr code{font-family:inherit;background:var(--soft);padding:0 .3em;border-radius:3px}
+  .fid{font-size:9pt;margin-top:1.2mm}
+  .fid b{color:var(--coral)}
+  code{font-family:inherit;font-weight:inherit}
+  @page{size:A4 landscape;margin:0}
+  @media print{
+    html,body{background:#fff}
+    .page{margin:0;box-shadow:none;break-after:page;page-break-after:always;break-inside:avoid}
+    .page:last-child{break-after:auto;page-break-after:auto}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+
+  .cover .base{color:var(--red,#d9604a)}
+  .sys svg{width:100%;height:auto;max-height:146mm;margin-top:3mm}
+  .sys .legend{display:flex;flex-wrap:wrap;gap:2mm 7mm;font-size:8pt;color:var(--sub);margin-top:2mm}
+  .sys .ft{font-size:7.9pt;line-height:1.38;margin-top:3mm}
+  .sys .ft td{padding:1.1mm 1.8mm;vertical-align:top}
+  .sys .ft td.n{white-space:nowrap}
+  .sys code{font-family:inherit;background:var(--soft);padding:0 .3em;border-radius:3px}
+
+  /* ── 12-22 글씨 키움 · 잘림 고침 ── */
+  html,body{font-size:12pt;word-break:keep-all;overflow-wrap:anywhere}
+  @media screen{.page{zoom:var(--z,1)}}
+  .page{padding:10mm 13mm;border-top:3mm solid #3fb8af}
+  .foot{left:13mm;right:13mm;bottom:4.5mm;font-size:9.5pt}
+  h2{font-size:21pt}
+  .kicker{font-size:11.5pt}
+  .chk,.est{font-size:.85em;border-radius:99px;padding:.05em .6em}
+  .cover h1{font-size:52pt}.cover .en{font-size:15pt}.cover .ttl{font-size:28pt;margin-top:9mm}
+  .cover dl{font-size:13pt;grid-template-columns:34mm 1fr;gap:2.6mm 6mm;margin-top:8mm}
+  .cover .rule{font-size:11.5pt;max-width:none;margin:8mm 0 4mm;padding-top:4mm}
+  table,.fn .ft,.sys .ft{font-size:11.5pt;line-height:1.42;border-radius:2mm}
+  th,td,.fn .ft td,.sys .ft td{padding:1.7mm 2.4mm}
+  th{background:#dff1ec;border-color:#b9d9d2}
+  tr:nth-child(odd) td{background:#fffcf6}
+  .fn .ft,.sys .ft{table-layout:fixed}
+  .fn .ft td,.sys .ft td,.fn .ft td.n{white-space:normal}
+  .ft td:first-child{font-weight:700}
+  .fn .ft td.id{color:var(--coral);font-weight:800;white-space:nowrap}
+  .fn .ft td:nth-child(2){font-weight:700}
+  .fn .ft.no td:nth-child(2){font-weight:400}
+  .lv{display:inline-block;width:8mm;line-height:8mm;border-radius:50%;text-align:center;font-weight:800;color:#fff;background:#8a7563}
+  .lv.a{background:var(--coral)}.lv.b{background:#2f8f88}
+  .note{font-size:11pt}
+  .scr-head{align-items:center;padding-bottom:2mm}
+  .scr-head .id{font-size:23pt;line-height:1.2}.scr-head .nm{font-size:21pt;line-height:1.2}
+  .fid{margin:0 0 0 auto;font-size:11pt;display:flex;gap:1.5mm;align-items:center}
+  .fid span{background:var(--soft);border-radius:99px;padding:.3mm 2.6mm;font-weight:700}
+  .addr{font-size:11pt;margin-top:1.8mm}
+  .body{gap:8mm;margin-top:3mm;padding-left:3mm}
+  .shot{height:157mm;border:0;background:none;overflow:visible}
+  .shot img{border-radius:9.5mm;box-shadow:0 0 0 .7mm var(--ink)}
+  .pin{width:6.4mm;height:6.4mm;font-size:10pt}
+  .desc{gap:3.5mm}
+  .desc h3{font-size:14pt;margin-bottom:1.5mm;color:#23746d}
+  ol.marks{font-size:12.5pt;gap:1.7mm;line-height:1.4}
+  ol.marks li{grid-template-columns:7mm 1fr}
+  ol.marks li i{width:6.2mm;height:6.2mm;font-size:10pt;margin-top:0}
+  .tight table{font-size:10.5pt;line-height:1.3}.tight th,.tight td{padding:1mm 2mm}
+  .tight ol.marks{font-size:11.5pt;gap:.9mm;line-height:1.32}.tight .desc{gap:2mm}.tight .note{font-size:10.5pt;margin:1mm 0 0}
+  .two .shot{height:151mm}
+  .fn .ft{font-size:12.5pt}.sys .ft,.fn .ft.no{font-size:13.5pt}.fn .note,.sys .note{font-size:12pt}
+  .sys td:first-child code{font-size:.73em}.ft th{white-space:normal}.nb{white-space:nowrap}
+  .flow svg,.sys svg{margin-top:2mm;max-height:none}
+  .flow .legend,.sys .legend{font-size:11pt;margin-top:1.5mm;flex-wrap:wrap;gap:1mm 7mm}
+</style>
+<script>
+  /* 화면에서만 창 폭에 맞춰 키우거나 줄임. 인쇄 크기는 A4 그대로 */
+  (function(){function f(){document.documentElement.style.setProperty('--z',Math.max(.3,Math.min(1.6,(document.documentElement.clientWidth-24)/1123)))}f();addEventListener('resize',f)})();
+</script>
+</head>
+<body>
+
+<section class="page cover">
+  <div class="kicker">기능명세서 · 12/22 발표회 제출용</div>
+  <h1>어데GO</h1>
+  <div class="en">GREEN ROUTE BUSAN · 부산 밖에서 오는 여행자를 위한 부산 여행 일정 서비스</div>
+  <div class="ttl">기능명세서</div>
+  <dl>
+    <dt>조</dt><dd>5조</dd>
+    <dt>작성일</dt><dd>2026-12-21</dd>
+    <dt>배포 주소</dt><dd><code>https://adego-app.vercel.app</code> (코드 안 표시 v110~v111)</dd>
+    <dt>기준</dt><dd><b class="base">이 설계도는 12월 21일 배포판 기준</b></dd>
+    <dt>기록장 서버</dt><dd>Supabase (<code>https://onjniqejqyhefdrxzpik.supabase.co</code>) · 기록장 글 · 사진 · 댓글 저장. PythonAnywhere는 쓰지 않음</dd>
+    <dt>담은 것</dt><dd>기능 24개(<span class="nb">F-01</span> ~ <span class="nb">F-25</span>, <span class="nb">F-07</span>은 빈 번호) · 하지 않은 것 (S 번호는 화면설계서 <code>design.html</code>)</dd>
+  </dl>
+  <p class="rule">지금 배포된 앱(위 주소)에서 실제로 동작하는 기능만 적었습니다. 2026-12-21에 앱을 크롬으로 열어 눌러 보고, 화면 코드와 기록장 서버(Supabase) 호출 코드를 읽어 확인했습니다. 계획했지만 만들지 않았거나 확인하지 못한 기능은 마지막 쪽 ‘하지 않은 것’에 따로 적었습니다. 이동 시간처럼 앱이 계산한 값은 (추정)입니다.</p>
+  <div class="foot"><span>어데GO 기능명세서 · 5조</span><span>1</span></div>
+</section>
+
+<section class="page fn">
+  <div class="kicker">기능명세서 (1/4)</div>
+  <h2>지금 실제로 동작하는 기능</h2>
+  <p class="note" style="margin:1.5mm 0 3mm">중요도 상 = 라이브 데모 흐름에 꼭 필요한 기능 · 중 = 손님이 자주 쓰는 기능 · 하 = 덧붙인 기능.</p>
+  <table class="ft"><tbody><tr><th style="width:17mm">ID</th><th style="width:36mm">기능명</th><th>설명: 넣는 것 → 하는 일 → 나오는 것</th><th style="width:19mm">중요도</th><th style="width:80mm">확인 방법</th><th style="width:25mm">관련 화면</th></tr><tr><td class="id">F-01</td><td>언어 바꾸기</td><td>언어 버튼 5개(한국어 · English · 中文 · 繁體中文 · 日本語) → 앱 글을 고른 언어로 바꿈 → 같은 화면이 다른 언어로</td><td><span class="lv a">상</span></td><td>S-01 또는 <span class="nb">S-07</span> 위쪽 English를 누르면 화면 글이 영어로 바뀜</td><td>S-01<br>S-07</td></tr><tr><td class="id">F-02</td><td>바로 코스 받기</td><td>지금 시각 · 날씨 · 출발 기준 → 지금 갈 수 있는 코스 3개를 고르고 남은 시간에 맞춰 곳 수를 줄임 → 코스 카드 3장</td><td><span class="lv a">상</span></td><td>S-01 ⚡ 바로 코스 받기를 누르면 <span class="nb">S-02</span>에 ‘코스 3개를 골랐어요’와 카드가 보임 · 이 코스로 출발을 누르면 <span class="nb">S-06</span> 길 안내</td><td>S-01<br>S-02<br>S-06</td></tr><tr><td class="id">F-03</td><td>출발 기준 바꾸기</td><td>‘어디서 출발해요?’에서 내 위치 다시 찾기 또는 부산역 · 김해공항 · 서면역 · 해운대역 · 광안역 · 남포역 → 그 자리에서 출발하는 길로 계산 → 바뀐 기준 표시</td><td><span class="lv b">중</span></td><td>S-02 ‘부산역 기준’ 옆 바꾸기를 누르면 ‘어디서 출발해요?’와 7가지 단추가 보임</td><td>S-02</td></tr><tr><td class="id">F-04</td><td>날씨 · 명절 표시</td><td>부산 좌표 한 곳의 현재 날씨(open-meteo, 30분마다) · 오늘 날짜 → 날씨 · 기온 · 명절 이름 → 화면 위 표시와 방 꾸밈</td><td><span class="lv c">하</span></td><td>S-02 위쪽에 ‘🎄 메리 크리스마스! 7°C’ 같은 표시가 보임(날짜 · 날씨에 따라 다름)</td><td>S-02</td></tr><tr><td class="id">F-05</td><td>나루와 대화로 조건 고르기</td><td>누구와 · 며칠 · 언제 도착 · 일차별 코스 → 한 번에 하나씩 묻고 버튼으로 받음 → 일정에 쓸 조건</td><td><span class="lv a">상</span></td><td>S-03에서 나루에게 말 걸기 → 좋아, 물어봐!를 누르면 ‘누구와 함께하시나요?’와 버튼 4개</td><td>S-01<br>S-03</td></tr><tr><td class="id">F-06</td><td>일정 만들기</td><td>F-05(또는 <span class="nb">F-09</span>)의 조건 → 일차별 장소 · 도착 시각 · 이동 수단과 시간을 정함 → 일정표(이동 시간은 추정)</td><td><span class="lv a">상</span></td><td>S-03에서 마지막 코스를 고르면 <span class="nb">S-04</span> 일정표에 장소마다 시각과 ‘버스 36분’ 같은 이동이 붙음</td><td>S-04</td></tr></tbody></table>
+  <div class="foot"><span>어데GO 기능명세서 · 5조</span><span>2</span></div>
+</section>
+
+<section class="page fn">
+  <div class="kicker">기능명세서 (2/4)</div>
+  <h2>지금 실제로 동작하는 기능</h2>
+  <p class="note" style="margin:1.5mm 0 3mm">중요도 상 = 라이브 데모 흐름에 꼭 필요한 기능 · 중 = 손님이 자주 쓰는 기능 · 하 = 덧붙인 기능.</p>
+  <table class="ft"><tbody><tr><th style="width:17mm">ID</th><th style="width:36mm">기능명</th><th>설명: 넣는 것 → 하는 일 → 나오는 것</th><th style="width:19mm">중요도</th><th style="width:80mm">확인 방법</th><th style="width:25mm">관련 화면</th></tr><tr><td class="id">F-08</td><td>걷기 · 환승 요약</td><td>일정의 이동 값 → 장소 사이 걷기 최대 시간과 버스 · 지하철 탈 횟수를 셈 → 요약 한 줄</td><td><span class="lv b">중</span></td><td>S-04 위쪽 ‘🚶 장소 사이 걷기 길어야 15분 · 🚌 버스·지하철 1번’</td><td>S-02<br>S-04</td></tr><tr><td class="id">F-09</td><td>경로 탭 3단계 고르기</td><td>누구랑 → 언제(빠른 날짜 · 달력) → 어디로(코스 카드 · 구 직접 고르기) → <span class="nb">F-06</span>과 같은 일정 → 결과 화면</td><td><span class="lv b">중</span></td><td>하단 탭 🗺️ 경로 → 누구랑 · 언제 · 어디로를 고르고 ✨ 일정 만들기를 누르면 ‘일정이 완성됐어요’</td><td>S-04</td></tr><tr><td class="id">F-10</td><td>지도에서 일차별 경로 보기</td><td>일정 → 고른 날의 장소 핀과 길을 그리고, 일정 장소는 날마다 색으로 크게 · 나머지는 흐리게 → 일차 탭(1일차 · 2일차 · 전체)</td><td><span class="lv a">상</span></td><td>S-04 지도로 가자!를 누르면 <span class="nb">S-05</span> 위쪽에 일차 탭과 그날 핀 · 길이 보임</td><td>S-05</td></tr><tr><td class="id">F-11</td><td>장소 찾기 · 거르기</td><td>검색어 · 지역 · 장소 종류 · 저장한 곳만 → 목록과 핀을 거름 → 맞는 장소 목록과 곳 수</td><td><span class="lv b">중</span></td><td>S-05 📍 둘러보기에서 검색 칸에 장소 이름을 적으면 목록이 줄어듦 · 초기화로 처음 목록</td><td>S-05</td></tr><tr><td class="id">F-12</td><td>내 위치 보기</td><td>휴대폰 위치 권한 → 지금 위치를 지도에 표시(앱은 저장하지 않음 · 내 위치 출발 길은 좌표를 OSRM에 보내 받음) → 내 위치 점 · 권한이 막히면 안내 문구</td><td><span class="lv b">중</span></td><td>S-05 내 위치 찾기 또는 <span class="nb">S-06</span> 내 위치 켜기를 누르면 브라우저가 위치 권한을 물음</td><td>S-05<br>S-06</td></tr><tr><td class="id">F-13</td><td>단계별 길 안내</td><td>다음 장소 → 입구 · 정류장 · 노선 · 걸을 거리를 한 단계씩 → 단계 카드와 진행 표시(OSRM 길찾기 · OpenStreetMap 지도)</td><td><span class="lv a">상</span></td><td>S-05 바로 경로 안내 시작!을 누르면 <span class="nb">S-06</span> ‘지하철 입구를 찾아요’ · 역에 왔어요를 누르면 다음 단계</td><td>S-06</td></tr></tbody></table>
+  <div class="foot"><span>어데GO 기능명세서 · 5조</span><span>3</span></div>
+</section>
+
+<section class="page fn">
+  <div class="kicker">기능명세서 (3/4)</div>
+  <h2>지금 실제로 동작하는 기능</h2>
+  <p class="note" style="margin:1.5mm 0 3mm">중요도 상 = 라이브 데모 흐름에 꼭 필요한 기능 · 중 = 손님이 자주 쓰는 기능 · 하 = 덧붙인 기능.</p>
+  <table class="ft"><tbody><tr><th style="width:17mm">ID</th><th style="width:36mm">기능명</th><th>설명: 넣는 것 → 하는 일 → 나오는 것</th><th style="width:19mm">중요도</th><th style="width:80mm">확인 방법</th><th style="width:25mm">관련 화면</th></tr><tr><td class="id">F-14</td><td>길 안내 도움</td><td>🙋 도움 → 🚕 기사님께 보여 주기(목적지를 한국어로 크게) · ⏰ 늦었어(남은 시각 다시 보기 · 한 곳 빼기) · 🚫 문을 닫았어(그곳 빼고 다음 곳으로) → 바뀐 안내</td><td><span class="lv b">중</span></td><td>S-06 🙋 도움을 누르면 ‘무슨 일 있으세요?’와 세 가지 단추가 보임</td><td>S-06</td></tr><tr><td class="id">F-15</td><td>요즘 뜨는 곳 보기</td><td>정렬 · 종류 · 동네 → 인스타그램 게시물에 자주 나온 곳을 동네별로 → 가게 카드(게시물 수 · 인스타 · 카카오맵 링크)</td><td><span class="lv b">중</span></td><td>하단 탭 🔥 뜨는 곳 → 동네 탭을 누르면 그 동네 카드만 보임</td><td>S-07</td></tr><tr><td class="id">F-16</td><td>뜨는 곳을 내 경로에 넣기</td><td>가게 카드 → 고른 날 일정에서 덜 돌아가는 자리에 끼우고 시각 · 이동을 다시 셈 → 바뀐 일정</td><td><span class="lv b">중</span></td><td>일정을 만든 뒤 <span class="nb">S-07</span> 가게 카드의 ＋ 내 경로에 넣기를 누르면 그곳이 일정에 들어감</td><td>S-07<br>S-04</td></tr><tr><td class="id">F-17</td><td>타는 법 그림 안내</td><td>방의 ‘타는 법’ → 지하철 · 버스 타는 법을 그림으로 → 큰 그림 안내 창</td><td><span class="lv b">중</span></td><td>S-03 ‘타는 법’ 이름표 → ‘응, 좋아!’를 고르면 그림 안내 창이 열림</td><td>S-03</td></tr><tr><td class="id">F-18</td><td>여행 카드</td><td>지금 일정 → 칭호 · 날짜 · 곳 수와 앱 받는 곳 QR을 넣은 카드 그림 → 사진으로 저장 · 친구에게 보내기</td><td><span class="lv b">중</span></td><td>하단 탭 📒 여행 기록 → 🖼️ 여행 카드 만들기를 누르면 <span class="nb">S-08</span> 카드가 보임</td><td>S-08</td></tr><tr><td class="id">F-19</td><td>부산 탐험 도감</td><td>길 안내에서 ‘도착’으로 넘긴 곳 → 대표 명소 18곳 · 동네 배지 16개에 표시(이 휴대폰) → 도감 화면</td><td><span class="lv c">하</span></td><td>📒 여행 기록 → 📖 부산 탐험 도감을 누르면 ‘대표 명소 0/18 · 동네 배지 0/16’ 목록이 보임</td><td>S-08<br>S-06</td></tr></tbody></table>
+  <div class="foot"><span>어데GO 기능명세서 · 5조</span><span>4</span></div>
+</section>
+
+<section class="page fn">
+  <div class="kicker">기능명세서 (4/4)</div>
+  <h2>지금 실제로 동작하는 기능</h2>
+  <p class="note" style="margin:1.5mm 0 3mm">중요도 상 = 라이브 데모 흐름에 꼭 필요한 기능 · 중 = 손님이 자주 쓰는 기능 · 하 = 덧붙인 기능.</p>
+  <table class="ft"><tbody><tr><th style="width:17mm">ID</th><th style="width:36mm">기능명</th><th>설명: 넣는 것 → 하는 일 → 나오는 것</th><th style="width:19mm">중요도</th><th style="width:80mm">확인 방법</th><th style="width:25mm">관련 화면</th></tr><tr><td class="id">F-20</td><td>일정 남기기 · 다시 보기</td><td>지금 일정 → 이 휴대폰(브라우저)에 최근 20개까지 저장 → 내 기록 목록 · 다시 보기 · 지우기</td><td><span class="lv b">중</span></td><td>S-09 ＋ 지금 일정 남기기를 누르면 목록에 한 건이 생김</td><td>S-09</td></tr><tr><td class="id">F-21</td><td>기록 코드 복사 · 불러오기</td><td>일정 ↔ AGO1:로 시작하는 기록 코드 → 복사 · 같은 일정으로 되살림</td><td><span class="lv c">하</span></td><td>S-09 기록 코드 칸에 코드를 붙여 넣고 불러오기 · 틀리면 ‘기록 코드가 아니에요’</td><td>S-09</td></tr><tr><td class="id">F-22</td><td>기록장에 글 올리기</td><td>별명 · 한 줄 소감 · 후기 · 사진 1장 → Supabase에 저장(사진은 JPEG 2MiB 아래, GPS 지움) → 기록장 목록에 새 글</td><td><span class="lv b">중</span></td><td>S-09 한 줄 소감을 적고 올리기 → 기록장 탭으로 넘어감 · 비우면 ‘한 줄 소감을 적어 주세요’</td><td>S-09</td></tr><tr><td class="id">F-23</td><td>기록장 글 보기 · 스크랩 · 댓글 · 내 글 지우기</td><td>기록장 탭 → 서버에서 최근 글을 불러옴 → 글 보기 · 스크랩(이 휴대폰) · 댓글(500자) · 내 글 지우기(두 번 눌러 확인)</td><td><span class="lv c">하</span></td><td>S-09 위쪽 기록장 탭을 누르면 글 목록이 보임(2026-12-21 불러오기 확인)</td><td>S-09</td></tr><tr><td class="id">F-24</td><td>미니홈피 프로필 · 공유</td><td>별명(12자) · 소개(80자) · 기분 → 내 기록 화면 위쪽 · 📤 공유 → 공유 창</td><td><span class="lv c">하</span></td><td>미니홈피에서 ✎ 프로필 수정을 누르면 별명 · 소개 칸이 열림</td><td>S-09</td></tr><tr><td class="id">F-25</td><td>방 꾸밈과 놀이</td><td>지금 시각 · 소리 · 거울 · 미니게임 → 시간대 그림 · 배경 소리 켜고 끄기 · 캐릭터 바꾸기 · 미니게임 → 화면 그림 · 소리</td><td><span class="lv c">하</span></td><td>S-01 · <span class="nb">S-03</span>에 시간대(예: 오후)가 보임 · 미니홈피 🎮 미니게임 탭에서 게임 고르기</td><td>S-01<br>S-03<br>S-09</td></tr></tbody></table>
+  <div class="foot"><span>어데GO 기능명세서 · 5조</span><span>5</span></div>
+</section>
+
+
+
+
+
+
+
+
+
+<section class="page fn">
+  <div class="kicker">기능명세서 · 하지 않은 것 (1/2)</div>
+  <h2>계획했지만 만들지 않았거나, 아직 확인하지 못한 것</h2>
+  <table class="ft no" style="margin-top:4mm"><tbody><tr><th style="width:72mm">기능</th><th>까닭 · 근거</th><th style="width:32mm">상태</th></tr><tr><td>한 문장으로 맞춤 일정 만들기(AI)</td><td><code>docs/ai-roadmap.md</code>에 계획만 있어요. 배포판 코드에는 AI를 부르는 곳이 없어요.</td><td class="n">만들지 않음</td></tr><tr><td>붐빔 · 보통 · 한산 표시</td><td><code>spec/spec.md</code> v1의 Must였지만 배포판 코드에는 없어요.</td><td class="n">만들지 않음</td></tr><tr><td>지자체 담당자용 대시보드</td><td>피치에 ‘개발 예정’으로만 나와요.</td><td class="n">만들지 않음</td></tr><tr><td>제휴 상점 방문 인증 · 지역 상권 제휴</td><td>BM 후보로만 있어요.</td><td class="n">만들지 않음</td></tr><tr><td>회원가입 · 로그인 · 결제</td><td>없어요. 기록장은 화면에 보이지 않는 익명 접속만 써요.</td><td class="n">만들지 않음</td></tr><tr><td>다른 도시판</td><td>앱은 부산만 다뤄요.</td><td class="n">만들지 않음</td></tr><tr><td>기록장 스팸 막기(서버)</td><td>저장소 <code>supabase/schema.sql</code>의 트리거는 예전 표(<code>created_at</code> 열) 기준이에요. 배포판 표에는 그 열이 없어 이 트리거가 걸려 있지 않은 것으로 보여요.</td><td class="n"><span class="chk">확인 필요</span></td></tr><tr><td>기록장 권한 규칙(RLS) 원본</td><td>배포판 표(<code>author_id</code> · 댓글 · 사진)를 만든 SQL이 저장소에 없어요. 남의 글을 서버가 막는지 문서로 확인할 수 없어요.</td><td class="n"><span class="chk">확인 필요</span></td></tr><tr><td>내 PC · PythonAnywhere 기록장 서버(<code>server/</code>)</td><td>배포판 기록장은 Supabase를 써요.</td><td class="n">쓰지 않음</td></tr></tbody></table>
+  <div class="foot"><span>어데GO 기능명세서 · 5조</span><span>6</span></div>
+</section>
+
+<section class="page fn">
+  <div class="kicker">기능명세서 · 하지 않은 것 (2/2)</div>
+  <h2>계획했지만 만들지 않았거나, 아직 확인하지 못한 것</h2>
+  <table class="ft no" style="margin-top:4mm"><tbody><tr><th style="width:72mm">기능</th><th>까닭 · 근거</th><th style="width:32mm">상태</th></tr><tr><td>🚕 택시 구간 고르기</td><td>어르신 · 아이와 함께일 때 걷기 10분 넘는 구간에 ‘택시로 가기’ 단추를 붙이는 코드가 있어요. 이번에 그 조건으로 눌러 보지는 못했어요.</td><td class="n"><span class="chk">확인 필요</span></td></tr><tr><td>기록장 글 🚩 신고</td><td>코드는 <code>trip_reports</code> 표에 신고를 남기려 하지만, 배포판이 쓰는 Supabase에 그 표가 없어요(2026-12-21 확인). 그래서 신고는 서버에 남지 않고 이 휴대폰에서 숨기기만 돼요. 숨기기는 다른 사람 글을 열어야 해서 눌러 보지 않았어요.</td><td class="n">만들지 않음</td></tr><tr><td>비 오는 날 코스로 바꾸기</td><td>바로 코스 받기에서 비가 오면 비 오는 날 코스로 바꾸는 코드가 있어요. 확인한 날은 비가 오지 않았어요.</td><td class="n"><span class="chk">확인 필요</span></td></tr><tr><td>교통카드 사는 법 안내</td><td>방의 ‘타는 법’ 대화에 코드가 있지만 눌러 보지 않았어요.</td><td class="n"><span class="chk">확인 필요</span></td></tr><tr><td>설치형 앱(안드로이드 · PC 체험판)</td><td>여행 카드 QR이 GitHub 릴리스 페이지로 이어져요. 설치해서 확인하지는 못했어요.</td><td class="n"><span class="chk">확인 필요</span></td></tr><tr><td>실제 휴대폰 GPS 정확도</td><td>밖에서 실제 휴대폰으로 재 보지 않았어요(백로그 P6).</td><td class="n"><span class="chk">확인 필요</span></td></tr></tbody></table>
+  <div class="foot"><span>어데GO 기능명세서 · 5조</span><span>7</span></div>
+</section>
+</body>
+</html>
