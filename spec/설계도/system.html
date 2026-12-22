@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>어데GO 시스템설계도 · 5조</title>
+<style>
+  :root{--ink:#3a2113;--sub:#6b5444;--line:#d9c7ae;--cream:#fffaf0;--paper:#fff;--green:#4f8f3a;--coral:#d9604a;--sky:#3f8fa3;--soft:#f6eedd}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#e9e3d6;color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;font-size:10pt;line-height:1.5;letter-spacing:-.01em}
+  .page{width:297mm;height:210mm;margin:12px auto;padding:12mm 14mm;background:var(--paper);box-shadow:0 2px 10px rgba(58,33,19,.15);overflow:hidden;position:relative;display:flex;flex-direction:column}
+  .foot{position:absolute;left:14mm;right:14mm;bottom:6mm;display:flex;justify-content:space-between;font-size:8pt;color:var(--sub)}
+  h1,h2,h3{margin:0;line-height:1.25}
+  h2{font-size:16pt}
+  .kicker{font-size:9pt;font-weight:700;color:var(--coral);letter-spacing:.04em}
+  .chk{display:inline-block;padding:0 .45em;border-radius:4px;background:#fde7c8;color:#8a4b12;font-size:8pt;font-weight:700;white-space:nowrap}
+  .est{display:inline-block;padding:0 .45em;border-radius:4px;background:#e2eef2;color:#2c5f6c;font-size:8pt;font-weight:700;white-space:nowrap}
+
+  /* 표지 */
+  .cover{justify-content:center;background:var(--cream)}
+  .cover h1{font-size:40pt;letter-spacing:0}
+  .cover .en{font-size:13pt;color:var(--sub);margin-top:4px}
+  .cover .ttl{font-size:22pt;font-weight:800;margin-top:18mm}
+  .cover dl{display:grid;grid-template-columns:32mm 1fr;gap:3mm 6mm;margin:12mm 0 0;font-size:11pt}
+  .cover dt{color:var(--sub)} .cover dd{margin:0;font-weight:600}
+  .cover .rule{margin-top:12mm;font-size:9pt;color:var(--sub);border-top:1px solid var(--line);padding-top:4mm;max-width:200mm}
+
+  /* 흐름 그림 */
+  .flow svg{width:100%;height:auto;margin-top:5mm}
+  .flow .legend{display:flex;gap:8mm;font-size:8.5pt;color:var(--sub);margin-top:3mm}
+
+  /* 화면 쪽 */
+  .scr-head{display:flex;align-items:baseline;gap:5mm;border-bottom:2px solid var(--ink);padding-bottom:2.5mm}
+  .scr-head .id{font-size:18pt;font-weight:800;color:var(--coral)}
+  .scr-head .nm{font-size:16pt;font-weight:800}
+  .addr{font-size:8.5pt;color:var(--sub);margin-top:2mm}
+  .addr code{font-family:inherit;background:var(--soft);padding:0 .35em;border-radius:3px;color:var(--ink)}
+  .body{display:flex;gap:7mm;margin-top:4mm;flex:1;min-height:0}
+  .shot{flex:0 0 auto;height:150mm;aspect-ratio:390/844;position:relative;border:1.5px dashed #b9a27f;border-radius:4mm;background:repeating-linear-gradient(45deg,#faf5ea 0 6px,#f4ecdb 6px 12px);overflow:hidden}
+  .shot .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:8.5pt;color:var(--sub);padding:6mm}
+  .shot .ph b{font-size:10pt;color:var(--ink)}
+  .shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .pin{position:absolute;transform:translate(-50%,-50%);width:6mm;height:6mm;border-radius:50%;background:var(--coral);color:#fff;font-size:8pt;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 1.4px #fff,0 1px 3px rgba(0,0,0,.35);z-index:2}
+  .desc{flex:1;min-width:0;display:flex;flex-direction:column;gap:3mm}
+  .desc h3{font-size:10.5pt;margin-bottom:1mm}
+  ol.marks{list-style:none;margin:0;padding:0;display:grid;gap:1.3mm;font-size:9pt}
+  ol.marks li{display:grid;grid-template-columns:6mm 1fr;gap:2mm;align-items:start}
+  ol.marks li i{font-style:normal;width:5mm;height:5mm;border-radius:50%;background:var(--coral);color:#fff;font-size:7.5pt;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:.4mm}
+  table{width:100%;border-collapse:collapse;font-size:8.5pt}
+  th,td{border:1px solid var(--line);padding:1.2mm 2mm;text-align:left;vertical-align:top}
+  th{background:var(--soft);font-weight:700;white-space:nowrap}
+  td:first-child,td:nth-child(3){white-space:nowrap}
+  td.n{white-space:nowrap}
+  .note{font-size:8pt;color:var(--sub)}
+
+  .fn .ft{font-size:8pt;line-height:1.38}
+  .fn .ft td{padding:1.2mm 1.8mm}
+  .fn .ft td.n{white-space:nowrap}
+  .fn code,.addr code{font-family:inherit;background:var(--soft);padding:0 .3em;border-radius:3px}
+  .fid{font-size:9pt;margin-top:1.2mm}
+  .fid b{color:var(--coral)}
+  code{font-family:inherit;font-weight:inherit}
+  @page{size:A4 landscape;margin:0}
+  @media print{
+    html,body{background:#fff}
+    .page{margin:0;box-shadow:none;break-after:page;page-break-after:always;break-inside:avoid}
+    .page:last-child{break-after:auto;page-break-after:auto}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+
+  .cover .base{color:var(--red,#d9604a)}
+  .sys svg{width:100%;height:auto;max-height:146mm;margin-top:3mm}
+  .sys .legend{display:flex;flex-wrap:wrap;gap:2mm 7mm;font-size:8pt;color:var(--sub);margin-top:2mm}
+  .sys .ft{font-size:7.9pt;line-height:1.38;margin-top:3mm}
+  .sys .ft td{padding:1.1mm 1.8mm;vertical-align:top}
+  .sys .ft td.n{white-space:nowrap}
+  .sys code{font-family:inherit;background:var(--soft);padding:0 .3em;border-radius:3px}
+
+  /* ── 12-22 글씨 키움 · 잘림 고침 ── */
+  html,body{font-size:12pt;word-break:keep-all;overflow-wrap:anywhere}
+  @media screen{.page{zoom:var(--z,1)}}
+  .page{padding:10mm 13mm;border-top:3mm solid #3fb8af}
+  .foot{left:13mm;right:13mm;bottom:4.5mm;font-size:9.5pt}
+  h2{font-size:21pt}
+  .kicker{font-size:11.5pt}
+  .chk,.est{font-size:.85em;border-radius:99px;padding:.05em .6em}
+  .cover h1{font-size:52pt}.cover .en{font-size:15pt}.cover .ttl{font-size:28pt;margin-top:9mm}
+  .cover dl{font-size:13pt;grid-template-columns:34mm 1fr;gap:2.6mm 6mm;margin-top:8mm}
+  .cover .rule{font-size:11.5pt;max-width:none;margin:8mm 0 4mm;padding-top:4mm}
+  table,.fn .ft,.sys .ft{font-size:11.5pt;line-height:1.42;border-radius:2mm}
+  th,td,.fn .ft td,.sys .ft td{padding:1.7mm 2.4mm}
+  th{background:#dff1ec;border-color:#b9d9d2}
+  tr:nth-child(odd) td{background:#fffcf6}
+  .fn .ft,.sys .ft{table-layout:fixed}
+  .fn .ft td,.sys .ft td,.fn .ft td.n{white-space:normal}
+  .ft td:first-child{font-weight:700}
+  .fn .ft td.id{color:var(--coral);font-weight:800;white-space:nowrap}
+  .fn .ft td:nth-child(2){font-weight:700}
+  .fn .ft.no td:nth-child(2){font-weight:400}
+  .lv{display:inline-block;width:8mm;line-height:8mm;border-radius:50%;text-align:center;font-weight:800;color:#fff;background:#8a7563}
+  .lv.a{background:var(--coral)}.lv.b{background:#2f8f88}
+  .note{font-size:11pt}
+  .scr-head{align-items:center;padding-bottom:2mm}
+  .scr-head .id{font-size:23pt;line-height:1.2}.scr-head .nm{font-size:21pt;line-height:1.2}
+  .fid{margin:0 0 0 auto;font-size:11pt;display:flex;gap:1.5mm;align-items:center}
+  .fid span{background:var(--soft);border-radius:99px;padding:.3mm 2.6mm;font-weight:700}
+  .addr{font-size:11pt;margin-top:1.8mm}
+  .body{gap:8mm;margin-top:3mm;padding-left:3mm}
+  .shot{height:157mm;border:0;background:none;overflow:visible}
+  .shot img{border-radius:9.5mm;box-shadow:0 0 0 .7mm var(--ink)}
+  .pin{width:6.4mm;height:6.4mm;font-size:10pt}
+  .desc{gap:3.5mm}
+  .desc h3{font-size:14pt;margin-bottom:1.5mm;color:#23746d}
+  ol.marks{font-size:12.5pt;gap:1.7mm;line-height:1.4}
+  ol.marks li{grid-template-columns:7mm 1fr}
+  ol.marks li i{width:6.2mm;height:6.2mm;font-size:10pt;margin-top:0}
+  .tight table{font-size:10.5pt;line-height:1.3}.tight th,.tight td{padding:1mm 2mm}
+  .tight ol.marks{font-size:11.5pt;gap:.9mm;line-height:1.32}.tight .desc{gap:2mm}.tight .note{font-size:10.5pt;margin:1mm 0 0}
+  .two .shot{height:151mm}
+  .fn .ft{font-size:12.5pt}.sys .ft,.fn .ft.no{font-size:13.5pt}.fn .note,.sys .note{font-size:12pt}
+  .sys td:first-child code{font-size:.73em}.ft th{white-space:normal}.nb{white-space:nowrap}
+  .flow svg,.sys svg{margin-top:2mm;max-height:none}
+  .flow .legend,.sys .legend{font-size:11pt;margin-top:1.5mm;flex-wrap:wrap;gap:1mm 7mm}
+</style>
+<script>
+  /* 화면에서만 창 폭에 맞춰 키우거나 줄임. 인쇄 크기는 A4 그대로 */
+  (function(){function f(){document.documentElement.style.setProperty('--z',Math.max(.3,Math.min(1.6,(document.documentElement.clientWidth-24)/1123)))}f();addEventListener('resize',f)})();
+</script>
+</head>
+<body>
+
+<section class="page cover">
+  <div class="kicker">시스템설계도 · 12/22 발표회 제출용</div>
+  <h1>어데GO</h1>
+  <div class="en">GREEN ROUTE BUSAN · 부산 밖에서 오는 여행자를 위한 부산 여행 일정 서비스</div>
+  <div class="ttl">시스템설계도</div>
+  <dl>
+    <dt>조</dt><dd>5조</dd>
+    <dt>작성일</dt><dd>2026-12-21</dd>
+    <dt>배포 주소</dt><dd><code>https://adego-app.vercel.app</code> (코드 안 표시 v110~v111)</dd>
+    <dt>기준</dt><dd><b class="base">이 설계도는 12월 21일 배포판 기준</b></dd>
+    <dt>기록장 서버</dt><dd>Supabase (<code>https://onjniqejqyhefdrxzpik.supabase.co</code>) · 기록장 글 · 사진 · 댓글 저장. PythonAnywhere는 쓰지 않음</dd>
+    <dt>담은 것</dt><dd>시스템 그림 · 구성 요소 · 지킨 것 (화면 S 번호는 <code>design.html</code>, 기능 F 번호는 <code>features.html</code>)</dd>
+  </dl>
+  <p class="rule">배포된 앱(위 주소)의 코드, 저장소 main의 데이터 저장소 설정(<code>supabase/</code>) · 자동화 파일(<code>.github/workflows/</code>), 2026-12-21 Supabase 응답(표 · 열이 있는지만, 글 내용은 읽지 않음)을 보고 실제로 쓰는 것만 그렸습니다. API 키와 비밀값은 이름만 적고 값은 적지 않았습니다. 확인하지 못한 것은 확인 필요로 표시했습니다.</p>
+  <div class="foot"><span>어데GO 시스템설계도 · 5조</span><span>1</span></div>
+</section>
+
+<section class="page sys">
+  <div class="kicker">시스템설계도 · 시스템 그림</div>
+  <h2>무엇이 무엇과 주고받나</h2>
+  <svg viewBox="0 0 1000 555" role="img" aria-label="어데GO 시스템설계도"><defs><marker id="sa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3a2113"></path></marker></defs>
+<style>.b{fill:#fffaf0;stroke:#3a2113;stroke-width:2}.g{fill:#dff1ec;stroke:#23746d;stroke-width:2.4}.in{fill:#fff;stroke:#7fb5ad;stroke-width:1.4}.x{fill:#fff;stroke:#8a7563;stroke-width:1.6;stroke-dasharray:6 4}
+.t{font:800 16.5px "Malgun Gothic",sans-serif;fill:#3a2113}.s{font:14px "Malgun Gothic",sans-serif;fill:#5d4738}.r{font:700 14px "Malgun Gothic",sans-serif;fill:#c94f39}.id{font:800 17px "Malgun Gothic",sans-serif;fill:#d9604a}
+.a,.aa,.d{stroke:#3a2113;stroke-width:2;fill:none;marker-end:url(#sa)}.aa{marker-start:url(#sa)}.d{stroke:#8a7563;stroke-dasharray:6 4}
+.l{font:700 13.5px "Malgun Gothic",sans-serif;fill:#3a2113;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}</style>
+<rect class="b" x="10" y="6" width="255" height="60" rx="10"></rect><text class="t" x="22" y="30">jsDelivr · Google Fonts</text><text class="s" x="22" y="50">글꼴, 지도 라이브러리 예비본</text>
+<rect class="b" x="375" y="6" width="265" height="60" rx="10"></rect><text class="t" x="387" y="30">Vercel · adego-app.vercel.app</text><text class="s" x="387" y="50">앱 파일만 내려 줌 · 서버 함수 없음</text>
+<rect class="x" x="750" y="6" width="240" height="60" rx="10"></rect><text class="t" x="762" y="30">AI · 서버 함수: 없음</text><text class="s" x="762" y="50">/api/ai 없음(12-21 확인)</text>
+<rect class="g" x="375" y="122" width="265" height="250" rx="10"></rect><text class="t" x="387" y="146">손님 휴대폰 브라우저</text><text class="s" x="387" y="166">어데GO 앱 화면(HTML 한 파일)</text><text class="s" x="387" y="186">장소 · 정류장 · 미리 받은 길을</text><text class="s" x="387" y="206">파일 안에 담고 일정도 여기서 계산</text>
+<rect class="in" x="385" y="244" width="245" height="116" rx="10"></rect><text class="t" x="397" y="268">이 휴대폰 저장소</text><text class="s" x="397" y="288">(localStorage) 남긴 기록 20개</text><text class="s" x="397" y="308">스크랩 · 숨긴 글 · 언어 · 도감</text><text class="s" x="397" y="328">로그인 세션 · 받아 둔 최신 목록</text>
+<path class="a" d="M507 66V120"></path><text class="l" x="516" y="98" text-anchor="start">앱 파일(HTML)</text><path class="a" d="M137 66V92H420V120"></path><text class="l" x="275" y="86" text-anchor="middle">글꼴 · 라이브러리</text><rect class="b" x="10" y="128" width="255" height="82" rx="10"></rect><text class="t" x="22" y="152">GitHub 저장소 main</text><text class="s" x="22" y="172">hot-data.js (요즘 뜨는 곳)</text><text class="s" x="22" y="192">food.json (맛집 영업 상태)</text>
+<path class="a" d="M265 169H373"></path><text class="l" x="319" y="160" text-anchor="middle">뜨는 곳 · 맛집</text><text class="l" x="319" y="188" text-anchor="middle">1시간에 1번</text><rect class="b" x="10" y="262" width="255" height="82" rx="10"></rect><text class="t" x="22" y="286">GitHub Actions 자동화</text><text class="s" x="22" y="306">hot-weekly.yml · update_hot.py</text><text class="s" x="22" y="326">CSV가 올라오거나 매주 월 06:00</text>
+<path class="a" d="M137 262V212"></path><text class="l" x="147" y="242" text-anchor="start">hot-data.js 커밋</text><rect class="b" x="10" y="396" width="255" height="60" rx="10"></rect><text class="t" x="22" y="420">카카오 로컬 API</text><text class="s" x="22" y="440">비밀값 KAKAO_REST_KEY</text>
+<path class="aa" d="M137 346V394"></path><text class="l" x="147" y="376" text-anchor="start">장소 이름 → 주소 · 좌표</text><rect class="x" x="10" y="482" width="255" height="62" rx="10"></rect><text class="t" x="22" y="506">링크만 (주고받지 않음)</text><text class="s" x="22" y="526">인스타 · 카카오맵 · 릴리스(QR)</text>
+<rect class="g" x="750" y="92" width="240" height="280" rx="10"></rect><text class="t" x="762" y="116">Supabase (기록장)</text>
+<rect class="in" x="760" y="126" width="220" height="58" rx="10"></rect><text class="t" x="772" y="150">Auth · 익명 로그인</text><text class="s" x="772" y="170">이메일 · 비밀번호 안 받음</text>
+<rect class="in" x="760" y="192" width="220" height="96" rx="10"></rect><text class="t" x="772" y="216">DB 표 2개</text><text class="s" x="772" y="236">trip_posts (글)</text><text class="s" x="772" y="256">trip_comments (댓글)</text><text class="s" x="772" y="276">글마다 author_id(익명 UID)</text>
+<rect class="in" x="760" y="296" width="220" height="68" rx="10"></rect><text class="t" x="772" y="320">Storage · trip-photos</text><text class="s" x="772" y="340">비공개 사진 칸</text>
+<path class="aa" d="M642 155H758"></path><text class="l" x="695" y="146" text-anchor="middle">가입</text><text class="l" x="695" y="174" text-anchor="middle">세션 토큰</text><path class="aa" d="M642 240H758"></path><text class="l" x="695" y="231" text-anchor="middle">글 · 댓글</text><text class="l" x="695" y="259" text-anchor="middle">지우기</text><path class="aa" d="M642 330H758"></path><text class="l" x="695" y="321" text-anchor="middle">사진</text><text class="l" x="695" y="349" text-anchor="middle">10분 주소</text><rect class="b" x="300" y="446" width="165" height="98" rx="10"></rect><text class="t" x="312" y="470">OSRM 길찾기</text><text class="r" x="312" y="490">출발·도착 ↔ 길</text><text class="s" x="312" y="510">openstreetmap.de</text><text class="s" x="312" y="530">좌표를 보냄</text>
+<rect class="b" x="475" y="446" width="165" height="98" rx="10"></rect><text class="t" x="487" y="470">지도 타일</text><text class="r" x="487" y="490">보는 곳 ↔ 지도</text><text class="s" x="487" y="510">OpenFreeMap</text><text class="s" x="487" y="530">OSM · Esri</text>
+<rect class="b" x="650" y="446" width="165" height="98" rx="10"></rect><text class="t" x="662" y="470">Nominatim</text><text class="r" x="662" y="490">가게 주소 ↔ 좌표</text><text class="s" x="662" y="510">새로 받은 가게만</text>
+<rect class="b" x="825" y="446" width="165" height="98" rx="10"></rect><text class="t" x="837" y="470">Open-Meteo 날씨</text><text class="r" x="837" y="490">부산 좌표 ↔ 날씨</text><text class="s" x="837" y="510">30분에 1번</text><text class="s" x="837" y="530">고정 좌표</text>
+<path class="aa" d="M430 374L390 444"></path><path class="aa" d="M490 374L550 444"></path><path class="aa" d="M560 374L720 444"></path><path class="aa" d="M620 374L890 444"></path></svg>
+  <div class="legend"><span>↔ 화살표 글: 주고받는 것</span><span>점선 상자: 없음 · 링크만</span><span>비밀값은 이름만 적음(값은 적지 않음)</span><span>2026-12-21 배포판 코드 · Supabase 응답 · 저장소 main 기준</span></div>
+  <div class="foot"><span>어데GO 시스템설계도 · 5조</span><span>2</span></div>
+</section>
+
+<section class="page sys">
+  <div class="kicker">시스템설계도 · 구성 요소 (1/3)</div>
+  <h2>구성 요소</h2>
+  <table class="ft"><tbody><tr><th style="width:58mm">이름</th><th>하는 일</th><th style="width:72mm">누구와 무엇을 주고받는지</th><th style="width:56mm">비밀값을 두는 곳(이름만)</th></tr><tr><td>앱 화면<br>(손님 브라우저)</td><td>대화 · 바로 코스 · 일정 계산 · 지도 · 길 안내 · 기록장 화면. 장소 · 정류장 · 미리 받은 길(2026-11-20 OSRM) 자료를 파일 안에 담고, 일정과 이동 시간(추정)은 휴대폰 안에서 계산</td><td>Vercel에서 파일을 받음 · 아래 모든 바깥 서비스와 주고받음</td><td>없음. Supabase <b>공개 키</b>(publishable)만 코드 <code>SUPA.key</code>에 있음. 비밀 키(<code>service_role</code> · <code>sb_secret_</code>)는 코드에 0건</td></tr><tr><td>이 휴대폰 저장소<br>(localStorage)</td><td>남긴 기록(최근 20개) · 스크랩 · 숨긴 글(<code>adgHide</code>) · 언어 · 도감 · 택시 선택 · 기록장 로그인 세션(<code>adegoSbSession</code>) · 받아 둔 최신 목록(<code>adgLive1</code>)</td><td>앱 화면만 읽고 씀. 서버로 보내지 않음</td><td>없음</td></tr><tr><td>Vercel<br><code>adego-app.vercel.app</code></td><td>앱 파일(HTML 한 개)을 내려 주는 정적 호스팅. 서버 함수 없음(<code>/api/ai</code> 404, 12-21 확인)</td><td>브라우저에 HTML</td><td>없음. 배포를 어떻게 올리는지(설정 파일)는 저장소에 없음 <span class="chk">확인 필요</span></td></tr><tr><td>Supabase Auth</td><td>익명 로그인. 기록장에 처음 쓸 때 익명 사용자를 만들고 세션 토큰을 줌</td><td>브라우저 → 가입 요청 / ← 세션 토큰(access · refresh)</td><td>공개 키 <code>SUPA.key</code>(앱 코드)</td></tr></tbody></table>
+  <div class="foot"><span>어데GO 시스템설계도 · 5조</span><span>3</span></div>
+</section>
+
+<section class="page sys">
+  <div class="kicker">시스템설계도 · 구성 요소 (2/3)</div>
+  <h2>구성 요소</h2>
+  <table class="ft"><tbody><tr><th style="width:58mm">이름</th><th>하는 일</th><th style="width:72mm">누구와 무엇을 주고받는지</th><th style="width:56mm">비밀값을 두는 곳(이름만)</th></tr><tr><td>Supabase DB<br><code>trip_posts</code></td><td>기록장 글: id · author_id · 별명 · 한 줄 소감 · 후기 · 기록 코드 · 장소 · 사진 경로 · 시각</td><td>브라우저 ↔ 최근 60개 읽기 · 1건 쓰기 · 내 글 지우기</td><td>공개 키 + 세션 토큰</td></tr><tr><td>Supabase DB<br><code>trip_comments</code></td><td>댓글: id · post_id · author_id · 내용 · 시각</td><td>브라우저 ↔ 글마다 200개까지 읽기 · 쓰기 · 내 댓글 지우기</td><td>공개 키 + 세션 토큰</td></tr><tr><td>Supabase Storage<br><code>trip-photos</code></td><td>글 사진 1장을 <code>&lt;UID&gt;/&lt;글 id&gt;.jpg</code>로 보관(비공개 칸)</td><td>브라우저 → JPEG 올리기 · 지우기 / ← 10분짜리 서명 주소로 받기</td><td>공개 키 + 세션 토큰</td></tr><tr><td>GitHub 저장소 main</td><td><code>jiwon/hot/hot-data.js</code>(요즘 뜨는 곳 95곳) · <code>mvp-v2/live/food.json</code>(맛집 영업 상태)</td><td>앱이 <code>raw.githubusercontent.com</code>에서 1시간에 1번까지 읽기만 함</td><td>없음(공개 파일)</td></tr><tr><td>GitHub Actions<br>요즘 뜨는 곳 주간 갱신</td><td><code>.github/workflows/hot-weekly.yml</code>: CSV를 올리거나 매주 월 06:00에 <code>update_hot.py</code> 실행 → <code>hot-data.js</code> 커밋 · CSV가 7일 넘으면 알림 이슈</td><td>카카오 로컬 API · GitHub 저장소. 마지막 갱신 기록 2026-12-01(<code>last-run.md</code>), 그 뒤 자동 실행 여부 <span class="chk">확인 필요</span></td><td>GitHub Actions secrets <code>KAKAO_REST_KEY</code> · 자동 토큰 <code>github.token</code></td></tr><tr><td>카카오 로컬 API<br><code>dapi.kakao.com</code></td><td>새 장소 이름으로 주소 · 카테고리 · 좌표 찾기</td><td>GitHub Actions만 부름. 앱은 부르지 않음</td><td><code>KAKAO_REST_KEY</code> (Actions secrets)</td></tr></tbody></table>
+  <div class="foot"><span>어데GO 시스템설계도 · 5조</span><span>4</span></div>
+</section>
+
+<section class="page sys">
+  <div class="kicker">시스템설계도 · 구성 요소 (3/3)</div>
+  <h2>구성 요소</h2>
+  <table class="ft"><tbody><tr><th style="width:58mm">이름</th><th>하는 일</th><th style="width:72mm">누구와 무엇을 주고받는지</th><th style="width:56mm">비밀값을 두는 곳(이름만)</th></tr><tr><td>OSRM 길찾기<br><code>routing.openstreetmap.de</code></td><td>걷기 · 차도 길 모양과 단계. 대부분 미리 받아 파일에 넣고, 빠진 구간과 내 위치에서 출발하는 구간만 쓰는 중에 요청</td><td>브라우저 → 출발 · 도착 좌표(내 위치 출발이면 내 위치 좌표) / ← 길</td><td>없음</td></tr><tr><td>지도 타일</td><td>OpenFreeMap(벡터) → 안 되면 OpenStreetMap · OSM France(HOT) · Esri(위성사진 포함)</td><td>브라우저 → 보는 곳 타일 요청 / ← 지도 그림</td><td>없음</td></tr><tr><td>Nominatim<br><code>nominatim.openstreetmap.org</code></td><td>좌표 없이 받은 새 가게 주소를 부산 안 좌표로 바꿈</td><td>브라우저 → 가게 주소 / ← 좌표</td><td>없음</td></tr><tr><td>Open-Meteo<br><code>api.open-meteo.com</code></td><td>지금 날씨 코드 · 기온(30분에 1번)</td><td>브라우저 → 부산 고정 좌표 1곳 / ← 날씨</td><td>없음</td></tr><tr><td>jsDelivr · Google Fonts</td><td>글꼴. 지도 라이브러리(Leaflet · MapLibre)는 파일 안에 있고, 못 열릴 때만 jsDelivr에서 받음</td><td>브라우저 ← 글꼴 · 라이브러리 파일</td><td>없음</td></tr><tr><td>코드에 있지만 배포판에서 쓰지 않음</td><td>Firestore 기록장 · 내 PC 서버(<code>api/posts</code>, <code>server/</code>) · 미리보기 저장. Supabase 주소와 키가 채워져 있으면 쓰지 않음</td><td>—</td><td>Firestore 키 칸 <code>BOARD.apiKey</code>는 비어 있음</td></tr></tbody></table>
+  <div class="foot"><span>어데GO 시스템설계도 · 5조</span><span>5</span></div>
+</section>
+
+
+
+<section class="page sys">
+  <div class="kicker">시스템설계도 · 지킨 것 (1/2)</div>
+  <h2>지킨 것</h2>
+  <table class="ft"><tbody><tr><th style="width:52mm">지키려는 것</th><th>구현한 방법</th><th style="width:36mm">근거</th></tr><tr><td>비밀 키가 앱에 들어가지 않게</td><td>앱에는 Supabase 공개 키만 둠. 배포판 코드에서 <code>service_role</code> · <code>sb_secret_</code> 0건. 카카오 키는 GitHub Actions secrets에만 두고 앱은 카카오 API를 부르지 않음</td><td>배포판 코드 검사</td></tr><tr><td>남의 글 · 댓글을 지울 수 없게</td><td>앱: 글 · 댓글마다 <code>author_id</code>(익명 UID)를 남기고, 내 UID와 같을 때만 지우기 단추를 보여 줌(두 번 눌러 확인). 서버: 데이터 저장소의 권한 규칙(RLS)으로 막는지는 그 SQL이 저장소에 없어 문서로 확인 못 함</td><td>앱 코드 · <span class="chk">확인 필요</span></td></tr><tr><td>회원가입 없이 글쓴이 구분</td><td>Supabase 익명 로그인(익명 사용자 켜짐, 12-21 확인). 이메일 · 전화번호 · 실명을 받지 않음. 세션은 이 브라우저에만</td><td>Supabase 설정 응답</td></tr><tr><td>사진에서 위치가 새지 않게</td><td>올리기 전에 휴대폰에서 사진을 다시 그려 JPEG로 저장 → EXIF(GPS 포함)를 버림. 2MiB · 긴 변 1600px 아래로 줄임</td><td>앱 코드</td></tr><tr><td>사진을 아무나 보지 못하게</td><td>사진은 비공개 칸 <code>trip-photos</code>에 두고, 볼 때마다 10분짜리 서명 주소를 받음. 지울 때는 경로가 <code>UID/글id.jpg</code> 모양일 때만</td><td>앱 코드 · 칸 설정은 <span class="chk">확인 필요</span></td></tr></tbody></table>
+  
+  <div class="foot"><span>어데GO 시스템설계도 · 5조</span><span>6</span></div>
+</section>
+
+<section class="page sys">
+  <div class="kicker">시스템설계도 · 지킨 것 (2/2)</div>
+  <h2>지킨 것</h2>
+  <table class="ft"><tbody><tr><th style="width:52mm">지키려는 것</th><th>구현한 방법</th><th style="width:36mm">근거</th></tr><tr><td>글에 넣은 코드가 실행되지 않게</td><td>별명 · 소감 · 후기 · 일정 제목을 화면에 넣을 때 글자로 바꿔 넣음(<code>esc2</code> · <code>E</code>)</td><td>앱 코드</td></tr><tr><td>받아 온 최신 목록이 앱을 망가뜨리지 않게</td><td>GitHub에서 받은 파일은 실행하지 않고 자료로만 읽음 · 꺾쇠 · 따옴표 등을 지우고 길이를 자름 · 1시간에 1번 · 실패하면 지난번 것이나 앱에 든 자료</td><td>앱 코드</td></tr><tr><td>글 길이 · 형식</td><td>앱에서 별명 20자 · 한 줄 소감 80자(필수) · 후기 3000자 · 댓글 500자 · 기록 코드는 <code>AGO1:</code>만. 서버 쪽 검사는 <span class="chk">확인 필요</span></td><td>앱 코드</td></tr><tr><td>위치를 보관하지 않게</td><td>앱 코드에 위치를 저장하는 곳이 없음. 날씨는 부산 고정 좌표만 보냄. 단, <b>내 위치에서 출발하는 길</b>을 받을 때는 그 좌표가 OSRM 길찾기 서버로 감</td><td>앱 코드</td></tr><tr><td>바깥 서비스가 멈춰도 쓸 수 있게</td><td>길 · 정류장 자료를 미리 파일에 넣음. 서버 요청은 10~12초에 끊고, 실패하면 미리 받은 길이나 이 휴대폰 기록으로 동작</td><td>앱 코드</td></tr></tbody></table>
+  <p class="note" style="margin-top:3mm">저장소의 <code>supabase/schema.sql</code>은 예전 기록장(표 1개, 고치기 · 지우기 막힘) 설정이라 배포판 DB와 열이 달라요(배포판: <code>author_id</code> · <code>nick</code> · <code>photo_path</code> · <code>at</code> 등). 2026-12-21 Supabase에 글을 0건만 달라는 요청으로 표 · 열이 있는지만 확인했고, 글 내용은 읽지 않았어요.</p>
+  <div class="foot"><span>어데GO 시스템설계도 · 5조</span><span>7</span></div>
+</section>
+</body>
+</html>
